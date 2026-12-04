@@ -61,6 +61,9 @@ html,body{margin:0;height:100%;background:#000;color:var(--ink);font-family:Mont
 .btn.fb{background:#1877F2;border:0}
 .btn.wa{background:#25D366;color:#06210f;border:0;font-size:18px}
 .btn.ig{background:linear-gradient(45deg,#f9a825,#e1306c 45%,#833ab4);border:0}
+.inv{background:rgba(10,15,54,.85);border:1px solid var(--gold);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.inv b{color:var(--gold-2);font-size:15px}.inv input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid #2a3577;background:#0a0f36;color:#fff;font:600 16px Montserrat,system-ui,sans-serif;user-select:text}
+.inv .fila{display:flex;gap:8px}.inv .fila .btn{flex:1;padding:12px 10px}
 .redes{display:flex;gap:10px}.redes .btn{flex:1;padding:13px 10px}
 #hoja{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}
 #hoja .caja{width:min(100%,460px);background:#0d1546;border:1px solid #2a3577;border-radius:22px 22px 0 0;padding:20px 18px max(20px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;text-align:left}
@@ -122,6 +125,14 @@ html,body{margin:0;height:100%;background:#000;color:var(--ink);font-family:Mont
     <img id="collage" alt="Tus 6 postales">
     <div class="acts">
       <video id="vid" playsinline loop muted controls></video>
+      <div class="inv hidden" id="invitado">
+        <b>📲 ¿Quieres recibir y publicar tus fotos?</b>
+        <div class="small">Los dos datos son opcionales.</div>
+        <input id="iCel" inputmode="tel" maxlength="14" placeholder="Tu WhatsApp (10 dígitos)" autocomplete="off">
+        <input id="iIg" placeholder="Tu Instagram (@usuario)" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false">
+        <div class="fila"><button class="btn gold" id="iOk">Enviar</button><button class="btn" id="iNo">Omitir</button></div>
+        <div class="small" id="iMsg"></div>
+      </div>
       <button class="btn wa" id="bWa">🟢 Guardar en WhatsApp</button>
       <button class="btn" id="bDown">⬇ Descargar · USB · Bluetooth · Compartir</button>
       <div class="redes" id="bRedes"><button class="btn fb" id="bFb">Facebook</button><button class="btn ig" id="bIg">Instagram</button></div>
@@ -161,6 +172,8 @@ html,body{margin:0;height:100%;background:#000;color:var(--ink);font-family:Mont
   <label>Velocidad sugerida en el control del motor</label><select id="sVel"><option>Lenta (2-3)</option><option selected>Media (4-5)</option><option>Rápida (6-8)</option></select>
   <label><input type="checkbox" id="sAuto" checked style="width:auto"> Disparo automático con detector de rostro (inicia solo cuando se ve un rostro completo, en cualquier posición)</label>
   <label><input type="checkbox" id="sBeep" checked style="width:auto"> Avisos con sonido (para el operador)</label>
+  <label>Música del video 360 (original, libre de derechos de autor)</label><select id="sMus"><option value="fiesta">Fiesta alegre</option><option value="elegante">Elegante (bodas y XV años)</option><option value="electronica">Electrónica</option><option value="latina">Latina (cumbia)</option><option value="no">Sin música</option></select>
+  <label><input type="checkbox" id="sInv" checked style="width:auto"> Pedir al invitado su WhatsApp e Instagram (opcionales) al terminar la toma</label>
   <label><input type="checkbox" id="sGuardar" checked style="width:auto"> Descargar automáticamente cada toma en este equipo</label>
   <div class="small" style="margin-top:10px;border-top:1px solid #2a3577;padding-top:10px"><b>☁ Respaldo en tu Google Drive</b>
     <label><input type="checkbox" id="sNube" checked style="width:auto"> Guardar cada toma en Drive: "Cabina 360 AM Medinas" › Fotos (JPG) y Videos 360 (MP4)</label>
@@ -208,7 +221,7 @@ html,body{margin:0;height:100%;background:#000;color:var(--ink);font-family:Mont
   <button class="btn" id="sBle" style="width:100%;margin-top:8px">🔎 Diagnóstico Bluetooth del motor</button>
   <pre id="sBleOut" class="small" style="white-space:pre-wrap;max-height:160px;overflow:auto;display:none;background:#0a0f36;padding:8px;border-radius:8px"></pre>
   <p class="small">Tomas del evento en este equipo: <b id="sTot">0</b></p>
-  <div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="sAll" style="flex:1">Descargar todo el evento</button><button class="btn gold" id="sOk" style="flex:1">Listo</button></div>
+  <div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="sAll" style="flex:1">Descargar todo el evento</button><button class="btn" id="sCsv" style="flex:1">Lista de invitados</button><button class="btn gold" id="sOk" style="flex:1">Listo</button></div>
 </div>
 
 <script>
@@ -501,9 +514,74 @@ function mosaico(cards) {
 }
 const aBlob = (c, q = .95) => new Promise((r) => c.toBlob(r, 'image/jpeg', q));
 
+// ---------------- música original para el video 360 (se compone en el momento: libre de derechos de autor)
+let musCtx = null, ruido = null;
+const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+const ESTILOS = {
+  fiesta:      { bpm: 124, prog: [[48, 0], [43, 0], [45, 1], [41, 0]] },
+  elegante:    { bpm: 84,  prog: [[41, 0], [38, 1], [46, 0], [48, 0]] },
+  electronica: { bpm: 128, prog: [[45, 1], [41, 0], [48, 0], [43, 0]] },
+  latina:      { bpm: 100, prog: [[45, 1], [50, 1], [43, 0], [48, 0]] },
+};
+const appVieja = () => /CabinaAMM360App\/1\b/.test(navigator.userAgent);   // la app 1.5 no acomoda la pista de música: hay que actualizarla
+function iniciarMusica() {
+  const est = ($('#sMus') && $('#sMus').value) || 'fiesta', E = ESTILOS[est];
+  if (!E || appVieja()) return null;
+  try {
+    musCtx = musCtx || new (window.AudioContext || window.webkitAudioContext)();
+    musCtx.resume().catch(() => {});
+    const ctx = musCtx, dest = ctx.createMediaStreamDestination(), master = ctx.createGain();
+    const comp = ctx.createDynamicsCompressor(); master.connect(comp); comp.connect(dest);
+    master.gain.setValueAtTime(0.0001, ctx.currentTime); master.gain.exponentialRampToValueAtTime(0.8, ctx.currentTime + 1.2);
+    if (!ruido) { ruido = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    const env = (node, t, vol, att, dec) => { const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + att); g.gain.exponentialRampToValueAtTime(0.0001, t + att + dec); node.connect(g); g.connect(master); return g; };
+    const bombo = (t, v = 1) => { const o = ctx.createOscillator(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(45, t + .12); env(o, t, v, .003, .28); o.start(t); o.stop(t + .35); };
+    const ruidoF = (t, tipo, f, v, dec) => { const n = ctx.createBufferSource(); n.buffer = ruido; const fl = ctx.createBiquadFilter(); fl.type = tipo; fl.frequency.value = f; n.connect(fl); env(fl, t, v, .002, dec); n.start(t); n.stop(t + dec + .05); };
+    const nota = (t, m, dur, tipo, v, corte) => { const o = ctx.createOscillator(); o.type = tipo; o.frequency.value = hz(m); const fl = ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = corte || 2500; o.connect(fl); env(fl, t, v, .01, dur); o.start(t); o.stop(t + dur + .05); };
+    const acorde = (raiz, menor) => [raiz, raiz + (menor ? 3 : 4), raiz + 7];
+    const paso = 60 / E.bpm / 4;
+    let n = 0, sig = ctx.currentTime + .08, vivo = true;
+    function programa(i, t) {
+      const s = i % 16, [raiz, menor] = E.prog[Math.floor(i / 16) % 4], ac = acorde(raiz, menor), tr = ac.map((x) => x + 24);
+      if (est === 'fiesta') {
+        if (s % 4 === 0) bombo(t);
+        if (s === 4 || s === 12) ruidoF(t, 'bandpass', 1500, .45, .14);
+        if (s % 4 === 2) ruidoF(t, 'highpass', 7000, .16, .05);
+        if (s % 4 === 2) nota(t, raiz - 12 + (s === 10 ? 12 : 0), paso * 1.6, 'sawtooth', .22, 600);
+        if (s === 0) ac.forEach((m) => nota(t, m + 12, paso * 15, 'triangle', .07, 1800));
+        if (s % 2 === 0) nota(t, tr[(s / 2) % 3] + (s >= 8 ? 12 : 0), paso * 1.2, 'square', .05, 3000);
+      } else if (est === 'elegante') {
+        if (s === 0) { bombo(t, .45); ac.forEach((m) => nota(t, m, paso * 15, 'sine', .08, 1200)); nota(t, raiz - 12, paso * 14, 'sine', .2, 500); }
+        if (s % 2 === 0) nota(t, [...ac, ...ac.map((x) => x + 12)][[0, 1, 2, 3, 4, 5, 4, 2][s / 2]] + 12, paso * 5, 'triangle', .12, 2400);
+        if (s === 8) ruidoF(t, 'highpass', 6000, .05, .3);
+      } else if (est === 'electronica') {
+        if (s % 4 === 0) bombo(t, 1.1);
+        if (s === 4 || s === 12) ruidoF(t, 'bandpass', 2000, .4, .12);
+        ruidoF(t, 'highpass', 8000, s % 2 ? .07 : .12, .03);
+        nota(t, raiz - 12 + (s % 4 === 3 ? 12 : 0), paso * .9, 'sawtooth', s % 4 === 0 ? .05 : .2, 900);
+        if ([0, 3, 6, 10, 12].includes(s)) nota(t, tr[[0, 1, 2, 1, 0][[0, 3, 6, 10, 12].indexOf(s)]], paso * 2.5, 'sawtooth', .06, 2600);
+      } else if (est === 'latina') {
+        if (s === 0 || s === 8) bombo(t, .9);
+        ruidoF(t, 'highpass', 5000, s % 4 === 0 ? .12 : s % 2 ? .05 : .09, .06);          // güira
+        if (s === 6 || s === 14) ruidoF(t, 'bandpass', 900, .3, .1);                    // tambora
+        if (s === 0) nota(t, raiz - 12, paso * 3, 'triangle', .3, 700);
+        if (s === 8) nota(t, raiz - 5, paso * 3, 'triangle', .3, 700);
+        if (s % 4 === 2) ac.forEach((m) => nota(t, m + 12, paso * 1.2, 'square', .035, 2200));
+        if ([0, 3, 6, 10].includes(s)) nota(t, tr[[2, 1, 0, 1][[0, 3, 6, 10].indexOf(s)]] + 12, paso * 1.5, 'triangle', .1, 3000);
+      }
+    }
+    const reloj = setInterval(() => { if (!vivo) return; while (sig < ctx.currentTime + .25) { programa(n, sig); n++; sig += paso; } }, 40);
+    const parar = () => { vivo = false; clearInterval(reloj); };
+    return { stream: dest.stream, parar, terminar: async () => {
+      const t = ctx.currentTime; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(Math.max(.0001, master.gain.value), t);
+      master.gain.exponentialRampToValueAtTime(0.0001, t + .9); await sleep(950); parar(); } };
+  } catch (e) { return null; }
+}
+
 // ---------------- grabación del video 360 (con marca de agua quemada)
-function tipoVideo() {
-  const ops = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
+function tipoVideo(audio) {
+  const ops = audio ? ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4;codecs=avc1,opus', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
+    : ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
   return ops.find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
 }
 const segVideo = () => Math.min(60, Math.max(15, +$('#sSeg').value || 15));   // el video dura por lo menos 15 s
@@ -523,9 +601,12 @@ function rotulos(g, vw, vh) {
   const t = T.title || ''; g.strokeText(t, vw / 2, vh - vh * .07, vw - 60); g.fillText(t, vw / 2, vh - vh * .07, vw - 60);
   marcaDeAgua(g, vw, vh);
 }
-function nuevoRecorder(c) {
-  const tipo = tipoVideo();
-  const rec = new MediaRecorder(c.captureStream(30), tipo ? { mimeType: tipo, videoBitsPerSecond: 6_000_000 } : undefined);
+function nuevoRecorder(c, audio) {
+  const tipo = tipoVideo(!!audio), st = c.captureStream(30);
+  if (audio) audio.getAudioTracks().forEach((t) => st.addTrack(t));
+  let rec;
+  try { rec = new MediaRecorder(st, tipo ? { mimeType: tipo, videoBitsPerSecond: 6_000_000, audioBitsPerSecond: 160_000 } : undefined); }
+  catch (e) { const t2 = tipoVideo(false); rec = new MediaRecorder(c.captureStream(30), t2 ? { mimeType: t2, videoBitsPerSecond: 6_000_000 } : undefined); }
   const partes = []; rec.ondataavailable = (e) => e.data.size && partes.push(e.data);
   const fin = new Promise((r) => (rec.onstop = r));
   return { rec, fin, partes, tipo };
@@ -547,7 +628,8 @@ async function grabar(segundos, onTick) {
     }
     requestAnimationFrame(pinta);
   })();
-  const r = nuevoRecorder(c);
+  const mus = modo === 'lenta' ? null : iniciarMusica();     // en cámara lenta la música se pone al final
+  const r = nuevoRecorder(c, mus && mus.stream);
   r.rec.start(500);
   for (let s = segundos; s > 0; s--) { onTick(s); await sleep(1000); }
   vivo = false;
@@ -556,6 +638,7 @@ async function grabar(segundos, onTick) {
     for (const b of seq) { g.drawImage(b, 0, 0, vw, vh); rotulos(g, vw, vh); await sleep(66); }
     cuadros.forEach((b) => b.close && b.close());
   }
+  if (mus) await mus.terminar();
   r.rec.stop(); await r.fin;
   let out = blobDe(r);
   if (modo === 'lenta') out = await camaraLenta(out, vw, vh);
@@ -565,11 +648,13 @@ async function camaraLenta(v, vw, vh) {                     // vuelve a grabar e
   const el = document.createElement('video'); el.muted = true; el.playsInline = true; el.src = URL.createObjectURL(v.blob);
   await new Promise((ok) => { el.onloadeddata = ok; el.onerror = ok; });
   const c = document.createElement('canvas'); c.width = vw; c.height = vh; const g = c.getContext('2d');
-  const r = nuevoRecorder(c); let vivo = true;
+  const mus = iniciarMusica();
+  const r = nuevoRecorder(c, mus && mus.stream); let vivo = true;
   (function pinta() { if (!vivo) return; g.drawImage(el, 0, 0, vw, vh); requestAnimationFrame(pinta); })();
   r.rec.start(500); el.playbackRate = 0.5;
-  try { await el.play(); } catch (e) { vivo = false; r.rec.stop(); await r.fin; return v; }
+  try { await el.play(); } catch (e) { vivo = false; if (mus) mus.parar(); r.rec.stop(); await r.fin; return v; }
   await new Promise((ok) => { el.onended = ok; setTimeout(ok, 60000); });
+  if (mus) await mus.terminar();
   vivo = false; r.rec.stop(); await r.fin; URL.revokeObjectURL(el.src);
   return blobDe(r);
 }
@@ -749,7 +834,7 @@ async function tomar() {
     const col = mosaico(cards), colBlob = await aBlob(col, .9);
     $('#barI').style.width = '100%'; await sleep(300);
     const video = { nombre: `toma_${num}_video.${v.ext}`, blob: v.blob };
-    ultima = { n, fotos, video, mosaico: colBlob };
+    ultima = { id: slug + '_' + n, n, fotos, video, mosaico: colBlob };
     guardarToma({ id: slug + '_' + n, evento: slug, carpeta: carpetaEvento, n, fotos, video, mosaico: colBlob, ts: Date.now() });
     subirPendientes();
     if ($('#sGuardar').checked) { fotos.forEach((f) => bajar(f.blob, f.nombre)); bajar(video.blob, video.nombre); }
@@ -757,9 +842,10 @@ async function tomar() {
     $('#vid').src = URL.createObjectURL(v.blob); $('#vid').play().catch(() => {});
     $('#fmsg').textContent = $('#sGuardar').checked ? 'Tus fotos y video ya se guardaron en la cabina.' : '';
     show('#pFin');
-    if (APP && $('#sWaAuto').checked) setTimeout(() => { if (!$('#pFin').classList.contains('hidden')) $('#bWa').onclick(); }, 1200);   // WhatsApp automático
+    if (!$('#sInv').checked && APP && $('#sWaAuto').checked) setTimeout(() => { if (!$('#pFin').classList.contains('hidden')) $('#bWa').onclick(); }, 1200);   // WhatsApp automático
     let s = 30; $('#back').textContent = `Regresando en ${s} s`;
     regreso = setInterval(() => { s--; $('#back').textContent = `Regresando en ${s} s`; if (s <= 0) inicio(); }, 1000);
+    if ($('#sInv').checked) pedirInvitado();                  // WhatsApp e Instagram del invitado (opcionales)
   } catch (e) {
     console.error(e); $('#note').textContent = 'Algo falló: ' + e.message; await sleep(2500); inicio();
   } finally { ocupado = false; }
@@ -851,6 +937,7 @@ function pitido(f, d) {
 function avisoMotor(t) { const n = $('#note2'); if (n) { n.textContent = t; setTimeout(() => { n.textContent = 'Aplicando tu marco y la marca AM Medinas…'; }, 4000); } }
 const esIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 if (APP) { $('#bfull').classList.add('hidden'); $('#modoApp').innerHTML = '<span style="color:#25D366">● App Cabina 360 · control negro listo</span>'; }
+if (APP && appVieja()) $('#modoApp').innerHTML += '<br><a href="app.html" onclick="event.stopPropagation()" style="display:inline-block;margin-top:8px;background:#e8b94a;color:#17120a;padding:8px 14px;border-radius:999px;text-decoration:none">⬆ Actualiza la app para que el video lleve música</a>';
 else if (/Android/i.test(navigator.userAgent)) $('#modoApp').innerHTML = '<a href="app.html" onclick="event.stopPropagation()" style="display:inline-block;background:#ff6b81;color:#fff;padding:10px 16px;border-radius:999px;text-decoration:none">⚠ Estás en Chrome: aquí el control negro sube el volumen. Toca para usar la app</a>';
 $('#sEquipo').textContent = APP ? '📱 App Cabina 360: el control negro (botón de volumen) ya funciona como INICIAR. El motor por Bluetooth web no está disponible dentro de la app.' : esIOS
   ? '📱 iPhone/iPad: fotos, video, control negro (botón chico) y avisos funcionan. El motor por Bluetooth y el diagnóstico solo funcionan en Android con Chrome.'
@@ -945,6 +1032,41 @@ async function aRed(tipo) {
   window.open(tipo === 'ig' ? `https://www.instagram.com/${ig}/` : (CFG.pagina || 'https://www.facebook.com/sociales.alan'), '_blank');
   $('#fmsg').textContent = 'Se guardaron en Descargas: súbelas desde ahí.';
 }
+// ---------------- datos opcionales del invitado: su WhatsApp (se le envía directo) y su Instagram (para publicar)
+function actualizarToma(id, cambios) {
+  if (!db) return;
+  try { const os = db.transaction('tomas', 'readwrite').objectStore('tomas'), q = os.get(id);
+    q.onsuccess = () => { if (q.result) { Object.assign(q.result, cambios); os.put(q.result); } }; } catch (e) {}
+}
+function pedirInvitado() {
+  $('#iCel').value = ''; $('#iIg').value = ''; $('#iMsg').textContent = '';
+  $('#invitado').classList.remove('hidden'); mantener();
+}
+function cerrarInvitado() { $('#invitado').classList.add('hidden'); }
+['#iCel', '#iIg'].forEach((id) => $(id).addEventListener('input', mantener));
+$('#iNo').onclick = () => { cerrarInvitado(); if (APP && $('#sWaAuto').checked) $('#bWa').onclick(); else listaTras(20); };
+$('#iOk').onclick = async () => {
+  const cel = $('#iCel').value.replace(/\D/g, ''), ig = $('#iIg').value.trim().replace(/^@+/, '').replace(/\s/g, '');
+  if (cel && cel.length !== 10 && !(cel.length === 12 && cel.startsWith('52'))) { $('#iMsg').textContent = 'Revisa tu WhatsApp: deben ser 10 dígitos.'; return; }
+  if (ig && !/^[A-Za-z0-9._]{1,30}$/.test(ig)) { $('#iMsg').textContent = 'Revisa tu Instagram: solo letras, números, punto y guion bajo.'; return; }
+  if (!ultima) return cerrarInvitado();
+  const invitado = { cel, ig, hora: new Date().toLocaleString('es-MX') };
+  ultima.invitado = invitado; actualizarToma(ultima.id, { invitado, igPendiente: !!ig });
+  cerrarInvitado(); mantener();
+  if (ig) $('#fmsg').textContent = `Tus fotos y tu video 360 se publicarán etiquetando a @${ig}.`;
+  if (cel) {
+    if (!(await compartir(archivos(), $('#fmsg'), 'com.whatsapp', cel))) {
+      guardarAqui(); window.open('https://wa.me/52' + cel.slice(-10) + '?text=' + encodeURIComponent(TEXTO()), '_blank');
+    }
+  } else if (APP && $('#sWaAuto').checked) $('#bWa').onclick();
+  else listaTras(20);
+};
+$('#sCsv').onclick = async () => {
+  const filas = [['Toma', 'WhatsApp', 'Instagram', 'Hora']];
+  for (const t of (await todas()).sort((a, b) => a.n - b.n)) { const i = t.invitado || {}; filas.push([String(t.n).padStart(3, '0'), i.cel || '', i.ig ? '@' + i.ig : '', i.hora || new Date(t.ts).toLocaleString('es-MX')]); }
+  const csv = '\ufeff' + filas.map((f) => f.map((x) => '"' + String(x).replace(/"/g, '""') + '"').join(',')).join('\r\n');
+  bajar(new Blob([csv], { type: 'text/csv' }), `Invitados ${carpetaEvento}.csv`);
+};
 $('#bFb').onclick = () => aRed('fb');
 $('#bIg').onclick = () => aRed('ig');
 function botonesInvitado() {
@@ -973,10 +1095,10 @@ $('#bfull').onclick = async () => {
   } catch (e) { alert('En iPhone: toca Compartir ⬆ y luego "Agregar a inicio". Abre la cabina desde ese ícono y se verá en pantalla completa.'); }
 };
 $('#bset').onclick = () => $('#set').classList.toggle('hidden');
-$('#sOk').onclick = () => { $('#sSeg').value = segVideo(); $('#set').classList.add('hidden'); try { localStorage.setItem('amm360_ajustes', JSON.stringify({ seg: $('#sSeg').value, cnt: $('#sCnt').value, g: $('#sGuardar').checked, mot: $('#sMot').value, vel: $('#sVel').value, beep: $('#sBeep').checked, modo: $('#sModo').value, fmt: $('#sFmt').value, bel: $('#sBelleza').checked, dir: $('#sDir').value, auto: $('#sAuto').checked, nube: $('#sNube').checked, waAuto: $('#sWaAuto').checked, waNum: $('#sWaNum').value, wa: $('#sWa').checked, dl: $('#sDl').checked, fb: $('#sFb').checked, ig: $('#sIg').checked })); } catch (e) {} };
+$('#sOk').onclick = () => { $('#sSeg').value = segVideo(); $('#set').classList.add('hidden'); try { localStorage.setItem('amm360_ajustes', JSON.stringify({ seg: $('#sSeg').value, cnt: $('#sCnt').value, g: $('#sGuardar').checked, mot: $('#sMot').value, vel: $('#sVel').value, beep: $('#sBeep').checked, modo: $('#sModo').value, fmt: $('#sFmt').value, bel: $('#sBelleza').checked, dir: $('#sDir').value, auto: $('#sAuto').checked, mus: $('#sMus').value, inv: $('#sInv').checked, nube: $('#sNube').checked, waAuto: $('#sWaAuto').checked, waNum: $('#sWaNum').value, wa: $('#sWa').checked, dl: $('#sDl').checked, fb: $('#sFb').checked, ig: $('#sIg').checked })); } catch (e) {} };
 $('#sCam').onchange = (e) => abrirCamara(e.target.value).catch((x) => alert(x.message));
 $('#sAll').onclick = async () => { for (const t of await todas()) { t.fotos.forEach((f) => bajar(f.blob, f.nombre)); bajar(t.video.blob, t.video.nombre); await sleep(400); } };
-try { const a = JSON.parse(localStorage.getItem('amm360_ajustes') || 'null'); if (a) { $('#sSeg').value = Math.max(15, +a.seg || 15); $('#sCnt').value = a.cnt; $('#sGuardar').checked = a.g; if (a.mot != null) $('#sMot').value = a.mot; if (a.vel) $('#sVel').value = a.vel; if (a.beep != null) $('#sBeep').checked = a.beep; if (a.modo) $('#sModo').value = a.modo; if (a.fmt) $('#sFmt').value = a.fmt; if (a.bel != null) $('#sBelleza').checked = a.bel; if (a.dir) $('#sDir').value = a.dir; if (a.auto != null) $('#sAuto').checked = a.auto; if (a.nube != null) $('#sNube').checked = a.nube; if (a.waAuto != null) $('#sWaAuto').checked = a.waAuto; if (a.waNum) $('#sWaNum').value = a.waNum; if (a.wa != null) $('#sWa').checked = a.wa; if (a.dl != null) $('#sDl').checked = a.dl; if (a.fb != null) $('#sFb').checked = a.fb; if (a.ig != null) $('#sIg').checked = a.ig; } } catch (e) {}
+try { const a = JSON.parse(localStorage.getItem('amm360_ajustes') || 'null'); if (a) { $('#sSeg').value = Math.max(15, +a.seg || 15); $('#sCnt').value = a.cnt; $('#sGuardar').checked = a.g; if (a.mot != null) $('#sMot').value = a.mot; if (a.vel) $('#sVel').value = a.vel; if (a.beep != null) $('#sBeep').checked = a.beep; if (a.modo) $('#sModo').value = a.modo; if (a.fmt) $('#sFmt').value = a.fmt; if (a.bel != null) $('#sBelleza').checked = a.bel; if (a.dir) $('#sDir').value = a.dir; if (a.auto != null) $('#sAuto').checked = a.auto; if (a.mus) $('#sMus').value = a.mus; if (a.inv != null) $('#sInv').checked = a.inv; if (a.nube != null) $('#sNube').checked = a.nube; if (a.waAuto != null) $('#sWaAuto').checked = a.waAuto; if (a.waNum) $('#sWaNum').value = a.waNum; if (a.wa != null) $('#sWa').checked = a.wa; if (a.dl != null) $('#sDl').checked = a.dl; if (a.fb != null) $('#sFb').checked = a.fb; if (a.ig != null) $('#sIg').checked = a.ig; } } catch (e) {}
 // el estilo que eligió el cliente (Normal / Cámara lenta / Boomerang) manda sobre el ajuste guardado
 try {
   const clave = (CFG.evento || '') + '|' + (CFG.fecha || '');

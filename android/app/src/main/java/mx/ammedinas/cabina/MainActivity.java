@@ -69,7 +69,7 @@ public class MainActivity extends Activity {
         s.setDatabaseEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setAllowFileAccess(false);
-        s.setUserAgentString(s.getUserAgentString() + " CabinaAMM360App/1");
+        s.setUserAgentString(s.getUserAgentString() + " CabinaAMM360App/2");
         web.addJavascriptInterface(new Puente(), "AMMApp");
 
         web.setWebChromeClient(new WebChromeClient() {
@@ -87,7 +87,8 @@ public class MainActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
                 Uri u = req.getUrl();
                 String h = u.getHost() == null ? "" : u.getHost();
-                if (h.endsWith("ammedinas.github.io") || h.endsWith("script.google.com") || h.endsWith("googleusercontent.com")) return false;
+                if (h.endsWith("ammedinas.github.io") || h.endsWith("script.google.com") || h.endsWith("googleusercontent.com")
+                        || h.endsWith("login.microsoftonline.com") || h.endsWith("login.live.com") || h.endsWith("account.live.com") || h.endsWith("microsoft.com")) return false;   // inicio de sesión de OneDrive dentro de la app
                 try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { /* sin app para abrirlo */ }
                 return true;
             }
@@ -313,7 +314,9 @@ public class MainActivity extends Activity {
             mx.start();
             ByteBuffer buf = ByteBuffer.allocate(16 * 1024 * 1024);
             MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
-            long base = -1, anterior = -1;
+            long base = -1;
+            long[] anterior = new long[n];                          // cada pista (video y música) con sus propios tiempos
+            java.util.Arrays.fill(anterior, -1);
             while (true) {
                 int tam = ex.readSampleData(buf, 0);
                 if (tam < 0) break;
@@ -321,8 +324,7 @@ public class MainActivity extends Activity {
                 long ts = ex.getSampleTime();
                 if (base < 0) base = ts;
                 long pts = Math.max(0, ts - base);
-                if (pts <= anterior) pts = anterior + 1;            // tiempos siempre crecientes
-                anterior = pts;
+                if (t >= 0 && t < n) { if (pts <= anterior[t]) pts = anterior[t] + 1; anterior[t] = pts; }   // tiempos siempre crecientes por pista
                 info.set(0, tam, pts, (ex.getSampleFlags() & MediaExtractor.SAMPLE_FLAG_SYNC) != 0 ? MediaCodec.BUFFER_FLAG_KEY_FRAME : 0);
                 if (t >= 0 && pistas[t] >= 0) mx.writeSampleData(pistas[t], buf, info);
                 ex.advance();
