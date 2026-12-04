@@ -95,6 +95,7 @@ html,body{margin:0;height:100%;background:#000;color:var(--ink);font-family:Mont
   <button id="go">INICIAR</button>
   <div class="hint">Toca la pantalla o presiona el control: 6 fotos tipo postal + video 360</div>
   <div class="sub" id="ia">Preparando cámara…</div>
+  <div id="autoRostro" class="sub" style="margin-top:8px;font-weight:700;color:var(--gold-2)"></div>
   <div id="modoApp" class="sub" style="margin-top:14px;font-weight:700"></div>
 </section>
 
@@ -158,6 +159,7 @@ html,body{margin:0;height:100%;background:#000;color:var(--ink);font-family:Mont
   <label>Sentido del giro</label><select id="sDir"><option value="h">Horario</option><option value="a">Antihorario</option></select>
   <label>Tiempo para arrancar el motor con su control (s)</label><input id="sMot" type="number" min="0" max="10" value="3">
   <label>Velocidad sugerida en el control del motor</label><select id="sVel"><option>Lenta (2-3)</option><option selected>Media (4-5)</option><option>Rápida (6-8)</option></select>
+  <label><input type="checkbox" id="sAuto" checked style="width:auto"> Disparo automático con detector de rostro (inicia solo cuando se ve un rostro completo, en cualquier posición)</label>
   <label><input type="checkbox" id="sBeep" checked style="width:auto"> Avisos con sonido (para el operador)</label>
   <label><input type="checkbox" id="sGuardar" checked style="width:auto"> Descargar automáticamente cada toma en este equipo</label>
   <div class="small" style="margin-top:10px;border-top:1px solid #2a3577;padding-top:10px"><b>☁ Respaldo en tu Google Drive</b>
@@ -267,6 +269,57 @@ async function cargarIA() {
     $('#ia').textContent = 'IA activa: repite fotos movidas';
   }
 }
+// ---------------- detector de rostro: dispara solo cuando se ve un rostro COMPLETO (en cualquier posición)
+const ROSTRO = { canvas: document.createElement('canvas'), desde: 0, armado: true, sinCara: 0, giro: 0, listoDesde: 0 };
+const CONFIRMA_MS = 1500;                                  // el rostro debe verse completo 1.5 s seguidos
+function zonaVisible() {                                   // parte del video que realmente se ve en pantalla (object-fit: cover)
+  const vw = cam.videoWidth, vh = cam.videoHeight, ew = innerWidth, eh = innerHeight;
+  const k = Math.max(ew / vw, eh / vh), sw = Math.min(vw, ew / k), sh = Math.min(vh, eh / k);
+  return [(vw - sw) / 2, (vh - sh) / 2, sw, sh];
+}
+function rostroCompleto() {
+  const [sx, sy, sw, sh] = zonaVisible(), esc = Math.min(1, 480 / Math.max(sw, sh));
+  const w = Math.round(sw * esc), h = Math.round(sh * esc), c = ROSTRO.canvas, g = c.getContext('2d');
+  const giros = [0, 90, 270, 180];                         // si no hay rostro derecho, prueba la imagen girada
+  const ang = giros[ROSTRO.giro];
+  if (ang % 180) { c.width = h; c.height = w; } else { c.width = w; c.height = h; }
+  g.save(); g.translate(c.width / 2, c.height / 2); g.rotate(ang * Math.PI / 180);
+  g.drawImage(cam, sx, sy, sw, sh, -w / 2, -h / 2, w, h); g.restore();
+  const res = face.detect(c), caras = res.faceLandmarks || [];
+  if (!caras.length) { ROSTRO.giro = (ROSTRO.giro + 1) % giros.length; return { hay: false, completo: false }; }
+  const M = .015;                                          // margen: ningún punto de la cara puede quedar cortado
+  const completo = caras.some((pts) => {
+    let x0 = 1, x1 = 0, y0 = 1, y1 = 0;
+    for (const p of pts) { if (p.x < x0) x0 = p.x; if (p.x > x1) x1 = p.x; if (p.y < y0) y0 = p.y; if (p.y > y1) y1 = p.y; }
+    return x0 > M && y0 > M && x1 < 1 - M && y1 < 1 - M && (x1 - x0) > .06;
+  });
+  return { hay: true, completo };
+}
+function vigilarRostro() {
+  setTimeout(vigilarRostro, 250);
+  const txt = $('#autoRostro');
+  if (!$('#sAuto').checked) { txt.textContent = ''; ROSTRO.desde = 0; return; }
+  if (!face) { txt.textContent = ''; return; }
+  const enInicio = !$('#pIni').classList.contains('hidden') && $('#set').classList.contains('hidden') && $('#hoja').classList.contains('hidden');
+  if (!enInicio || ocupado || $('#sPrueba').checked || document.hidden || !cam.videoWidth) { ROSTRO.desde = 0; ROSTRO.listoDesde = 0; return; }
+  if (!ROSTRO.listoDesde) ROSTRO.listoDesde = Date.now();
+  let r;
+  try { r = rostroCompleto(); } catch (e) { return; }
+  if (!r.hay) ROSTRO.sinCara++; else ROSTRO.sinCara = 0;
+  if (!ROSTRO.armado) {                                    // después de una toma: espera a que la persona salga (o 20 s) para no repetir
+    if (ROSTRO.sinCara >= 8 || Date.now() - ROSTRO.listoDesde > 20000) ROSTRO.armado = true;
+    else { txt.textContent = '🙂 Detector de rostro: listo para el siguiente invitado'; ROSTRO.desde = 0; return; }
+  }
+  if (!r.completo) { ROSTRO.desde = 0; txt.textContent = r.hay ? '🙂 Acércate al centro: se ve solo parte del rostro' : '🙂 Detector de rostro activo: colócate frente a la cámara'; return; }
+  if (!ROSTRO.desde) ROSTRO.desde = Date.now();
+  const falta = CONFIRMA_MS - (Date.now() - ROSTRO.desde);
+  if (falta > 0) { txt.textContent = '✅ Rostro completo detectado · iniciando…'; return; }
+  ROSTRO.desde = 0; ROSTRO.armado = false; ROSTRO.listoDesde = 0; txt.textContent = '';
+  anotar('detector de rostro: rostro completo');
+  disparo('rostro');
+}
+setTimeout(vigilarRostro, 1000);
+
 function nitidez(cv) {                         // varianza del Laplaciano sobre 320 px
   const w = 320, h = Math.round(cv.height * 320 / cv.width);
   const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -633,6 +686,7 @@ async function tomar() {
   if (ocupado && Date.now() - ocupadoDesde > 120000) ocupado = false;   // nunca se queda trabada
   if (ocupado) return;
   ocupado = true; ocupadoDesde = Date.now(); clearInterval(regreso);
+  ROSTRO.armado = false; ROSTRO.desde = 0;               // al terminar no repite con la misma persona
   if (!camaraViva()) { $('#ia').textContent = 'Reactivando cámara…'; await revivirCamara(); }
   if (!stream || !cam.videoWidth) { ocupado = false; $('#ia').textContent = 'No hay cámara: toca ↻ Nueva toma'; return; }
   try {
@@ -919,10 +973,10 @@ $('#bfull').onclick = async () => {
   } catch (e) { alert('En iPhone: toca Compartir ⬆ y luego "Agregar a inicio". Abre la cabina desde ese ícono y se verá en pantalla completa.'); }
 };
 $('#bset').onclick = () => $('#set').classList.toggle('hidden');
-$('#sOk').onclick = () => { $('#sSeg').value = segVideo(); $('#set').classList.add('hidden'); try { localStorage.setItem('amm360_ajustes', JSON.stringify({ seg: $('#sSeg').value, cnt: $('#sCnt').value, g: $('#sGuardar').checked, mot: $('#sMot').value, vel: $('#sVel').value, beep: $('#sBeep').checked, modo: $('#sModo').value, fmt: $('#sFmt').value, bel: $('#sBelleza').checked, dir: $('#sDir').value, nube: $('#sNube').checked, waAuto: $('#sWaAuto').checked, waNum: $('#sWaNum').value, wa: $('#sWa').checked, dl: $('#sDl').checked, fb: $('#sFb').checked, ig: $('#sIg').checked })); } catch (e) {} };
+$('#sOk').onclick = () => { $('#sSeg').value = segVideo(); $('#set').classList.add('hidden'); try { localStorage.setItem('amm360_ajustes', JSON.stringify({ seg: $('#sSeg').value, cnt: $('#sCnt').value, g: $('#sGuardar').checked, mot: $('#sMot').value, vel: $('#sVel').value, beep: $('#sBeep').checked, modo: $('#sModo').value, fmt: $('#sFmt').value, bel: $('#sBelleza').checked, dir: $('#sDir').value, auto: $('#sAuto').checked, nube: $('#sNube').checked, waAuto: $('#sWaAuto').checked, waNum: $('#sWaNum').value, wa: $('#sWa').checked, dl: $('#sDl').checked, fb: $('#sFb').checked, ig: $('#sIg').checked })); } catch (e) {} };
 $('#sCam').onchange = (e) => abrirCamara(e.target.value).catch((x) => alert(x.message));
 $('#sAll').onclick = async () => { for (const t of await todas()) { t.fotos.forEach((f) => bajar(f.blob, f.nombre)); bajar(t.video.blob, t.video.nombre); await sleep(400); } };
-try { const a = JSON.parse(localStorage.getItem('amm360_ajustes') || 'null'); if (a) { $('#sSeg').value = Math.max(15, +a.seg || 15); $('#sCnt').value = a.cnt; $('#sGuardar').checked = a.g; if (a.mot != null) $('#sMot').value = a.mot; if (a.vel) $('#sVel').value = a.vel; if (a.beep != null) $('#sBeep').checked = a.beep; if (a.modo) $('#sModo').value = a.modo; if (a.fmt) $('#sFmt').value = a.fmt; if (a.bel != null) $('#sBelleza').checked = a.bel; if (a.dir) $('#sDir').value = a.dir; if (a.nube != null) $('#sNube').checked = a.nube; if (a.waAuto != null) $('#sWaAuto').checked = a.waAuto; if (a.waNum) $('#sWaNum').value = a.waNum; if (a.wa != null) $('#sWa').checked = a.wa; if (a.dl != null) $('#sDl').checked = a.dl; if (a.fb != null) $('#sFb').checked = a.fb; if (a.ig != null) $('#sIg').checked = a.ig; } } catch (e) {}
+try { const a = JSON.parse(localStorage.getItem('amm360_ajustes') || 'null'); if (a) { $('#sSeg').value = Math.max(15, +a.seg || 15); $('#sCnt').value = a.cnt; $('#sGuardar').checked = a.g; if (a.mot != null) $('#sMot').value = a.mot; if (a.vel) $('#sVel').value = a.vel; if (a.beep != null) $('#sBeep').checked = a.beep; if (a.modo) $('#sModo').value = a.modo; if (a.fmt) $('#sFmt').value = a.fmt; if (a.bel != null) $('#sBelleza').checked = a.bel; if (a.dir) $('#sDir').value = a.dir; if (a.auto != null) $('#sAuto').checked = a.auto; if (a.nube != null) $('#sNube').checked = a.nube; if (a.waAuto != null) $('#sWaAuto').checked = a.waAuto; if (a.waNum) $('#sWaNum').value = a.waNum; if (a.wa != null) $('#sWa').checked = a.wa; if (a.dl != null) $('#sDl').checked = a.dl; if (a.fb != null) $('#sFb').checked = a.fb; if (a.ig != null) $('#sIg').checked = a.ig; } } catch (e) {}
 // el estilo que eligió el cliente (Normal / Cámara lenta / Boomerang) manda sobre el ajuste guardado
 try {
   const clave = (CFG.evento || '') + '|' + (CFG.fecha || '');
