@@ -27,7 +27,7 @@ html,body{margin:0;height:100%;background:#000;color:var(--ink);font-family:Mont
 .ico{width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.35);color:#fff;font-size:20px;display:grid;place-items:center;cursor:pointer}
 .screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:4;text-align:center;padding:90px 16px 30px}
 .hidden{display:none!important}
-#go{width:min(56vw,300px);aspect-ratio:1;border-radius:50%;border:0;cursor:pointer;font:800 clamp(26px,6vw,44px) Montserrat;letter-spacing:.06em;color:#17120a;
+#go{width:min(56vw,300px);aspect-ratio:1;border-radius:50%;border:0;cursor:pointer;font:800 clamp(26px,6vw,44px) Montserrat,system-ui,sans-serif;letter-spacing:.06em;color:#17120a;
   background:radial-gradient(circle at 50% 40%,var(--gold-2),var(--gold));box-shadow:0 0 0 0 rgba(232,185,74,.6);animation:pulse 2s infinite}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(232,185,74,.55)}70%{box-shadow:0 0 0 40px rgba(232,185,74,0)}100%{box-shadow:0 0 0 0 rgba(232,185,74,0)}}
 .hint{font-weight:700;font-size:clamp(16px,3vw,24px);margin-top:28px;text-shadow:0 2px 10px #000}
@@ -42,7 +42,7 @@ html,body{margin:0;height:100%;background:#000;color:var(--ink);font-family:Mont
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:9;transition:opacity .35s}
 /* control blanco en pantalla */
 .remoto{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:#f4f4f2;border-radius:18px;padding:12px}
-.remoto button{border:0;border-radius:14px;background:#6b6b6b;color:#fff;font:700 20px Montserrat;padding:10px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+.remoto button{border:0;border-radius:14px;background:#6b6b6b;color:#fff;font:700 20px Montserrat,system-ui,sans-serif;padding:10px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
 .remoto button small{font-size:10px;font-weight:600;color:#e6e6e6}
 .remoto button:active{background:#e8b94a;color:#17120a}
 .remoto.aprender button{background:#b8862a}
@@ -56,7 +56,7 @@ html,body{margin:0;height:100%;background:#000;color:var(--ink);font-family:Mont
 #collage{width:min(92vw,560px);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
 #vid{width:min(44vw,240px);border-radius:14px;background:#000}
 .acts{display:flex;flex-direction:column;gap:10px;min-width:240px}
-.btn{border:0;border-radius:999px;padding:15px 22px;font:700 16px Montserrat;cursor:pointer;background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.2)}
+.btn{border:0;border-radius:999px;padding:15px 22px;font:700 16px Montserrat,system-ui,sans-serif;cursor:pointer;background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.2)}
 .btn.gold{background:linear-gradient(135deg,var(--gold-2),var(--gold));color:#17120a;border:0}
 .btn.fb{background:#1877F2;border:0}
 .btn.wa{background:#25D366;color:#06210f;border:0;font-size:18px}
@@ -84,7 +84,7 @@ html,body{margin:0;height:100%;background:#000;color:var(--ink);font-family:Mont
 <div class="top">
   <div><div class="brand">AM MEDINAS 360 · <span id="fecha"></span></div><div class="title" id="evt">Cabina 360</div></div>
   <div class="tools">
-    <button class="ico" id="bReset" title="Nueva toma" style="width:auto;padding:0 14px;border-radius:999px;font:800 14px Montserrat;background:rgba(232,185,74,.9);color:#17120a">↻ Nueva toma</button>
+    <button class="ico" id="bReset" title="Nueva toma" style="width:auto;padding:0 14px;border-radius:999px;font:800 14px Montserrat,system-ui,sans-serif;background:rgba(232,185,74,.9);color:#17120a">↻ Nueva toma</button>
     <button class="ico" id="bfull" title="Pantalla completa">⛶</button>
     <button class="ico" id="bset" title="Ajustes">⚙</button>
   </div>
