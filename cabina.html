@@ -985,11 +985,18 @@ function archivos(cuales) {
   return [...fotos, video];
 }
 const TEXTO = () => `${T.title || 'Cabina 360'} · Cabina 360 AM Medinas`;
+// WhatsApp guarda los celulares de México como 521 + 10 dígitos: con ese formato abre directo el chat del número (sin buscar en contactos)
+function waJid(n) {
+  const d = String(n || '').replace(/\D/g, '');
+  if (d.length === 10) return '521' + d;
+  if (d.length === 12 && d.startsWith('52')) return '521' + d.slice(2);
+  return d;
+}
 async function compartir(files, msg, paquete, numero) {   // WhatsApp, Bluetooth, Quick Share…: SOLO archivos (con texto, WhatsApp manda solo el texto)
   if (APP) {
     try {
       APP.limpiar(); for (const f of files) APP.preparar(await b64De(f), f.name, f.type || mimeDe(f, f.name));
-      if (APP.compartirA) APP.compartirA('', paquete || '', numero || ''); else APP.compartir('', paquete || '');
+      if (APP.compartirA) APP.compartirA('', paquete || '', waJid(numero)); else APP.compartir('', paquete || '');
       listaTras(20);                                      // por si al volver no se detecta el regreso
       return true;
     } catch (e) { if (msg) msg.textContent = 'No se pudo compartir: ' + (e.message || e); return true; }
