@@ -8,6 +8,8 @@ import android.content.ContentValues;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.net.ConnectivityManager;
+import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
@@ -107,7 +109,7 @@ public class MainActivity extends Activity {
         setContentView(web);
         pantallaCompleta();
 
-        web.loadUrl(fresca(destino(getIntent())));   // siempre la última versión publicada
+        cargarFresca(destino(getIntent()));   // siempre la última versión publicada
         if (!tieneCamara()) pedirPermisos();
         Toast.makeText(this, "App Cabina 360 lista: el control negro inicia la toma", Toast.LENGTH_LONG).show();
     }
@@ -405,7 +407,7 @@ public class MainActivity extends Activity {
     protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
         setIntent(i);
-        if (i != null && "ammcabina".equals(i.getScheme())) web.loadUrl(fresca(destino(i)));
+        if (i != null && "ammcabina".equals(i.getScheme())) cargarFresca(destino(i));
     }
 
     // qué abrir: el evento que venía en la página web (si viene de ahí) o el último que se usó
@@ -418,11 +420,35 @@ public class MainActivity extends Activity {
         return preferencias().getString("ultima", BASE + "activar-cabina.html");
     }
 
-    @Override
-    protected void onResume() { super.onResume(); web.onResume(); }
+    // ---------------- actualización automática: cada vez que se abre el ícono se carga lo último publicado
+    private long enPausaDesde = 0;
+
+    private boolean hayInternet() {
+        try {
+            ConnectivityManager cm = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+            NetworkCapabilities c = cm.getNetworkCapabilities(cm.getActiveNetwork());
+            return c != null && c.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+        } catch (Exception e) { return true; }
+    }
+
+    private void cargarFresca(String url) {
+        // con internet: nada de caché (siempre la versión nueva); sin internet: abre la última que se guardó
+        web.getSettings().setCacheMode(hayInternet() ? WebSettings.LOAD_NO_CACHE : WebSettings.LOAD_CACHE_ELSE_NETWORK);
+        web.loadUrl(fresca(url));
+    }
 
     @Override
-    protected void onPause() { web.onPause(); super.onPause(); }
+    protected void onResume() {
+        super.onResume();
+        web.onResume();
+        // si la app estuvo en segundo plano más de 2 minutos (por ejemplo, se cerró y se vuelve a tocar el ícono),
+        // se recarga con lo último publicado; al volver rápido de WhatsApp no se recarga
+        if (enPausaDesde > 0 && System.currentTimeMillis() - enPausaDesde > 120000) cargarFresca(destino(null));
+        enPausaDesde = 0;
+    }
+
+    @Override
+    protected void onPause() { enPausaDesde = System.currentTimeMillis(); web.onPause(); super.onPause(); }
 
     @Override
     @SuppressWarnings("deprecation")
