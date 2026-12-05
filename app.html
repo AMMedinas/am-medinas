@@ -6,6 +6,8 @@
 <meta name="theme-color" content="#0a0f36">
 <link rel="icon" type="image/png" sizes="192x192" href="iconos/icono-192.png">
 <link rel="apple-touch-icon" href="iconos/icono-180.png">
+<link rel="manifest" href="cabina.webmanifest">
+<meta name="theme-color" content="#0a0f36">
 <title>App Cabina 360 · AM Medinas</title>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
@@ -30,6 +32,11 @@ a.link{color:var(--gold-2)}
 .tab.on{background:var(--card);color:var(--gold-2);border-color:var(--gold)}
 .panel{display:none}.panel.on{display:block}
 .share{display:inline-block;vertical-align:-3px}
+.btn.icono{width:100%;border:0;cursor:pointer;margin-bottom:14px}
+.btn.sec{background:transparent;color:var(--gold-2);border:2px solid var(--gold);box-shadow:none}
+.btn.sec small{color:var(--muted)}
+.aviso{display:none;background:var(--card);border:1px solid var(--gold);border-radius:16px;padding:14px 16px;margin:0 0 16px;font-size:15px;line-height:1.5}
+.aviso.on{display:block}
 </style>
 </head>
 <body>
@@ -45,11 +52,16 @@ a.link{color:var(--gold-2)}
   </div>
 
   <section class="panel" id="pAndroid">
-    <a class="btn" href="descargas/CabinaAMM360.apk" download="CabinaAMM360.apk">⬇ Descargar la app<small id="apkInfo">Android · CabinaAMM360.apk · versión 1.7 · 0.2 MB</small></a>
+    <button class="btn icono" id="btnIcono" type="button">📲 Instalar ícono<small>Un toque · aparece en tu pantalla de inicio</small></button>
+    <div class="aviso" id="avisoIcono">Si no salió la ventana para instalar: toca los <b>tres puntos ⋮</b> de Chrome, arriba a la derecha, y elige <b>Agregar a pantalla principal</b> o <b>Instalar app</b>, luego <b>Instalar</b>.</div>
+    <div class="aviso" id="avisoListo">✅ Ícono instalado. Búscalo en tu pantalla de inicio como <b>Cabina 360</b>.</div>
+    <a class="btn sec" href="descargas/CabinaAMM360.apk" download="CabinaAMM360.apk">⬇ Descargar la app completa<small id="apkInfo">Con control negro Bluetooth · Android · versión 1.7 · 0.2 MB</small></a>
+    <p class="nota">El ícono abre la cabina; la toma inicia con el botón grande o el detector de rostro. Para usar el control negro instala la app completa (en Samsung apaga antes <b>Ajustes → Seguridad y privacidad → Bloqueador automático</b>).</p>
     <div class="card">
-      <h2>CÓMO INSTALARLA</h2>
+      <h2>APP COMPLETA: CÓMO INSTALARLA</h2>
       <ol>
-        <li>Toca <b>Descargar la app</b>. Si Chrome pregunta, toca <b>Descargar de todos modos</b>.</li>
+        <li>En Samsung, primero apaga <b>Ajustes → Seguridad y privacidad → Bloqueador automático</b>.</li>
+        <li>Toca <b>Descargar la app completa</b>. Si Chrome pregunta, toca <b>Descargar de todos modos</b>.</li>
         <li>Abre el archivo descargado. Si Android pide permiso para <b>instalar apps desconocidas</b>, actívalo para Chrome.</li>
         <li>Si Play Protect avisa que no es de la Play Store, toca <b>Instalar de todas formas</b>.</li>
         <li>Te queda el ícono dorado <b>Cabina 360 AM Medinas</b>. Ábrelo y acepta el permiso de la cámara.</li>
@@ -85,6 +97,19 @@ function ver(p){
 var ua = navigator.userAgent || '';
 var esIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 ver(esIOS ? 'iphone' : 'android');
+var promptInstalar = null;
+window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); promptInstalar = e; });
+window.addEventListener('appinstalled', function(){ document.getElementById('avisoIcono').classList.remove('on'); document.getElementById('avisoListo').classList.add('on'); });
+document.getElementById('btnIcono').addEventListener('click', function(){
+  if (promptInstalar) {
+    promptInstalar.prompt();
+    promptInstalar.userChoice.then(function(r){ if (r.outcome === 'accepted') document.getElementById('avisoListo').classList.add('on'); });
+    promptInstalar = null;
+  } else {
+    document.getElementById('avisoIcono').classList.add('on');
+  }
+});
+if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(function(){}); }
 </script>
 </body>
 </html>
