@@ -728,7 +728,7 @@ function ponNube(t) { $('#sDrive').textContent = t; const f = $('#nubeFin'); if 
 async function estadoNube(extra) {
   if (!nubeLista()) return ponNube('falta la dirección de tu App de Google de la cabina');
   if (!$('#sNube').checked) return ponNube('apagado');
-  const t = await todasDB(), pend = t.filter((x) => !x.subido).length;
+  const t = await todasDB(), pend = t.filter((x) => !x.subido || (x.invitado && (x.invitado.cel || x.invitado.ig) && !x.invSubido)).length;
   ponNube(extra || (pend ? `${pend} toma(s) por subir${navigator.onLine ? '' : ' · sin internet, se suben al volver la señal'}` : `todo guardado (${t.length} tomas)`));
 }
 let subiendo = false;
@@ -738,6 +738,14 @@ async function subirPendientes() {
   subiendo = true;
   try {
     for (const t of await todasDB()) {
+      if (t.invitado && (t.invitado.cel || t.invitado.ig) && !t.invSubido) {   // WhatsApp / Instagram del invitado a tu hoja de Drive
+        ponNube(`guardando invitado de la toma ${String(t.n).padStart(3, '0')}…`);
+        const ri = await fetch(nubeURL(), { method: 'POST', body: JSON.stringify({ accion: 'invitado', carpeta: t.carpeta || carpetaEvento,
+          toma: String(t.n).padStart(3, '0'), whatsapp: t.invitado.cel || '', instagram: t.invitado.ig || '', hora: t.invitado.hora || '' }) });
+        let ji = {}; try { ji = JSON.parse(await ri.text()); } catch (e) { throw new Error('Drive no respondió'); }
+        if (!ji.ok) throw new Error(/no v[aá]lida/i.test(ji.error || '') ? 'falta actualizar tu App de Google de la cabina' : (ji.error || 'error de Drive'));
+        t.invSubido = true; guardarToma(t);
+      }
       if (t.subido) continue;
       const num = String(t.n).padStart(3, '0');
       const lista = [...t.fotos, t.video, { nombre: `toma_${num}_postales.jpg`, blob: t.mosaico }];
@@ -1060,15 +1068,16 @@ $('#iOk').onclick = async () => {
   if (ig && !/^[A-Za-z0-9._]{1,30}$/.test(ig)) { $('#iMsg').textContent = 'Revisa tu Instagram: solo letras, números, punto y guion bajo.'; return; }
   if (!ultima) return cerrarInvitado();
   const invitado = { cel, ig, hora: new Date().toLocaleString('es-MX') };
-  ultima.invitado = invitado; actualizarToma(ultima.id, { invitado, igPendiente: !!ig });
+  ultima.invitado = invitado; actualizarToma(ultima.id, { invitado, igPendiente: !!ig, invSubido: false });
+  setTimeout(subirPendientes, 600);                         // se guarda en tu Drive (si no hay señal, en cuanto vuelva)
   cerrarInvitado(); mantener();
   if (ig) $('#fmsg').textContent = `Tus fotos y tu video 360 se publicarán etiquetando a @${ig}.`;
   if (cel) {
     if (!(await compartir(archivos(), $('#fmsg'), 'com.whatsapp', cel))) {
       guardarAqui(); window.open('https://wa.me/52' + cel.slice(-10) + '?text=' + encodeURIComponent(TEXTO()), '_blank');
     }
-    $('#back').textContent = 'Enviando a tu WhatsApp…';
-    setTimeout(inicio, 1500);                               // la cabina regresa sola a la pantalla de inicio
+    $('#back').textContent = 'Enviando a tu WhatsApp… la cámara queda lista para la siguiente toma';
+    setTimeout(inicio, 1500);                               // la cabina regresa sola a la pantalla de inicio con la cámara lista
   } else if (APP && $('#sWaAuto').checked) $('#bWa').onclick();
   else listaTras(20);
 };
@@ -1132,7 +1141,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && salioAShare) {
     salioAShare = false;
     if (!$('#pFin').classList.contains('hidden')) {
-      clearInterval(regreso); let s = 3; $('#back').textContent = `Lista para la siguiente persona en ${s} s`;
+      clearInterval(regreso); let s = 1; $('#back').textContent = `Lista para la siguiente persona en ${s} s`;
       regreso = setInterval(() => { s--; $('#back').textContent = `Lista para la siguiente persona en ${s} s`; if (s <= 0) inicio(); }, 1000);
     }
   }
