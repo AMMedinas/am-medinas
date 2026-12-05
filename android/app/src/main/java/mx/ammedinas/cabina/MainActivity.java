@@ -36,6 +36,10 @@ import android.media.MediaFormat;
 import android.media.MediaMuxer;
 
 import java.io.File;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import android.provider.Settings;
 import java.io.FileInputStream;
 import java.nio.ByteBuffer;
 import java.util.HashMap;
@@ -53,7 +57,7 @@ public class MainActivity extends Activity {
     private static final String BASE = "https://ammedinas.github.io/am-medinas/";
     private static final String AUTORIDAD = "mx.ammedinas.cabina.archivos";
     private static final int PERMISOS = 360;
-    private static final String VERSION_APP = "1.8";
+    private String VERSION_APP = "2.0";
 
     private WebView web;
     private PermissionRequest pendiente;
@@ -109,7 +113,9 @@ public class MainActivity extends Activity {
         setContentView(web);
         pantallaCompleta();
 
+        try { VERSION_APP = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception ignored) { }
         cargarFresca(destino(getIntent()));   // siempre la última versión publicada
+        revisarActualizacion();               // si hay una app nueva publicada, se descarga e instala sola
         if (!tieneCamara()) pedirPermisos();
         Toast.makeText(this, "App Cabina 360 lista: el control negro inicia la toma", Toast.LENGTH_LONG).show();
     }
@@ -420,6 +426,67 @@ public class MainActivity extends Activity {
         return preferencias().getString("ultima", BASE + "activar-cabina.html");
     }
 
+
+    // ---------------- auto-actualización de la app: al abrir el ícono revisa la versión publicada
+    private boolean revisando = false;
+    private File apkNuevo = null;
+
+    private static boolean esMasNueva(String pub, String tengo) {
+        try {
+            String[] a = pub.trim().split("\\."), b = tengo.trim().split("\\.");
+            for (int i = 0; i < Math.max(a.length, b.length); i++) {
+                int x = i < a.length ? Integer.parseInt(a[i]) : 0, y = i < b.length ? Integer.parseInt(b[i]) : 0;
+                if (x != y) return x > y;
+            }
+        } catch (Exception ignored) { }
+        return false;
+    }
+
+    private void revisarActualizacion() {
+        if (revisando || !hayInternet()) return;
+        revisando = true;
+        new Thread(() -> {
+            try {
+                HttpURLConnection c = (HttpURLConnection) new URL(BASE + "descargas/version.txt?v=" + System.currentTimeMillis()).openConnection();
+                c.setUseCaches(false); c.setConnectTimeout(8000); c.setReadTimeout(8000);
+                String pub;
+                try (InputStream in = c.getInputStream()) { pub = new String(leerTodo(in), "UTF-8").trim(); }
+                if (!esMasNueva(pub, VERSION_APP)) { revisando = false; return; }
+                runOnUiThread(() -> Toast.makeText(this, "Actualizando la app a la versión " + pub + "…", Toast.LENGTH_LONG).show());
+                File dir = new File(getCacheDir(), "compartir"); dir.mkdirs();
+                File apk = new File(dir, "CabinaAMM360-" + pub + ".apk");
+                HttpURLConnection d = (HttpURLConnection) new URL(BASE + "descargas/CabinaAMM360.apk?v=" + pub + "-" + System.currentTimeMillis()).openConnection();
+                d.setUseCaches(false); d.setConnectTimeout(15000); d.setReadTimeout(60000);
+                try (InputStream in = d.getInputStream(); OutputStream out = new FileOutputStream(apk)) {
+                    byte[] buf = new byte[65536]; int n; while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                }
+                apkNuevo = apk;
+                runOnUiThread(this::instalarNuevo);
+            } catch (Exception e) { revisando = false; }
+        }).start();
+    }
+
+    private static byte[] leerTodo(InputStream in) throws java.io.IOException {
+        java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream(); byte[] b = new byte[4096]; int n;
+        while ((n = in.read(b)) > 0) o.write(b, 0, n); return o.toByteArray();
+    }
+
+    private void instalarNuevo() {
+        if (apkNuevo == null || !apkNuevo.exists()) return;
+        if (!getPackageManager().canRequestPackageInstalls()) {
+            // una sola vez: Android pide permitir que esta app instale sus actualizaciones
+            Toast.makeText(this, "Activa \"Permitir de esta fuente\" y regresa: la actualización se instala sola", Toast.LENGTH_LONG).show();
+            try { startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()))); } catch (Exception ignored) { }
+            return;   // al regresar (onResume) se vuelve a intentar
+        }
+        try {
+            Uri u = FileProvider.getUriForFile(this, "mx.ammedinas.cabina.archivos", apkNuevo);
+            Intent i = new Intent(Intent.ACTION_VIEW).setDataAndType(u, "application/vnd.android.package-archive")
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+        } catch (Exception e) { Toast.makeText(this, "No se pudo abrir la actualización", Toast.LENGTH_LONG).show(); }
+    }
+
     // ---------------- actualización automática: cada vez que se abre el ícono se carga lo último publicado
     private long enPausaDesde = 0;
 
@@ -443,7 +510,8 @@ public class MainActivity extends Activity {
         web.onResume();
         // si la app estuvo en segundo plano más de 2 minutos (por ejemplo, se cerró y se vuelve a tocar el ícono),
         // se recarga con lo último publicado; al volver rápido de WhatsApp no se recarga
-        if (enPausaDesde > 0 && System.currentTimeMillis() - enPausaDesde > 120000) cargarFresca(destino(null));
+        if (apkNuevo != null && getPackageManager().canRequestPackageInstalls()) { instalarNuevo(); apkNuevo = null; }
+        else if (enPausaDesde > 0 && System.currentTimeMillis() - enPausaDesde > 120000) { cargarFresca(destino(null)); revisando = false; revisarActualizacion(); }
         enPausaDesde = 0;
     }
 
