@@ -949,11 +949,38 @@ function avisoMotor(t) { const n = $('#note2'); if (n) { n.textContent = t; setT
 const esIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 if (APP) { $('#bfull').classList.add('hidden'); $('#modoApp').innerHTML = '<span style="color:#25D366">● App Cabina 360 · control negro listo</span>'; }
 if (APP && appVieja()) $('#modoApp').innerHTML += '<br><a href="app.html" onclick="event.stopPropagation()" style="display:inline-block;margin-top:8px;background:#e8b94a;color:#17120a;padding:8px 14px;border-radius:999px;text-decoration:none">⬆ Actualiza la app para que el video lleve música</a>';
-else if (/Android/i.test(navigator.userAgent)) {
-  const iconoWeb = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
-  $('#modoApp').innerHTML = '<a href="app.html" onclick="event.stopPropagation()" style="display:inline-block;background:#ff6b81;color:#fff;padding:10px 16px;border-radius:999px;text-decoration:none">'
-    + (iconoWeb ? '⚠ Este es el ícono web: el control negro aquí sube el volumen. Toca para instalar la app completa' : '⚠ Estás en Chrome: aquí el control negro sube el volumen. Toca para usar la app') + '</a>';
+else if (!APP && /Android/i.test(navigator.userAgent) && !sessionStorage.getItem('amm360_web')) {
+  // En Android, Chrome y el ícono web NUNCA pueden recibir el control negro (Android lo usa como volumen).
+  // Por eso aquí la cabina no arranca: abre la app completa. Si no está instalada (o es una versión vieja), lleva a descargarla.
+  const destino = 'intent://abrir?u=' + encodeURIComponent(location.href.replace(/([?&])v=[^&#]*&?/, '$1')) + '#Intent;scheme=ammcabina;package=mx.ammedinas.cabina;S.browser_fallback_url='
+    + encodeURIComponent(new URL('app.html?desde=cabina', location.href).toString()) + ';end';
+  const capa = document.createElement('div');
+  capa.id = 'abrirApp';
+  capa.style.cssText = 'position:fixed;inset:0;z-index:9999;background:radial-gradient(circle at 50% 0,#1b2670,#0a0f36 65%);color:#f3f4fb;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px;font-family:Montserrat,system-ui,sans-serif';
+  capa.innerHTML = '<div style="color:#e8b94a;letter-spacing:.28em;font-weight:700;font-size:12px">AM MEDINAS 360</div>'
+    + '<h1 style="font-size:30px;margin:10px 0 8px">Abre la app <span style="color:#e8b94a">Cabina 360</span></h1>'
+    + '<p style="color:#a9b0d6;line-height:1.5;margin:0 0 26px;max-width:420px">Este ícono es la versión web: aquí el control negro sube el volumen. La app completa dispara con el control negro.</p>'
+    + '<a id="abrirAppBtn" href="' + destino + '" style="display:block;width:100%;max-width:420px;text-decoration:none;border-radius:999px;padding:22px 24px;font:800 22px Montserrat,system-ui,sans-serif;color:#17120a;background:linear-gradient(135deg,#f5d98b,#e8b94a);box-shadow:0 10px 30px rgba(232,185,74,.25)">📸 Abrir la app Cabina 360</a>'
+    + '<p style="color:#a9b0d6;font-size:14px;line-height:1.5;margin:22px 0 0;max-width:420px">Si no la tienes o es una versión anterior, te lleva a instalarla. Después borra este ícono web y usa solo el ícono dorado <b>Cabina 360 AM Medinas</b>.</p>'
+    + '<button id="usarWeb" type="button" style="margin-top:26px;background:transparent;border:0;color:#a9b0d6;text-decoration:underline;font:600 13px Montserrat,system-ui,sans-serif">Usar aquí sin control negro (solo tocando la pantalla)</button>';
+  document.body.appendChild(capa);
+  ['pointerdown', 'touchstart', 'keydown', 'click'].forEach((ev) => capa.addEventListener(ev, (e) => e.stopPropagation()));
+  capa.querySelector('#usarWeb').onclick = () => { sessionStorage.setItem('amm360_web', '1'); capa.remove(); };
+  if (matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches) setTimeout(() => { location.href = destino; }, 400);   // desde el ícono web: intenta abrir la app sola
+} else if (!APP && /Android/i.test(navigator.userAgent)) {
+  $('#modoApp').innerHTML = '<span style="color:#ff6b81">⚠ Modo web: el control negro no dispara aquí; toca la pantalla</span>';
 }
+if (APP) (async () => {                                     // la app avisa sola cuando hay una versión nueva del APK
+  try {
+    const tiene = APP.versionApp ? APP.versionApp() : '1.7';
+    const r = await fetch('descargas/version.txt?chk=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) return;
+    const pub = (await r.text()).trim();
+    const num = (v) => v.split('.').map(Number);
+    const [a1, a2] = num(tiene), [p1, p2] = num(pub);
+    if (p1 > a1 || (p1 === a1 && p2 > a2)) $('#modoApp').innerHTML += '<br><a href="app.html" onclick="event.stopPropagation()" style="display:inline-block;margin-top:8px;background:#e8b94a;color:#17120a;padding:8px 14px;border-radius:999px;text-decoration:none">⬆ Hay app nueva (' + pub + '): toca para actualizarla</a>';
+  } catch (e) {}
+})();
 $('#sEquipo').textContent = APP ? '📱 App Cabina 360: el control negro (botón de volumen) ya funciona como INICIAR. El motor por Bluetooth web no está disponible dentro de la app.' : esIOS
   ? '📱 iPhone/iPad: fotos, video, control negro (botón chico) y avisos funcionan. El motor por Bluetooth y el diagnóstico solo funcionan en Android con Chrome.'
   : (navigator.bluetooth ? '📱 Android/Chrome: todas las funciones disponibles.' : '📱 Este navegador no tiene Bluetooth web: usa Chrome para conectar el motor.');

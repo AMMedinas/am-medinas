@@ -61,7 +61,8 @@ jobs:
           if [ "${{ steps.build.outcome }}" = "success" ]; then
             cp android/app/build/outputs/apk/release/app-release.apk descargas/CabinaAMM360.apk
             echo "OK $(date -u +%Y-%m-%dT%H:%M:%SZ) ${GITHUB_SHA}" > android/estado.txt
-            git add descargas/CabinaAMM360.apk android/estado.txt
+            grep -oP "versionName '\K[^']+" android/app/build.gradle > descargas/version.txt
+            git add descargas/CabinaAMM360.apk android/estado.txt descargas/version.txt
           else
             { echo "ERROR $(date -u +%Y-%m-%dT%H:%M:%SZ) ${GITHUB_SHA}"; grep -n -E "error:|FAILURE|What went wrong|Could not|e: " /tmp/compilacion.log | head -80; echo '-----'; tail -c 30000 /tmp/compilacion.log; } > android/estado.txt
             git add android/estado.txt

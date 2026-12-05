@@ -44,6 +44,7 @@ a.link{color:var(--gold-2)}
   <div class="brand">AM MEDINAS · FOTO Y VIDEO</div>
   <h1>App Cabina <span>360</span></h1>
   <p class="lead">Instala el ícono de la cabina en tu celular y ábrela como cualquier app.</p>
+  <div class="aviso" id="avisoDesde" style="text-align:left">En Android la cabina solo funciona con el control negro en la <b>app completa</b>. Instálala (o actualízala encima) con el botón dorado. Luego borra el ícono web <b>Cabina 360</b> y deja solo el ícono dorado <b>Cabina 360 AM Medinas</b>.</div>
   <img class="logo" src="iconos/icono-512.png" alt="Ícono de la app Cabina 360 AM Medinas" width="112" height="112">
 
   <div class="tabs" role="tablist">
@@ -52,9 +53,8 @@ a.link{color:var(--gold-2)}
   </div>
 
   <section class="panel" id="pAndroid">
-    <a class="btn" href="descargas/CabinaAMM360.apk" download="CabinaAMM360.apk">⬇ Descargar la app (con control negro)<small id="apkInfo">Android · versión 1.7 · 0.2 MB · antes apaga el Bloqueador automático de Samsung</small></a>
+    <a class="btn" href="descargas/CabinaAMM360.apk" download="CabinaAMM360.apk">⬇ Descargar la app (con control negro)<small id="apkInfo">Android · versión 1.8 · 0.2 MB · antes apaga el Bloqueador automático de Samsung</small></a>
     <p class="nota" style="margin:6px 0 16px">En Samsung: <b>Ajustes → Seguridad y privacidad → Bloqueador automático → Desactivado</b>. Sin eso, Samsung no deja instalarla.</p>
-    <button class="btn icono sec" id="btnIcono" type="button">📲 Solo ícono web<small>Sin control negro: se inicia tocando la pantalla</small></button>
     <div class="aviso" id="avisoIcono">Si no salió la ventana para instalar: toca los <b>tres puntos ⋮</b> de Chrome, arriba a la derecha, y elige <b>Agregar a pantalla principal</b> o <b>Instalar app</b>, luego <b>Instalar</b>.</div>
     <div class="aviso" id="avisoListo">✅ Ícono instalado. Búscalo en tu pantalla de inicio como <b>Cabina 360</b>.</div>
     <div class="card">
@@ -97,10 +97,12 @@ function ver(p){
 var ua = navigator.userAgent || '';
 var esIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 ver(esIOS ? 'iphone' : 'android');
+if (!esIOS && /desde=cabina/.test(location.search)) document.getElementById('avisoDesde').classList.add('on');
 var promptInstalar = null;
 window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); promptInstalar = e; });
 window.addEventListener('appinstalled', function(){ document.getElementById('avisoIcono').classList.remove('on'); document.getElementById('avisoListo').classList.add('on'); });
-document.getElementById('btnIcono').addEventListener('click', function(){
+var btnIcono = document.getElementById('btnIcono');
+if (btnIcono) btnIcono.addEventListener('click', function(){
   if (promptInstalar) {
     promptInstalar.prompt();
     promptInstalar.userChoice.then(function(r){ if (r.outcome === 'accepted') document.getElementById('avisoListo').classList.add('on'); });

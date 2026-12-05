@@ -51,6 +51,7 @@ public class MainActivity extends Activity {
     private static final String BASE = "https://ammedinas.github.io/am-medinas/";
     private static final String AUTORIDAD = "mx.ammedinas.cabina.archivos";
     private static final int PERMISOS = 360;
+    private static final String VERSION_APP = "1.8";
 
     private WebView web;
     private PermissionRequest pendiente;
@@ -69,7 +70,7 @@ public class MainActivity extends Activity {
         s.setDatabaseEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setAllowFileAccess(false);
-        s.setUserAgentString(s.getUserAgentString() + " CabinaAMM360App/2");
+        s.setUserAgentString(s.getUserAgentString() + " CabinaAMM360App/3");
         web.addJavascriptInterface(new Puente(), "AMMApp");
 
         web.setWebChromeClient(new WebChromeClient() {
@@ -106,7 +107,7 @@ public class MainActivity extends Activity {
         setContentView(web);
         pantallaCompleta();
 
-        web.loadUrl(preferencias().getString("ultima", BASE + "activar-cabina.html"));
+        web.loadUrl(fresca(destino(getIntent())));   // siempre la última versión publicada
         if (!tieneCamara()) pedirPermisos();
         Toast.makeText(this, "App Cabina 360 lista: el control negro inicia la toma", Toast.LENGTH_LONG).show();
     }
@@ -152,6 +153,9 @@ public class MainActivity extends Activity {
     private class Puente {
         @JavascriptInterface
         public String version() { return "1"; }
+
+        @JavascriptInterface
+        public String versionApp() { return VERSION_APP; }
 
         @JavascriptInterface
         public void usarBotonesDelCelular(boolean si) { preferencias().edit().putBoolean("todos", si).apply(); }
@@ -382,6 +386,36 @@ public class MainActivity extends Activity {
     public void onWindowFocusChanged(boolean foco) {
         super.onWindowFocusChanged(foco);
         if (foco) pantallaCompleta();
+    }
+
+    // la URL con una marca de tiempo: el celular nunca usa una copia vieja de la cabina
+    private String fresca(String url) {
+        Uri u = Uri.parse(url);
+        Uri.Builder b = u.buildUpon().clearQuery();
+        for (String n : u.getQueryParameterNames()) {
+            if (n.equals("v")) continue;
+            for (String val : u.getQueryParameters(n)) b.appendQueryParameter(n, val);
+        }
+        b.appendQueryParameter("v", Long.toString(System.currentTimeMillis(), 36));
+        return b.build().toString();
+    }
+
+    // la abrieron desde la página web (ammcabina://abrir): se queda en primer plano con la versión más reciente
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        setIntent(i);
+        if (i != null && "ammcabina".equals(i.getScheme())) web.loadUrl(fresca(destino(i)));
+    }
+
+    // qué abrir: el evento que venía en la página web (si viene de ahí) o el último que se usó
+    private String destino(Intent i) {
+        try {
+            Uri d = i == null ? null : i.getData();
+            String u = d == null ? null : d.getQueryParameter("u");
+            if (u != null && u.startsWith(BASE)) return u;
+        } catch (Exception ignored) { }
+        return preferencias().getString("ultima", BASE + "activar-cabina.html");
     }
 
     @Override
