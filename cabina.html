@@ -90,6 +90,7 @@ html,body{margin:0;height:100%;background:#000;color:var(--ink);font-family:Mont
   <div><div class="brand">AM MEDINAS 360 · <span id="fecha"></span></div><div class="title" id="evt">Cabina 360</div></div>
   <div class="tools">
     <button class="ico" id="bReset" title="Nueva toma" style="width:auto;padding:0 14px;border-radius:999px;font:800 14px Montserrat,system-ui,sans-serif;background:rgba(232,185,74,.9);color:#17120a">↻ Nueva toma</button>
+    <button class="ico" id="bAct" title="Actualizar la app">⟳</button>
     <button class="ico" id="bfull" title="Pantalla completa">⛶</button>
     <button class="ico" id="bset" title="Ajustes">⚙</button>
   </div>
@@ -948,7 +949,11 @@ function avisoMotor(t) { const n = $('#note2'); if (n) { n.textContent = t; setT
 const esIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 if (APP) { $('#bfull').classList.add('hidden'); $('#modoApp').innerHTML = '<span style="color:#25D366">● App Cabina 360 · control negro listo</span>'; }
 if (APP && appVieja()) $('#modoApp').innerHTML += '<br><a href="app.html" onclick="event.stopPropagation()" style="display:inline-block;margin-top:8px;background:#e8b94a;color:#17120a;padding:8px 14px;border-radius:999px;text-decoration:none">⬆ Actualiza la app para que el video lleve música</a>';
-else if (/Android/i.test(navigator.userAgent)) $('#modoApp').innerHTML = '<a href="app.html" onclick="event.stopPropagation()" style="display:inline-block;background:#ff6b81;color:#fff;padding:10px 16px;border-radius:999px;text-decoration:none">⚠ Estás en Chrome: aquí el control negro sube el volumen. Toca para usar la app</a>';
+else if (/Android/i.test(navigator.userAgent)) {
+  const iconoWeb = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
+  $('#modoApp').innerHTML = '<a href="app.html" onclick="event.stopPropagation()" style="display:inline-block;background:#ff6b81;color:#fff;padding:10px 16px;border-radius:999px;text-decoration:none">'
+    + (iconoWeb ? '⚠ Este es el ícono web: el control negro aquí sube el volumen. Toca para instalar la app completa' : '⚠ Estás en Chrome: aquí el control negro sube el volumen. Toca para usar la app') + '</a>';
+}
 $('#sEquipo').textContent = APP ? '📱 App Cabina 360: el control negro (botón de volumen) ya funciona como INICIAR. El motor por Bluetooth web no está disponible dentro de la app.' : esIOS
   ? '📱 iPhone/iPad: fotos, video, control negro (botón chico) y avisos funcionan. El motor por Bluetooth y el diagnóstico solo funcionan en Android con Chrome.'
   : (navigator.bluetooth ? '📱 Android/Chrome: todas las funciones disponibles.' : '📱 Este navegador no tiene Bluetooth web: usa Chrome para conectar el motor.');
@@ -1146,6 +1151,30 @@ document.addEventListener('visibilitychange', () => {
     }
   }
 });
+// ---------------- actualizar: botón ⟳ y revisión automática de la versión publicada
+async function actualizarApp() {
+  const b = $('#bAct'); if (b) b.textContent = '…';
+  try { if (navigator.serviceWorker) for (const r of await navigator.serviceWorker.getRegistrations()) await r.update(); } catch (e) {}
+  try { if (window.caches) for (const k of await caches.keys()) await caches.delete(k); } catch (e) {}
+  const u = new URL(location.href); u.searchParams.set('v', Date.now().toString(36));
+  location.replace(u.toString());
+}
+$('#bAct').onclick = actualizarApp;
+let firmaPublicada = null;
+async function hayVersionNueva() {
+  try {
+    const r = await fetch('cabina.html?chk=' + Date.now(), { method: 'HEAD', cache: 'no-store' });
+    const f = r.headers.get('etag') || r.headers.get('last-modified') || '';
+    if (!f) return false;
+    if (firmaPublicada === null) { firmaPublicada = f; return false; }
+    return f !== firmaPublicada;
+  } catch (e) { return false; }
+}
+setInterval(async () => {                                   // cada 5 min: si publicamos cambios y la cabina está libre, se actualiza sola
+  if (ocupado || !$('#pIni') || $('#pIni').classList.contains('hidden') || !$('#set').classList.contains('hidden')) return;
+  if (await hayVersionNueva()) actualizarApp();
+}, 5 * 60 * 1000);
+hayVersionNueva();
 // pantalla siempre encendida durante el evento
 async function despierta() { try { if ('wakeLock' in navigator) await navigator.wakeLock.request('screen'); } catch (e) {} }
 document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && despierta());
