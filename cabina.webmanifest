@@ -1,1 +1,19 @@
-{"name": "AM Medinas Cabina 360", "short_name": "Cabina 360", "start_url": "cabina.html", "display": "fullscreen", "orientation": "portrait", "background_color": "#0a0f36", "theme_color": "#0a0f36", "icons": []}
+{
+  "id": "/am-medinas/cabina.html",
+  "name": "Cabina 360 · AM Medinas",
+  "short_name": "Cabina 360",
+  "description": "Cabina 360 de AM Medinas: fotos tipo postal y video 360.",
+  "lang": "es-MX",
+  "start_url": "cabina.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "background_color": "#0a0f36",
+  "theme_color": "#0a0f36",
+  "icons": [
+    {"src": "iconos/icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "iconos/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "iconos/icono-mask-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable"},
+    {"src": "iconos/icono-mask-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

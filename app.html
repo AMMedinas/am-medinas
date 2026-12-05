@@ -4,8 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0a0f36">
+<link rel="icon" type="image/png" sizes="192x192" href="iconos/icono-192.png">
+<link rel="apple-touch-icon" href="iconos/icono-180.png">
 <title>App Cabina 360 · AM Medinas</title>
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800&display=swap" rel="stylesheet" media="print" onload="this.media=\'all\'">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{--gold:#e8b94a;--gold-2:#f5d98b;--navy:#0a0f36;--card:#141d5c;--ink:#f3f4fb;--muted:#a9b0d6;--line:#2a3577}
 *{box-sizing:border-box}
@@ -22,27 +24,67 @@ h1{font-size:34px;margin:8px 0 6px}h1 span{color:var(--gold)}
 ol{margin:0;padding-left:22px;line-height:1.6}li{margin-bottom:8px}
 .nota{color:var(--muted);font-size:13px;margin-top:22px}
 a.link{color:var(--gold-2)}
+.logo{width:112px;height:112px;border-radius:26px;box-shadow:0 12px 34px rgba(0,0,0,.45);display:block;margin:6px auto 22px}
+.tabs{display:flex;gap:8px;justify-content:center;margin:0 0 18px}
+.tab{flex:1;max-width:200px;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:10px 12px;font:700 15px Montserrat,system-ui,sans-serif;cursor:pointer}
+.tab.on{background:var(--card);color:var(--gold-2);border-color:var(--gold)}
+.panel{display:none}.panel.on{display:block}
+.share{display:inline-block;vertical-align:-3px}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="brand">AM MEDINAS · FOTO Y VIDEO</div>
   <h1>App Cabina <span>360</span></h1>
-  <p class="lead">La app para el celular de la cabina: el <b>control negro</b> funciona como <b>INICIAR</b> (ya no sube el volumen).</p>
-  <div class="icono">📸</div><br>
-  <a class="btn" href="descargas/CabinaAMM360.apk" download="CabinaAMM360.apk">⬇ Descargar la app<small>Android · CabinaAMM360.apk · versión 1.6 · 0.1 MB</small></a>
+  <p class="lead">Instala el ícono de la cabina en tu celular y ábrela como cualquier app.</p>
+  <img class="logo" src="iconos/icono-512.png" alt="Ícono de la app Cabina 360 AM Medinas" width="112" height="112">
 
-  <div class="card">
-    <h2>CÓMO INSTALARLA</h2>
-    <ol>
-      <li>Toca <b>Descargar la app</b>. Si Chrome pregunta, toca <b>Descargar de todos modos</b>.</li>
-      <li>Abre el archivo descargado. Si Android pide permiso para <b>instalar apps desconocidas</b>, actívalo para Chrome.</li>
-      <li>Si Play Protect avisa que no es de la Play Store, toca <b>Instalar de todas formas</b>.</li>
-      <li>Abre <b>Cabina 360 AM Medinas</b> y acepta el permiso de la cámara.</li>
-      <li>Vincula el control negro en Bluetooth del celular y presiona el botón grande: arranca la cuenta regresiva.</li>
-    </ol>
+  <div class="tabs" role="tablist">
+    <button class="tab" id="tAndroid" type="button" onclick="ver('android')">Android</button>
+    <button class="tab" id="tIphone" type="button" onclick="ver('iphone')">iPhone</button>
   </div>
-  <p class="nota">Solo Android (versión 10 o más nueva). ¿Prefieres usar la cabina en el navegador? <a class="link" href="activar-cabina.html">Activar cabina</a></p>
+
+  <section class="panel" id="pAndroid">
+    <a class="btn" href="descargas/CabinaAMM360.apk" download="CabinaAMM360.apk">⬇ Descargar la app<small id="apkInfo">Android · CabinaAMM360.apk · versión 1.7</small></a>
+    <div class="card">
+      <h2>CÓMO INSTALARLA</h2>
+      <ol>
+        <li>Toca <b>Descargar la app</b>. Si Chrome pregunta, toca <b>Descargar de todos modos</b>.</li>
+        <li>Abre el archivo descargado. Si Android pide permiso para <b>instalar apps desconocidas</b>, actívalo para Chrome.</li>
+        <li>Si Play Protect avisa que no es de la Play Store, toca <b>Instalar de todas formas</b>.</li>
+        <li>Te queda el ícono dorado <b>Cabina 360 AM Medinas</b>. Ábrelo y acepta el permiso de la cámara.</li>
+        <li>Vincula el control negro en Bluetooth del celular y presiona el botón grande: arranca la cuenta regresiva.</li>
+      </ol>
+    </div>
+    <p class="nota">Android 10 o más nuevo. Si ya tenías la app, instálala encima: se actualiza y conserva tus datos.</p>
+  </section>
+
+  <section class="panel" id="pIphone">
+    <a class="btn" href="cabina.html">📲 Abrir la cabina<small>iPhone · se agrega como ícono en tu pantalla de inicio</small></a>
+    <div class="card">
+      <h2>CÓMO PONER EL ÍCONO</h2>
+      <ol>
+        <li>Abre esta página en <b>Safari</b> y toca <b>Abrir la cabina</b>.</li>
+        <li>Toca el botón <b>Compartir</b> <svg class="share" width="18" height="20" viewBox="0 0 18 20" aria-hidden="true"><path d="M9 1v12M5 5l4-4 4 4M3 9H2v10h14V9h-1" fill="none" stroke="#f5d98b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> (abajo al centro, o arriba en iPad).</li>
+        <li>Desliza y toca <b>Agregar a inicio</b>, luego <b>Agregar</b>.</li>
+        <li>Te queda el ícono dorado <b>Cabina 360</b>. Ábrelo desde ahí: se ve en pantalla completa y pide la cámara una vez.</li>
+      </ol>
+    </div>
+    <p class="nota">En iPhone la toma inicia tocando el botón grande o con el detector de rostro. El control negro de Bluetooth solo dispara en la app de Android.</p>
+  </section>
+
+  <p class="nota">¿Cabina para un evento con datos del cliente? <a class="link" href="activar-cabina.html">Activar cabina</a></p>
 </div>
+<script>
+function ver(p){
+  document.getElementById('pAndroid').classList.toggle('on', p==='android');
+  document.getElementById('pIphone').classList.toggle('on', p==='iphone');
+  document.getElementById('tAndroid').classList.toggle('on', p==='android');
+  document.getElementById('tIphone').classList.toggle('on', p==='iphone');
+}
+var ua = navigator.userAgent || '';
+var esIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+ver(esIOS ? 'iphone' : 'android');
+</script>
 </body>
 </html>
