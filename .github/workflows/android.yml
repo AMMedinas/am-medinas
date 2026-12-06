@@ -3,7 +3,7 @@ name: App Android de la cabina
 on:
   push:
     branches: [main]
-    paths: ['android/app/**', 'android/*.gradle', 'android/gradle.properties', '.github/workflows/android.yml']
+    paths: ['android/app/**', 'android/*.gradle', 'android/gradle.properties', '.github/workflows/android.yml', 'cabina.html', 'activar-cabina.html', 'app.html', 'config.js', 'iconos/**']
   workflow_dispatch:
 
 permissions:
@@ -46,6 +46,26 @@ jobs:
           else
             echo "Sin keystore disponible: se usará la firma de depuración."
           fi
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Empacar el respaldo sin internet dentro de la app
+        run: |
+          set -e
+          A=android/app/src/main/assets
+          rm -rf "$A" && mkdir -p "$A/sitio" "$A/ia/wasm"
+          # páginas de la cabina (ofuscadas igual que en la página publicada)
+          cp cabina.html activar-cabina.html app.html config.js cabina.webmanifest sw.js "$A/sitio/"
+          cp -r iconos "$A/sitio/"
+          npm i --no-save javascript-obfuscator@4.1.1
+          node .github/scripts/construir.js "$A/sitio"
+          # IA del detector de rostro (MediaPipe) para que funcione sin señal
+          T=$(mktemp -d)
+          (cd "$T" && npm pack @mediapipe/tasks-vision@0.10.14 >/dev/null && tar xzf *.tgz)
+          cp "$T/package/vision_bundle.mjs" "$A/ia/"
+          cp "$T/package/wasm/"*.js "$T/package/wasm/"*.wasm "$A/ia/wasm/"
+          curl -fsSL -o "$A/ia/face_landmarker.task" https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task
+          du -sh "$A"/*; ls -la "$A/sitio" "$A/ia" "$A/ia/wasm"
       - name: Compilar la app
         id: build
         continue-on-error: true

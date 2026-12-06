@@ -23,6 +23,10 @@ import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebResourceError;
+import android.webkit.ServiceWorkerClient;
+import android.webkit.ServiceWorkerController;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -101,12 +105,34 @@ public class MainActivity extends Activity {
             }
 
             @Override
+            public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest req) {
+                return respaldo(req.getUrl());
+            }
+
+            @Override
+            public void onReceivedError(WebView v, WebResourceRequest req, WebResourceError err) {
+                // sin señal en el salón: se abre la copia de respaldo que viene dentro de la app
+                if (req.isForMainFrame() && !sinRed) {
+                    sinRed = true;
+                    final String u = req.getUrl().toString();
+                    runOnUiThread(() -> { Toast.makeText(MainActivity.this, "Sin internet: se abre la cabina de respaldo", Toast.LENGTH_LONG).show(); web.loadUrl(u); });
+                }
+            }
+
+            @Override
             public void onPageFinished(WebView v, String url) {
                 if (url != null && url.contains("cabina.html")) {
                     preferencias().edit().putString("ultima", url).apply();
                 }
             }
         });
+
+        try {
+            ServiceWorkerController.getInstance().setServiceWorkerClient(new ServiceWorkerClient() {
+                @Override
+                public WebResourceResponse shouldInterceptRequest(WebResourceRequest req) { return respaldo(req.getUrl()); }
+            });
+        } catch (Exception ignored) { }
 
         web.setFocusable(true);
         web.setFocusableInTouchMode(true);
@@ -494,13 +520,60 @@ public class MainActivity extends Activity {
         try {
             ConnectivityManager cm = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
             NetworkCapabilities c = cm.getNetworkCapabilities(cm.getActiveNetwork());
-            return c != null && c.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+            return c != null && c.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) && c.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
         } catch (Exception e) { return true; }
+    }
+
+    // ---------------- RESPALDO SIN INTERNET: la cabina viene guardada dentro de la app (assets)
+    private volatile boolean sinRed = false;
+    private static final String MP = "/npm/@mediapipe/tasks-vision@0.10.14/";
+
+    private static String tipoMime(String f) {
+        String x = f.toLowerCase();
+        if (x.endsWith(".html")) return "text/html";
+        if (x.endsWith(".js") || x.endsWith(".mjs")) return "text/javascript";
+        if (x.endsWith(".wasm")) return "application/wasm";
+        if (x.endsWith(".json") || x.endsWith(".webmanifest")) return "application/json";
+        if (x.endsWith(".png")) return "image/png";
+        if (x.endsWith(".webp")) return "image/webp";
+        if (x.endsWith(".jpg") || x.endsWith(".jpeg")) return "image/jpeg";
+        if (x.endsWith(".css")) return "text/css";
+        return "application/octet-stream";
+    }
+
+    private WebResourceResponse desdeAssets(String ruta) {
+        try {
+            InputStream in = getAssets().open(ruta);
+            HashMap<String, String> h = new HashMap<>();
+            h.put("Access-Control-Allow-Origin", "*");
+            h.put("Cache-Control", "no-store");
+            String m = tipoMime(ruta);
+            return new WebResourceResponse(m, m.startsWith("text/") || m.endsWith("json") ? "UTF-8" : null, 200, "OK", h, in);
+        } catch (Exception e) { return null; }
+    }
+
+    private WebResourceResponse respaldo(Uri u) {
+        try {
+            String h = u.getHost() == null ? "" : u.getHost();
+            String p = u.getPath() == null ? "" : u.getPath();
+            // IA del detector de rostro: siempre desde la app (más rápido y funciona sin señal)
+            if (h.equals("cdn.jsdelivr.net") && p.startsWith(MP)) return desdeAssets("ia/" + p.substring(MP.length()));
+            if (h.equals("storage.googleapis.com") && p.endsWith("/face_landmarker.task")) return desdeAssets("ia/face_landmarker.task");
+            // páginas de la cabina: desde la app solo cuando no hay internet
+            if (h.endsWith("ammedinas.github.io") && p.startsWith("/am-medinas/") && (sinRed || !hayInternet())) {
+                String f = p.substring("/am-medinas/".length());
+                if (f.isEmpty()) f = "activar-cabina.html";
+                return desdeAssets("sitio/" + f);
+            }
+        } catch (Exception ignored) { }
+        return null;
     }
 
     private void cargarFresca(String url) {
         // con internet: nada de caché (siempre la versión nueva); sin internet: abre la última que se guardó
-        web.getSettings().setCacheMode(hayInternet() ? WebSettings.LOAD_NO_CACHE : WebSettings.LOAD_CACHE_ELSE_NETWORK);
+        boolean red = hayInternet();
+        if (red) sinRed = false;
+        web.getSettings().setCacheMode(red ? WebSettings.LOAD_NO_CACHE : WebSettings.LOAD_CACHE_ELSE_NETWORK);
         web.loadUrl(fresca(url));
     }
 

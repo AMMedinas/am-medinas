@@ -9,3 +9,4 @@ _src/
 _site/
 node_modules/
 package-lock.json
+android/app/src/main/assets/
