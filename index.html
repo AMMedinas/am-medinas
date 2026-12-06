@@ -458,13 +458,13 @@ button[disabled].btn { opacity: .55; cursor: not-allowed; }
 .ok-banner { background: #e7f6ec; border: 1px solid #b7e1c6; color: #1d5e36; border-radius: 10px; padding: 12px 14px; font-weight: 600; }
 
 /* ===== Letrero precios 2026 ===== */
-.precios26{position:relative;overflow:hidden;background:linear-gradient(115deg,#e8b94a 0%,#f6d77a 45%,#e8b94a 100%);color:#0a0f36;text-align:center;padding:34px 0 30px;border-bottom:4px solid #0a0f36;hyphens:none;-webkit-hyphens:none;word-break:normal;overflow-wrap:normal}
+.precios26{position:relative;overflow:hidden;background:linear-gradient(115deg,#e8b94a 0%,#f6d77a 45%,#e8b94a 100%);color:#0a0f36;text-align:center;padding:30px 20px 28px;border:3px solid #0a0f36;border-radius:22px;margin:0 0 36px;box-shadow:0 18px 40px rgba(10,15,54,.22);hyphens:none;-webkit-hyphens:none;word-break:normal;overflow-wrap:normal}
 .precios26::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(-45deg,rgba(10,15,54,.06) 0 14px,transparent 14px 28px);pointer-events:none}
 .precios26::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);animation:p26brillo 4.5s ease-in-out infinite}
 @keyframes p26brillo{0%{left:-60%}55%,100%{left:130%}}
-.precios26 .container{position:relative;z-index:1}
+.precios26 .p26-in{position:relative;z-index:1}
 .p26-kicker{display:inline-block;background:#0a0f36;color:#e8b94a;font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.82rem;padding:6px 16px;border-radius:99px;margin:0 0 12px}
-.p26-titulo{font-size:clamp(1.7rem,5.2vw,3.2rem);font-weight:900;line-height:1.08;margin:0;color:#0a0f36;letter-spacing:-.01em}
+.p26-titulo{font-size:clamp(1.55rem,5.2vw,3.2rem);font-weight:900;line-height:1.08;margin:0;color:#0a0f36;letter-spacing:-.01em}
 .p26-titulo .tachado{position:relative;display:inline-block;opacity:.75}
 .p26-titulo .tachado::after{content:"";position:absolute;left:-4%;right:-4%;top:52%;height:.12em;background:#c0262d;transform:rotate(-6deg);border-radius:4px}
 .p26-titulo .no{display:inline-block;background:#0a0f36;color:#e8b94a;padding:0 .35em;border-radius:.2em;transform:rotate(-2deg);animation:p26latido 1.8s ease-in-out infinite}
@@ -474,7 +474,6 @@ button[disabled].btn { opacity: .55; cursor: not-allowed; }
 .p26-guino{display:block;font-size:.92rem;font-weight:500;font-style:italic;margin-top:6px;opacity:.85}
 .p26-btn{display:inline-flex;align-items:center;gap:8px;background:#0a0f36;color:#fff;font-weight:800;padding:12px 26px;border-radius:99px;text-decoration:none;box-shadow:0 10px 24px rgba(10,15,54,.35);transition:transform .2s}
 .p26-btn:hover{transform:translateY(-2px)}
-.section-head .p26-sello{display:inline-flex;align-items:center;gap:8px;background:#0a0f36;color:#e8b94a;font-weight:800;padding:8px 18px;border-radius:99px;border:2px solid #e8b94a;margin:6px 0 4px;font-size:.98rem;color:#e8b94a}
 @media (prefers-reduced-motion:reduce){.precios26::after,.p26-titulo .no{animation:none}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -529,17 +528,6 @@ button[disabled].btn { opacity: .55; cursor: not-allowed; }
       </nav>
     </div>
   </header>
-
-  <!-- ===== Letrero: mantenemos precios 2026 ===== -->
-  <section class="precios26" aria-label="Mantenemos los precios 2026">
-    <div class="container">
-      <p class="p26-kicker">Sí, leíste bien</p>
-      <h2 class="p26-titulo">Todos <span class="tachado">suben precios</span>.<br>Nosotros <span class="no">NO</span>.</h2>
-      <p class="p26-sub">En AM Medinas <b>mantenemos los precios 2026</b> en todos nuestros paquetes. Porque sabemos lo que cuesta celebrar.
-        <span class="p26-guino">Ya sabemos que somos raros por no subirlos. Aprovéchalo antes de que alguien nos haga entrar en razón.</span></p>
-      <a class="p26-btn" href="https://wa.me/524272777193?text=Hola%20AM%20Medinas%2C%20quiero%20apartar%20mi%20fecha%20con%20precios%202026" target="_blank" rel="noopener">Aparta tu fecha con precios 2026</a>
-    </div>
-  </section>
 
   <main>
     <!-- ===== Portada ===== -->
@@ -750,10 +738,20 @@ button[disabled].btn { opacity: .55; cursor: not-allowed; }
         <header class="section-head">
           <p class="eyebrow">Paquetes</p>
           <h2>Paquetes de fotografía y video</h2>
-          <p class="p26-sello">★ Mismos precios 2026, sin aumentos ★</p>
           <p>El video clip musical va incluido sin costo en todos los paquetes, si lo deseas. Pagos en parcialidades.</p>
           <p><b>Nota:</b> cualquier paquete incluye solo 1 cámara de fotos y 1 cámara de video, con el personal para operar cada equipo. Puedes ampliar hasta 4 cámaras de video y 3 de fotos con una renta adicional de <b>$2,500 por equipo extra</b> (incluye su operador).</p>
         </header>
+        <!-- Letrero: mantenemos precios 2026 -->
+        <div class="precios26" role="note" aria-label="Mantenemos los precios 2026">
+          <div class="p26-in">
+      <p class="p26-kicker">Sí, leíste bien</p>
+      <h2 class="p26-titulo">Todos <span style="white-space:nowrap"><span class="tachado">suben precios</span>.</span><br>Nosotros <span style="white-space:nowrap"><span class="no">NO</span>.</span></h2>
+      <p class="p26-sub">En AM Medinas <b>mantenemos los precios 2026</b> en todos nuestros paquetes. Porque sabemos lo que cuesta celebrar.
+        <span class="p26-guino">Ya sabemos que somos raros por no subirlos. Aprovéchalo antes de que alguien nos haga entrar en razón.</span></p>
+      <a class="p26-btn" href="https://wa.me/524272777193?text=Hola%20AM%20Medinas%2C%20quiero%20apartar%20mi%20fecha%20con%20precios%202026" target="_blank" rel="noopener">Aparta tu fecha con precios 2026</a>
+    </div>
+        </div>
+
 
         <div class="plans">
           <article class="plan">
