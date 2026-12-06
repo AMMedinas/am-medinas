@@ -382,7 +382,8 @@ const guardarCart = () => ls.set("am_carrito", cart);
 const V = { vista: ss.get("am_vista") || "portada", marca: "todos", cat: "Todos", buscar: "", orden: "vendidos", tab: ss.get("am_tab") || "ventas",
             modal: null, checkout: ls.get("am_checkout", {nombre:"",tel:"",entrega:"punto",dir:"",notas:""}), listo: false,
             periodo: "mes", editando: null, venta: {}, ventaCli: {nombre:"",tel:"",forma:"Efectivo",abono:0,envio:0,origen:"En persona",inv:"entregar"},
-            aviso: (() => { try { return JSON.parse(ss.get("am_aviso") || "null"); } catch(e){ return null; } })() };
+            aviso: (() => { try { return JSON.parse(ss.get("am_aviso") || "null"); } catch(e){ return null; } })(),
+            saldoAviso: (() => { try { return JSON.parse(ss.get("am_saldo") || "null"); } catch(e){ return null; } })() };
 let ES_ADMIN = false, DB = null, UIDV = null, REG = [], COSTOS = {}, ART = null, CAN_PUBLISH = true;
 const msgGuardado = ss.get("am_toast"); if (msgGuardado){ ss.del("am_toast"); setTimeout(()=>toast(msgGuardado), 300); }
 if (V.vista === "admin") V.vista = "tienda_admin_pend";
@@ -759,7 +760,7 @@ function aVentas(){
   const L = lineas(V.venta), vc = V.ventaCli;
   const sub = L.reduce((s,l)=>s+l.subtotal,0), total = sub + num(vc.envio);
   const lista = ventas().slice(0, 60);
-  return `${V.aviso ? `<div class="aviso warn">📣 Avísale a <b>${esc(V.aviso.n)}</b> que su pedido #${esc(V.aviso.f)} se canceló y que el anticipo no es reembolsable.
+  return `${bannerSaldo()}${V.aviso ? `<div class="aviso warn">📣 Avísale a <b>${esc(V.aviso.n)}</b> que su pedido #${esc(V.aviso.f)} se canceló y que el anticipo no es reembolsable.
       <div class="row" style="margin-top:8px"><a class="btn sm wa" href="${esc(V.aviso.u)}" target="_blank" rel="noopener" data-a="avisook">💬 Enviar aviso por WhatsApp</a><button class="btn sm" data-a="avisook">Ya le avisé</button></div></div>` : ""}
     ${panelEntregas()}
     <div class="panel"><h3>Registrar pedidos de WhatsApp</h3>
@@ -800,6 +801,7 @@ function aVentas(){
             ${r.estado === "Pagado" ? `<button class="btn sm" data-a="vtestado" data-v="${r._id}" data-e="Entregado">Entregado</button>` : ""}
             ${r.estado !== "Cancelada" ? `<button class="btn sm" data-a="vtcancelar" data-v="${r._id}">${V.confirmar === r._id ? (abonadoDe(r) > 0 ? `¿Seguro? Se retiene el anticipo de ${mxn(abonadoDe(r))}` : "¿Seguro? Toca otra vez") : "Cancelar"}</button>` : ""}
             ${linkWa(r.telefono, msgCliente(r)) ? `<a class="btn sm wa" href="${linkWa(r.telefono, msgCliente(r))}" target="_blank" rel="noopener">💬 Avisar</a>` : ""}
+            ${r.estado !== "Cancelada" && abonadoDe(r) > 0 && linkWa(r.telefono, "x") ? `<a class="btn sm wa" href="${linkWa(r.telefono, msgSaldo(infoSaldo(r)))}" target="_blank" rel="noopener">🧾 Saldo</a>` : ""}
           </div></td></tr>`).join("")}</table></div>` : `<p class="small muted" style="margin:0">Aún no hay ventas registradas.</p>`}
     </div>`;
 }
@@ -818,6 +820,29 @@ function msgCliente(r){
   return `Hola ${n}, ¡tu pago del pedido #${f} por ${t} fue validado! ✅ Ya estamos preparando tu pedido. — ${tienda}`;
 }
 const abonadoDe = r => abonos().filter(a => a.folio === r.folio).reduce((s,a) => s + num(a.monto), 0);
+// ---------- estado de cuenta automático al cliente
+function msgSaldo(o){
+  const resto = Math.max(0, Math.round((num(o.total) - num(o.abonado)) * 100) / 100), tienda = S.config.nombre;
+  const lin = [`Hola ${o.cliente} 👋, te compartimos el estado de cuenta de tu pedido #${o.folio} en ${tienda}:`, "",
+    `🧾 Total del pedido: ${mxn(num(o.total))}`];
+  if (num(o.hoy) > 0) lin.push(`💵 Abono recibido hoy: ${mxn(num(o.hoy))}`);
+  lin.push(`✅ Total abonado: ${mxn(num(o.abonado))}`, resto > 0.009 ? `📌 *Saldo por pagar: ${mxn(resto)}*` : `🎉 *¡Pedido liquidado! Saldo: ${mxn(0)}*`, "");
+  lin.push(resto > 0.009 ? `¡Gracias por tu abono! 💖 — ${tienda}` : `¡Muchas gracias por tu compra! 💖 — ${tienda}`);
+  return lin.join("\n");
+}
+function abrirVentanaWa(tel){ if (!linkWa(tel, "x")) return null; try { return window.open("", "_blank"); } catch(e){ return null; } }
+function enviarSaldo(win, o){
+  const u = linkWa(o.telefono, msgSaldo(o));
+  if (!u){ if (win) try { win.close(); } catch(e){} toast(`${o.cliente} no tiene teléfono registrado: no se pudo mandar su saldo.`); return; }
+  let ok = false; if (win) try { win.location.href = u; ok = true; } catch(e){}
+  V.saldoAviso = {n:o.cliente, f:o.folio, u, ok}; ss.set("am_saldo", JSON.stringify(V.saldoAviso));
+}
+function bannerSaldo(){
+  const a = V.saldoAviso; if (!a) return "";
+  return `<div class="aviso ok">📲 ${a.ok ? `Se abrió WhatsApp con el estado de cuenta de <b>${esc(a.n)}</b> (pedido #${esc(a.f)}). Solo toca <b>Enviar</b>.` : `Manda a <b>${esc(a.n)}</b> su estado de cuenta del pedido #${esc(a.f)}.`}
+    <div class="row" style="margin-top:8px"><a class="btn sm wa" href="${esc(a.u)}" target="_blank" rel="noopener">💬 ${a.ok ? "Abrir de nuevo" : "Enviar saldo por WhatsApp"}</a><button class="btn sm" data-a="saldook">Listo</button></div></div>`;
+}
+function infoSaldo(r){ return {cliente:r.cliente, telefono:r.telefono, folio:r.folio, total:num(r.total), abonado:abonadoDe(r), hoy:0}; }
 // ---------- agenda de entregas
 const MODOS = {punto:"Punto medio", domicilio:"Lo llevo a domicilio"};
 const hoyD = () => hoyISO();
@@ -1046,12 +1071,12 @@ function aGastos(){
 // ---------- clientes
 function aClientes(){
   const d = directorio(), s = saldos();
-  return `<div class="panel"><h3>Directorio de clientes</h3>${d.length ? `<div class="tabla"><table><tr><th>Cliente</th><th>Teléfono</th><th class="n">Pedidos</th><th class="n">Total comprado</th><th class="n">Saldo</th></tr>
+  return `${bannerSaldo()}<div class="panel"><h3>Directorio de clientes</h3>${d.length ? `<div class="tabla"><table><tr><th>Cliente</th><th>Teléfono</th><th class="n">Pedidos</th><th class="n">Total comprado</th><th class="n">Saldo</th></tr>
       ${d.map(c => `<tr><td>${esc(c.nombre)}</td><td>${esc(c.tel)}</td><td class="n">${c.pedidos}</td><td class="n">${mxn(c.total)}</td><td class="n">${mxn(c.saldo||0)}</td></tr>`).join("")}</table></div>` : `<p class="small muted" style="margin:0">Se llena con tus ventas.</p>`}</div>
     <div class="panel"><h3>Cuentas por cobrar (créditos y restos de anticipos): <span class="num">${mxn(s.reduce((a,b)=>a+b.saldo,0))}</span></h3>
       ${s.length ? `<div class="tabla"><table><tr><th>Folio</th><th>Cliente</th><th class="n">Total</th><th class="n">Abonado</th><th class="n">Saldo</th><th></th></tr>
         ${s.map(x => `<tr><td>#${esc(x.folio)}</td><td>${esc(x.cliente)}</td><td class="n">${mxn(x.total)}</td><td class="n">${mxn(x.abonado)}</td><td class="n">${mxn(x.saldo)}</td>
-        <td>${linkWa(x.telefono,"") ? `<a class="btn sm wa" target="_blank" rel="noopener" href="${linkWa(x.telefono, `Hola ${x.cliente}, te recordamos tu saldo pendiente de ${mxn(x.saldo)} del pedido #${x.folio} en ${S.config.nombre}. ¡Gracias!`)}">💬 Recordar</a>` : ""}</td></tr>`).join("")}</table></div>
+        <td>${linkWa(x.telefono,"") ? `<a class="btn sm wa" target="_blank" rel="noopener" href="${linkWa(x.telefono, msgSaldo({cliente:x.cliente, folio:x.folio, total:x.total, abonado:x.abonado, hoy:0}))}">🧾 Mandar saldo</a>` : ""}</td></tr>`).join("")}</table></div>
         <div class="grid2"><label>Pedido<select id="ab-f">${s.map(x => `<option value="${esc(x.folio)}">#${esc(x.folio)} · ${esc(x.cliente)} · saldo ${mxn(x.saldo)}</option>`).join("")}</select></label>
           <label>Monto del abono<input id="ab-m" type="number" min="0" step="10"></label></div>
         <button class="btn pri" data-a="registrarabono">Registrar abono</button>` : `<p class="small muted" style="margin:0">No hay clientes con adeudo.</p>`}</div>`;
@@ -1381,13 +1406,16 @@ root.addEventListener("click", async ev => {
       if (!DB){ toast("Tu libreta privada aún no está conectada."); return; }
       el.disabled = true;
       const folio = sigFolio(), sub = L.reduce((s,l)=>s+l.subtotal,0), total = sub + num(vc.envio);
+      const abonoIni = (vc.forma === "Crédito" || vc.forma === "Anticipo") ? num(vc.abono) : 0;
+      const winSaldo = abonoIni > 0 ? abrirVentanaWa(vc.tel) : null;
       try {
         await nuevoRegistro({tipo:"venta", folio, fecha:ahora(), cliente:vc.nombre.trim(), telefono:vc.tel.trim(), origen:vc.origen, formaPago:vc.forma,
           estado: vc.inv === "apartar" ? "Apartado" : "Entregado", inv: vc.inv === "apartar" ? "reservado" : "descontado",
           ...(vc.inv === "apartar" ? {apartadoEl:ahora(), entrega:{modo:vc.modo || "punto", lugar:vc.dir || "", fecha:"", hora:""}} : {entregadoEl:ahora()}), subtotal:sub, descuento:L.reduce((s,l)=>s+l.ahorro,0), envio:num(vc.envio), total,
           items: L.map(l => ({pid:l.pid, vid:l.vid, producto:l.producto, variante:l.variante, categoria:l.categoria, cantidad:l.cantidad, precioLista:l.precioLista, precioUnit:l.precioUnit, costoUnit:l.costoUnit}))});
         if ((vc.forma === "Crédito" || vc.forma === "Anticipo") && num(vc.abono) > 0) await nuevoRegistro({tipo:"abono", fecha:ahora(), folio, cliente:vc.nombre.trim(), telefono:vc.tel.trim(), monto:num(vc.abono)});
-      } catch(e){ el.disabled = false; toast("No se guardó la venta: " + (e.message || e.code || "error")); return; }
+      } catch(e){ el.disabled = false; if (winSaldo) try { winSaldo.close(); } catch(_){} toast("No se guardó la venta: " + (e.message || e.code || "error")); return; }
+      if (abonoIni > 0) enviarSaldo(winSaldo, {cliente:vc.nombre.trim(), telefono:vc.tel.trim(), folio, total, abonado:abonoIni, hoy:abonoIni});
       const aparto = vc.inv === "apartar";
       for (const l of L){ if (aparto) l.v.apartado = apartVar(l.v) + l.cantidad; else l.v.existencia = existVar(l.v) - l.cantidad; }
       V.venta = {}; V.ventaCli = {nombre:"",tel:"",forma:"Efectivo",abono:0,envio:0,origen:"En persona",inv:"entregar"};
@@ -1395,10 +1423,12 @@ root.addEventListener("click", async ev => {
     case "vtentregar": {
       const r = ventas().find(x => x._id === v); if (!r) return;
       el.disabled = true;
-      const resto = Math.round((num(r.total) - abonadoDe(r)) * 100) / 100;
+      const resto = Math.round((num(r.total) - abonadoDe(r)) * 100) / 100, cobra = resto > 0.009 && r.formaPago !== "Crédito";
+      const winSaldo = cobra ? abrirVentanaWa(r.telefono) : null;
       try { await coleccion().doc(v).update({estado:"Entregado", inv:"descontado", entregadoEl:ahora()});
             if (resto > 0.009 && r.formaPago !== "Crédito") await nuevoRegistro({tipo:"abono", fecha:ahora(), folio:r.folio, cliente:r.cliente, telefono:r.telefono, monto:resto, nota:"Pago al entregar"}); }
-      catch(e){ el.disabled = false; toast("No se actualizó."); return; }
+      catch(e){ el.disabled = false; if (winSaldo) try { winSaldo.close(); } catch(_){} toast("No se actualizó."); return; }
+      if (cobra) enviarSaldo(winSaldo, {...infoSaldo(r), abonado:abonadoDe(r) + resto, hoy:resto});
       if (r.inv !== "reservado"){ toast("Pedido marcado como entregado."); break; }
       for (const i of r.items || []){ const x = buscarVar(i.vid); if (x){ x.v.apartado = Math.max(0, apartVar(x.v) - i.cantidad); x.v.existencia = Math.max(0, existVar(x.v) - i.cantidad); } }
       await guardarCatalogo(`Pedido #${r.folio} entregado: las piezas se descontaron de tu existencia.`); break; }
@@ -1498,8 +1528,11 @@ root.addEventListener("click", async ev => {
       const folio = document.getElementById("ab-f").value, m = num(document.getElementById("ab-m").value), s = saldos().find(x => x.folio === folio);
       if (!s || m <= 0){ toast("Escribe el monto del abono."); return; }
       if (m > s.saldo + 0.01){ toast(`El saldo es de ${mxn(s.saldo)}.`); return; }
+      const winSaldo = abrirVentanaWa(s.telefono);
       try { await nuevoRegistro({tipo:"abono", fecha:ahora(), folio, cliente:s.cliente, telefono:s.telefono, monto:m}); toast(`Abono de ${mxn(m)} registrado.`); }
-      catch(e){ toast("No se guardó el abono."); } break; }
+      catch(e){ if (winSaldo) try { winSaldo.close(); } catch(_){} toast("No se guardó el abono."); break; }
+      enviarSaldo(winSaldo, {cliente:s.cliente, telefono:s.telefono, folio, total:s.total, abonado:s.abonado + m, hoy:m}); render(); break; }
+    case "saldook": ss.del("am_saldo"); V.saldoAviso = null; render(); break;
     case "excel": el.disabled = true; try { await generarExcel(); } finally { el.disabled = false; } break;
     case "respaldo": await descargar(`Respaldo_Tienda_${hoyISO()}.json`, JSON.stringify({catalogo:S, costos:COSTOS, registros:REG}, null, 1)); break;
     case "quitarlogo": S.config.logo = ""; await guardarCatalogo("Logo quitado."); break;
