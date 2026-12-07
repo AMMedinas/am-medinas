@@ -827,7 +827,13 @@ function msgSaldo(o){
     `🧾 Total del pedido: ${mxn(num(o.total))}`];
   if (num(o.hoy) > 0) lin.push(`💵 Abono recibido hoy: ${mxn(num(o.hoy))}`);
   lin.push(`✅ Total abonado: ${mxn(num(o.abonado))}`, resto > 0.009 ? `📌 *Saldo por pagar: ${mxn(resto)}*` : `🎉 *¡Pedido liquidado! Saldo: ${mxn(0)}*`, "");
-  lin.push(resto > 0.009 ? `¡Gracias por tu abono! 💖 — ${tienda}` : `¡Muchas gracias por tu compra! 💖 — ${tienda}`);
+  const link = String(S.config.linkTienda || "").trim() || "https://ammedinas.github.io/am-medinas/tienda.html";
+  lin.push(resto > 0.009
+    ? `💖 ¡Gracias por tu abono y por tu confianza! Cada pago nos acerca a entregarte tu pedido.`
+    : `💖 ¡Gracias por tu compra y por confiar en nosotros! Esperamos que disfrutes mucho tus productos.`);
+  lin.push(`Clientes como tú hacen posible este sueño. 🌸`, "",
+    `🛍️ ¿Se te antoja algo más? Mira nuestro catálogo completo y haz tu próximo pedido aquí:`, link, "",
+    `Con cariño, ${tienda} ✨`);
   return lin.join("\n");
 }
 function abrirVentanaWa(tel){ if (!linkWa(tel, "x")) return null; try { return window.open("", "_blank"); } catch(e){ return null; } }
