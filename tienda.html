@@ -279,7 +279,12 @@ const uid = () => Math.random().toString(36).slice(2,10);
 const pad = n => String(n).padStart(2,"0");
 const ahora = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 const hoyISO = () => ahora().slice(0,10);
-const telWa = t => { let d = String(t||"").replace(/\D/g,""); if (d.length === 10) d = "52" + d; return d; };
+const tel10 = t => { let d = String(t||"").replace(/\D/g,"");
+  if (d.length === 13 && d.startsWith("521")) d = d.slice(3); else if (d.length === 12 && d.startsWith("52")) d = d.slice(2);
+  else if (d.length === 13 && /^04[45]/.test(d)) d = d.slice(3); else if (d.length === 11 && d.startsWith("1")) d = d.slice(1);
+  return d; };
+const telWa = t => { const d = tel10(t); return d.length === 10 ? "52" + d : String(t||"").replace(/\D/g,""); };
+const ayudaTel = t => { const n = tel10(t).length; return n === 10 ? "✅ Número completo" : `${n} de 10 dígitos`; };
 const linkWa = (tel, txt) => { const d = telWa(tel); return d.length >= 12 ? `https://wa.me/${d}?text=${encodeURIComponent(txt)}` : ""; };
 const ls = { get(k, d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } },
              set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} } };
@@ -645,7 +650,7 @@ function vPedido(){
   return `<div style="display:grid;gap:14px;margin-top:16px"><h2>Completa tu pedido</h2>
   <div class="panel"><h3>1. Tus datos</h3>
     <div class="grid2"><label>Nombre completo<input id="ck-nombre" value="${esc(ck.nombre)}" autocomplete="name"></label>
-    <label>Teléfono (WhatsApp, 10 dígitos)<input id="ck-tel" value="${esc(ck.tel)}" inputmode="tel" autocomplete="tel"></label></div>
+    <label>Teléfono (WhatsApp, 10 dígitos)<input id="ck-tel" type="tel" value="${esc(ck.tel)}" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="Ej. 427 277 7193"><span class="small muted" id="ck-tel-ayuda">${ayudaTel(ck.tel)}</span></label></div>
     <label>Notas (opcional)<textarea id="ck-notas" rows="2">${esc(ck.notas)}</textarea></label>
   </div>
   <div class="panel"><h3>2. Entrega</h3>
@@ -1363,7 +1368,7 @@ root.addEventListener("click", async ev => {
     case "revisar": {
       const ck = V.checkout, er = [];
       if (ck.nombre.trim().length < 3) er.push("Escribe tu nombre.");
-      if (telWa(ck.tel).length < 12) er.push("Escribe un teléfono de 10 dígitos.");
+      if (tel10(ck.tel).length !== 10) er.push(`Escribe tu WhatsApp a 10 dígitos, por ejemplo 427 277 7193 (llevas ${tel10(ck.tel).length}).`);
       if (ck.entrega === "domicilio" && ck.dir.trim().length < 10) er.push("Escribe tu dirección completa.");
       if (!V.acepto) er.push("Acepta las políticas para continuar.");
       V.errores = er.length ? er : null; V.listo = !er.length; render(); break; }
@@ -1552,6 +1557,8 @@ root.addEventListener("click", async ev => {
 });
 root.addEventListener("input", ev => {
   const t = ev.target;
+  if (t.id === "ck-nombre") V.checkout.nombre = t.value;
+  if (t.id === "ck-tel"){ V.checkout.tel = t.value; const a = document.getElementById("ck-tel-ayuda"); if (a) a.textContent = ayudaTel(t.value); }
   if (t.id === "buscar"){ V.buscar = t.value; const pos = t.selectionStart; render(); const b = document.getElementById("buscar"); if (b){ b.focus(); try { b.setSelectionRange(pos, pos); } catch(e){} } }
   if (V.editando && /^(pf-costo|pf-precio|po-[mp]-\d+)$/.test(t.id)){ leerForm(); V.editando.costoCambiado = true; const g = document.getElementById("ganancia"); if (g) g.innerHTML = ganancia(V.editando); }
 });
