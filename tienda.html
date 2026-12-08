@@ -284,6 +284,27 @@ const tel10 = t => { let d = String(t||"").replace(/\D/g,"");
   else if (d.length === 13 && /^04[45]/.test(d)) d = d.slice(3); else if (d.length === 11 && d.startsWith("1")) d = d.slice(1);
   return d; };
 const telWa = t => { const d = tel10(t); return d.length === 10 ? "52" + d : String(t||"").replace(/\D/g,""); };
+// ---------- pagos en abonos
+const FRECS = {semana:["Cada semana",7], quincena:["Cada quincena",15], mes:["Cada mes",30]};
+const isoDe = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const masDias = (iso, n) => { const d = iso ? new Date(iso + "T12:00:00") : new Date(); d.setDate(d.getDate() + n); return isoDe(d); };
+const fechaLarga = f => { if (!f) return ""; const d = new Date(f + "T12:00:00"); return d.toLocaleDateString("es-MX", {weekday:"long", day:"numeric", month:"long", year:"numeric"}); };
+const sigFechaPago = (iso, frec) => masDias(iso && iso >= isoDe(new Date()) ? iso : isoDe(new Date()), (FRECS[frec] || FRECS.quincena)[1]);
+function linkCalendario(titulo, fecha, detalle){
+  const a = fecha.replace(/-/g, ""), b = masDias(fecha, 1).replace(/-/g, "");
+  return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(titulo)}&dates=${a}/${b}&details=${encodeURIComponent(detalle)}`;
+}
+function icsPago(titulo, fecha, detalle){
+  const limpio = x => String(x || "").replace(/[\\,;]/g, m => "\\" + m).replace(/\n/g, "\\n");
+  const ics = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//AM Medinas//Pagos//ES","BEGIN:VEVENT",
+    `UID:pago-${fecha}-${Date.now()}@ammedinas`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g,"").slice(0,15)}Z`,
+    `DTSTART;VALUE=DATE:${fecha.replace(/-/g,"")}`, `DTEND;VALUE=DATE:${masDias(fecha,1).replace(/-/g,"")}`,
+    `SUMMARY:${limpio(titulo)}`, `DESCRIPTION:${limpio(detalle)}`,
+    "BEGIN:VALARM","TRIGGER:-PT15H","ACTION:DISPLAY",`DESCRIPTION:${limpio("Mañana: " + titulo)}`,"END:VALARM",
+    "BEGIN:VALARM","TRIGGER:PT9H","ACTION:DISPLAY",`DESCRIPTION:${limpio("Hoy: " + titulo)}`,"END:VALARM",
+    "END:VEVENT","END:VCALENDAR"].join("\r\n");
+  return "data:text/calendar;charset=utf-8," + encodeURIComponent(ics);
+}
 const ayudaTel = t => { const n = tel10(t).length; return n === 10 ? "✅ Número completo" : `${n} de 10 dígitos`; };
 const linkWa = (tel, txt) => { const d = telWa(tel); return d.length >= 12 ? `https://wa.me/${d}?text=${encodeURIComponent(txt)}` : ""; };
 const ls = { get(k, d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } },
@@ -385,7 +406,7 @@ let cart = ls.get("am_carrito", {});
 for (const vid of Object.keys(cart)){ const r = buscarVar(vid); if (!r || r.p.oculto) delete cart[vid]; else if (cart[vid] > dispVar(r.v)) cart[vid] = dispVar(r.v); if (!cart[vid]) delete cart[vid]; }
 const guardarCart = () => ls.set("am_carrito", cart);
 const V = { vista: ss.get("am_vista") || "portada", marca: "todos", cat: "Todos", buscar: "", orden: "vendidos", tab: ss.get("am_tab") || "ventas",
-            modal: null, checkout: ls.get("am_checkout", {nombre:"",tel:"",entrega:"punto",dir:"",notas:""}), listo: false,
+            modal: null, checkout: Object.assign({nombre:"",tel:"",entrega:"punto",dir:"",notas:"",pago:"contado",prox:"",frec:"quincena"}, ls.get("am_checkout", {})), listo: false,
             periodo: "mes", editando: null, venta: {}, ventaCli: {nombre:"",tel:"",forma:"Efectivo",abono:0,envio:0,origen:"En persona",inv:"entregar"},
             aviso: (() => { try { return JSON.parse(ss.get("am_aviso") || "null"); } catch(e){ return null; } })(),
             saldoAviso: (() => { try { return JSON.parse(ss.get("am_saldo") || "null"); } catch(e){ return null; } })() };
@@ -623,7 +644,10 @@ function mensajePedido(L, ck, envio, total){
   if (ah > 0) partes.push(`Ahorro por ofertas: ${mxn(ah)}`);
   const rc = resumenCat(L);
   if (rc) partes.push(`💰 Precio de catálogo: ${mxn(rc.cat)} · Con ${c.nombre}: ${mxn(rc.sub)} · *Ahorré ${mxn(rc.ah)} (${rc.pct}%)*`);
-  partes.push(`Envío: ${mxn(envio)}`, `*Total del pedido: ${mxn(total)}*`, `*Anticipo ${pctAnticipo()}% depositado: ${mxn(calcAnticipo(total))}*`, `Resto al recibir: ${mxn(total - calcAnticipo(total))}`, ``, `Acepto que si cancelo, las piezas se liberan y el anticipo no es reembolsable (cubre gastos de envío y apartado).`, `Te envío en este chat la foto de mi comprobante del anticipo.`,
+  partes.push(`Envío: ${mxn(envio)}`, `*Total del pedido: ${mxn(total)}*`, `*Anticipo ${pctAnticipo()}% depositado: ${mxn(calcAnticipo(total))}*`,
+    ...(ck.pago === "pagos"
+      ? [`Forma de pago: *En pagos (abonos)*`, `Saldo a pagar en abonos: ${mxn(total - calcAnticipo(total))}`, `📅 Próximo pago: *${fechaLarga(ck.prox)}* (${ck.prox})`, `Abonos: ${(FRECS[ck.frec] || FRECS.quincena)[0].toLowerCase()}`]
+      : [`Resto al recibir: ${mxn(total - calcAnticipo(total))}`]), ``, `Acepto que si cancelo, las piezas se liberan y el anticipo no es reembolsable (cubre gastos de envío y apartado).`, `Te envío en este chat la foto de mi comprobante del anticipo.`,
     ``, `[AMP:${L.map(l => l.vid + "*" + l.cantidad).join(",")}|${envio}]`);
   return partes.join("\n");
 }
@@ -645,6 +669,9 @@ function vPedido(){
       : `<div class="aviso warn">La tienda aún no configura su WhatsApp. Copia tu pedido y envíalo a la vendedora.</div>`}
       <pre class="msg" id="msgpedido">${esc(msg)}</pre>
       <button class="btn" data-a="copiarmsg">Copiar mensaje</button>
+      ${ck.pago === "pagos" && ck.prox ? (() => { const t = `Pago de mi pedido ${V.folio} · ${c.nombre}`, d = `Abono a mi pedido ${V.folio}. Saldo a pagar en abonos: ${mxn(total - calcAnticipo(total))}. Manda tu comprobante por WhatsApp al ${c.whatsapp}.`;
+        return `<div class="aviso oro">📅 <b>Tu próximo pago: ${esc(fechaLarga(ck.prox))}.</b> Te mandaremos un recordatorio por WhatsApp. Agrégalo también a tu calendario para que tu celular te avise:
+          <div class="row" style="margin-top:8px"><a class="btn sm" href="${linkCalendario(t, ck.prox, d)}" target="_blank" rel="noopener">📅 Google Calendar</a><a class="btn sm" href="${icsPago(t, ck.prox, d)}" download="Recordatorio de pago ${esc(V.folio)}.ics">🔔 Recordatorio en mi celular</a></div></div>`; })() : ""}
     </div>`;
   }
   return `<div style="display:grid;gap:14px;margin-top:16px"><h2>Completa tu pedido</h2>
@@ -663,6 +690,13 @@ function vPedido(){
     <div class="total num">Total del pedido: ${mxn(total)}</div>
     ${cajaAhorro(L)}
     <div class="aviso oro num">Para confirmar tu pedido se requiere un anticipo del ${pctAnticipo()}%: <b>${mxn(calcAnticipo(total))}</b>. El resto, <b>${mxn(total - calcAnticipo(total))}</b>, lo pagas al recibir tu pedido.</div>
+  </div>
+  <div class="panel"><h3>¿Cómo quieres pagar?</h3>
+    <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="radio" name="pago" value="contado" style="width:auto" ${ck.pago!=="pagos"?"checked":""}> Anticipo del ${pctAnticipo()}% y el resto al recibir</label>
+    <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="radio" name="pago" value="pagos" style="width:auto" ${ck.pago==="pagos"?"checked":""}> En pagos (abonos): anticipo del ${pctAnticipo()}% y el resto en abonos</label>
+    ${ck.pago === "pagos" ? `<div class="grid2"><label>¿Qué día será tu próximo pago?<input id="ck-prox" type="date" value="${esc(ck.prox)}" min="${masDias("",1)}" max="${masDias("",45)}"></label>
+      <label>¿Cada cuándo abonarás?<select id="ck-frec">${Object.entries(FRECS).map(([k,[t]]) => `<option value="${k}" ${ck.frec===k?"selected":""}>${t}</option>`).join("")}</select></label></div>
+      <div class="aviso ok small">📲 Como tu asistente de compras, te mandaremos un recordatorio por WhatsApp antes de cada fecha de pago. Tu pedido se entrega al liquidar el saldo.</div>` : ""}
   </div>
   <div class="panel"><h3>3. Deposita o transfiere el ${pctAnticipo()}% de anticipo</h3>
     <div class="total num" style="font-size:1.5rem">Anticipo a depositar: ${mxn(calcAnticipo(total))}</div>
@@ -683,6 +717,7 @@ function vPedido(){
 function vEnviado(){
   return `<div class="panel" style="margin-top:16px"><h2>¡Gracias por tu pedido!</h2>
     <div class="aviso ok">Recibiremos tu pedido <b>${esc(V.folio || "")}</b> por WhatsApp. Validamos tu pago y te avisamos en breve.</div>
+    ${(() => { const r = resumenCat(lineas(cart)); return r ? `<div class="caja-ahorro num"><div class="t">🎉 ¡Felicidades! Comprando con ${esc(S.config.nombre)} te ahorraste ${mxn(r.ah)} (${r.pct}%)</div><div class="fila"><span>En catálogo pagarías</span><s>${mxn(r.cat)}</s></div><div class="fila grande"><span>Pagaste</span><b>${mxn(r.sub)}</b></div></div>` : ""; })()}
     <p style="margin:0">Recuerda mandar en el mismo chat la foto del comprobante de tu anticipo. Si WhatsApp no se abrió, regresa y copia el mensaje.</p>
     <div class="grid2"><button class="btn" data-a="ir" data-v="pedido">← Regresar a mi pedido</button><button class="btn pri" data-a="nuevo">Ya lo envié · seguir comprando</button></div>
   </div>`;
@@ -767,6 +802,7 @@ function aVentas(){
   const lista = ventas().slice(0, 60);
   return `${bannerSaldo()}${V.aviso ? `<div class="aviso warn">📣 Avísale a <b>${esc(V.aviso.n)}</b> que su pedido #${esc(V.aviso.f)} se canceló y que el anticipo no es reembolsable.
       <div class="row" style="margin-top:8px"><a class="btn sm wa" href="${esc(V.aviso.u)}" target="_blank" rel="noopener" data-a="avisook">💬 Enviar aviso por WhatsApp</a><button class="btn sm" data-a="avisook">Ya le avisé</button></div></div>` : ""}
+    ${panelRecordatorios()}
     ${panelEntregas()}
     <div class="panel"><h3>Registrar pedidos de WhatsApp</h3>
       <p class="small muted" style="margin:0">En cuanto te llegue un pedido, copia el mensaje y pégalo aquí (puedes pegar varios juntos). Al tocar <b>Apartar ya</b> las piezas se restan al instante de lo disponible y, si se acaban, el producto aparece como <b>AGOTADO</b> en tu tienda. Si un pedido ya estaba registrado, no se duplica.</p>
@@ -787,6 +823,8 @@ function aVentas(){
         <label>Envío cobrado<input id="vt-envio" type="number" min="0" step="1" value="${num(vc.envio)}"></label>
         <label>Piezas<select id="vt-inv"><option value="apartar" ${vc.inv==="apartar"?"selected":""}>Apartar · pedido por entregar</option><option value="entregar" ${vc.inv!=="apartar"?"selected":""}>Entregar ya · descontar del inventario</option></select></label>
         ${vc.forma === "Crédito" || vc.forma === "Anticipo" ? `<label>${vc.forma === "Anticipo" ? "Anticipo recibido" : "Abono inicial"}<input id="vt-abono" type="number" min="0" step="10" value="${num(vc.abono)}"></label>` : ""}
+        ${vc.forma === "Crédito" ? `<label>Próxima fecha de pago<input id="vt-prox" type="date" value="${esc(vc.prox || masDias("",15))}"></label>
+          <label>Abonos<select id="vt-frec">${Object.entries(FRECS).map(([k,[t]]) => `<option value="${k}" ${(vc.frec||"quincena")===k?"selected":""}>${t}</option>`).join("")}</select></label>` : ""}
       </div>
       <datalist id="clientes-lista">${directorio().map(c => `<option value="${esc(c.nombre)}">`).join("")}</datalist>
       <div class="total num">Total: ${mxn(total)}</div>
@@ -819,7 +857,7 @@ function msgCliente(r){
   }
   if (r.estado === "Apartado"){
     const resto = Math.max(0, num(r.total) - abonadoDe(r));
-    return `Hola ${n}, ¡recibimos tu pedido #${f}! ✅ Tus piezas ya están apartadas a tu nombre.${resto > 0 ? ` El resto, ${mxn(resto)}, se paga al recibir.` : ""} Recuerda que si cancelas, el anticipo no es reembolsable. — ${tienda}`;
+    return `Hola ${n}, ¡recibimos tu pedido #${f}! ✅ Tus piezas ya están apartadas a tu nombre.${resto > 0 ? (r.formaPago === "Crédito" ? ` El saldo, ${mxn(resto)}, lo pagas en abonos${r.proxPago ? `; tu próximo pago es el ${fechaBonita(r.proxPago)} y te lo recordaremos por WhatsApp` : ""}.` : ` El resto, ${mxn(resto)}, se paga al recibir.`) : ""} Recuerda que si cancelas, el anticipo no es reembolsable. — ${tienda}`;
   }
   if (r.formaPago === "Anticipo") return `Hola ${n}, ¡recibimos tu anticipo del pedido #${f}! ✅ Ya estamos preparando tu pedido. El resto se paga al recibirlo. — ${tienda}`;
   return `Hola ${n}, ¡tu pago del pedido #${f} por ${t} fue validado! ✅ Ya estamos preparando tu pedido. — ${tienda}`;
@@ -890,6 +928,35 @@ function icsCita(r){
     "BEGIN:VALARM","TRIGGER:-PT1H","ACTION:DISPLAY","DESCRIPTION:Entrega en 1 hora","END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n");
 }
 function etiquetaEntregar(r){ const resto = num(r.total) - abonadoDe(r); return resto > 0.009 && r.formaPago !== "Crédito" ? `Entregar y cobrar ${mxn(resto)}` : "Entregar"; }
+// ---------- recordatorios de pago (asistente)
+function cuandoPago(f){
+  if (!f) return ["warn", "Sin fecha"];
+  if (f < hoyD()) return ["bad", "Vencido"];
+  if (f === hoyD()) return ["ok", "Hoy"];
+  if (f === mananaD()) return ["ok", "Mañana"];
+  return ["mut", fechaBonita(f)];
+}
+function msgRecordatorio(x){
+  const c = S.config, [, tx] = cuandoPago(x.proxPago);
+  const cuando = tx === "Hoy" ? "*hoy*" : tx === "Mañana" ? "*mañana*" : tx === "Vencido" ? `el *${fechaBonita(x.proxPago)}* (ya pasó la fecha)` : `el *${fechaBonita(x.proxPago)}*`;
+  const lin = [`Hola ${x.cliente} 👋, te escribe el asistente de ${c.nombre}.`, "", `Te recuerdo que ${cuando} toca el abono de tu pedido #${x.folio}.`, "",
+    `🧾 Total del pedido: ${mxn(x.total)}`, `✅ Llevas abonado: ${mxn(x.abonado)}`, `📌 *Saldo pendiente: ${mxn(x.saldo)}*`];
+  if (c.clabe) lin.push(`🏦 ${c.banco || "Banco"} · CLABE ${c.clabe}${c.titular ? " · " + c.titular : ""}`);
+  lin.push("", `Cuando hagas tu abono, mándanos la foto de tu comprobante por este chat. ¡Gracias por tu confianza! 💖`, `— ${c.nombre} ✨`);
+  return lin.join("\n");
+}
+function panelRecordatorios(){
+  const L = saldos().filter(x => x.formaPago === "Crédito" || x.proxPago).sort((a,b) => (a.proxPago || "9999").localeCompare(b.proxPago || "9999"));
+  if (!L.length) return "";
+  const urg = L.filter(x => x.proxPago && x.proxPago <= mananaD()).length;
+  return `<div class="panel"><h3>📲 Recordatorios de pago ${urg ? `<span class="chip bad">${urg} por avisar</span>` : ""}</h3>
+    <p class="small muted" style="margin:0">Clientes que pagan en abonos, ordenados por su próxima fecha. Toca <b>Recordar pago</b> y se abre WhatsApp con el mensaje listo del asistente; solo toca <b>Enviar</b>. Al registrar un abono eliges la siguiente fecha.</p>
+    <div class="tabla"><table><tr><th>Próximo pago</th><th>Cliente</th><th class="n">Saldo</th><th>Acciones</th></tr>
+    ${L.map(x => { const [cl, tx] = cuandoPago(x.proxPago), u = linkWa(x.telefono, msgRecordatorio(x));
+      return `<tr><td><span class="chip ${cl}">${esc(tx)}</span></td><td>${esc(x.cliente)}<div class="small muted">#${esc(x.folio)}</div></td><td class="n">${mxn(x.saldo)}</td>
+      <td>${u ? `<a class="btn sm wa" href="${u}" target="_blank" rel="noopener">📲 Recordar pago</a>` : `<span class="small muted">Sin teléfono</span>`}</td></tr>`; }).join("")}
+    </table></div></div>`;
+}
 function panelEntregas(){
   const L = pendientesEntrega();
   if (!L.length) return "";
@@ -938,14 +1005,25 @@ function directorio(){
 function saldos(){
   const pag = {}; for (const a of abonos()) pag[a.folio] = (pag[a.folio]||0) + num(a.monto);
   return ventas().filter(r => (r.formaPago === "Crédito" || r.formaPago === "Anticipo") && r.estado !== "Cancelada")
-    .map(r => ({folio:r.folio, fecha:r.fecha, cliente:r.cliente, telefono:r.telefono, total:num(r.total), abonado:pag[r.folio]||0, saldo:Math.round((num(r.total)-(pag[r.folio]||0))*100)/100}))
+    .map(r => ({_id:r._id, folio:r.folio, fecha:r.fecha, cliente:r.cliente, telefono:r.telefono, total:num(r.total), abonado:pag[r.folio]||0, saldo:Math.round((num(r.total)-(pag[r.folio]||0))*100)/100, proxPago:r.proxPago||"", frecPago:r.frecPago||"", formaPago:r.formaPago}))
     .filter(s => s.saldo > 0.009);
 }
 
 // ---------- productos
+function aPreciosCat(){
+  const sin = S.productos.filter(p => !precioCat(p)).length;
+  return `<div class="panel"><div class="row" style="justify-content:space-between"><h3>💰 Precios del catálogo de la marca</h3><button class="btn sm" data-a="preciocat">Cerrar</button></div>
+    <p class="small muted" style="margin:0">Escribe cuánto cuesta cada producto en el catálogo de Cyzone, Ésika o L'Bel. Con eso tu tienda le muestra al cliente <b>cuánto se ahorra comprando contigo</b> en cada producto, en su carrito, en su pedido y en el mensaje de WhatsApp. ${sin ? `<b>Faltan ${sin} de ${S.productos.length}.</b>` : "✅ Todos tienen precio de catálogo."}</p>
+    <div class="tabla"><table><tr><th>Producto</th><th class="n">Tu precio</th><th class="n">Precio en catálogo</th><th class="n">Ahorro</th></tr>
+    ${S.productos.map(p => `<tr><td style="white-space:normal;min-width:160px"><b>${esc(p.nombre)}</b><br><span class="small muted">${esc(p.marca)}</span></td><td class="n">${mxn(num(p.precio))}</td>
+      <td class="n"><input id="pc-${p.id}" type="number" min="0" step="1" value="${p.precioCatalogo ?? ""}" placeholder="Ej. 399" style="max-width:110px"></td>
+      <td class="n">${ahorroCat(p, num(p.precio)) > 0 ? `<span class="chip ok">${mxn(ahorroCat(p, num(p.precio)))} · ${pctCat(p, num(p.precio))}%</span>` : "—"}</td></tr>`).join("")}</table></div>
+    <button class="btn pri" data-a="guardarpreciocat">Guardar precios de catálogo</button></div>`;
+}
 function aProductos(){
   if (V.editando) return formProducto();
-  return `<div class="row"><button class="btn pri" data-a="nuevoprod">➕ Nuevo producto</button>
+  if (V.preciosCat) return aPreciosCat();
+  return `<div class="row"><button class="btn pri" data-a="nuevoprod">➕ Nuevo producto</button><button class="btn" data-a="preciocat">💰 Precios de catálogo (ahorro del cliente)${S.productos.some(p => !precioCat(p)) ? ` · faltan ${S.productos.filter(p => !precioCat(p)).length}` : ""}</button>
       ${S.productos.some(p => p.ejemplo) ? `<button class="btn" data-a="quitarejemplos">${V.confirmar === "ej" ? "¿Seguro? Toca otra vez" : "Quitar productos de ejemplo"}</button>` : ""}</div>
     <div class="tabla"><table><tr><th>Foto</th><th>Producto</th><th>Categoría</th><th class="n">Precio</th><th class="n">🔒 Costo</th><th class="n">Disponible</th><th>Estado</th><th></th></tr>
     ${S.productos.map(p => `<tr><td><img src="${foto(p)}" alt="" style="width:44px;height:44px;border-radius:8px;object-fit:cover"></td>
@@ -1082,14 +1160,15 @@ function aGastos(){
 // ---------- clientes
 function aClientes(){
   const d = directorio(), s = saldos();
-  return `${bannerSaldo()}<div class="panel"><h3>Directorio de clientes</h3>${d.length ? `<div class="tabla"><table><tr><th>Cliente</th><th>Teléfono</th><th class="n">Pedidos</th><th class="n">Total comprado</th><th class="n">Saldo</th></tr>
+  return `${bannerSaldo()}${panelRecordatorios()}<div class="panel"><h3>Directorio de clientes</h3>${d.length ? `<div class="tabla"><table><tr><th>Cliente</th><th>Teléfono</th><th class="n">Pedidos</th><th class="n">Total comprado</th><th class="n">Saldo</th></tr>
       ${d.map(c => `<tr><td>${esc(c.nombre)}</td><td>${esc(c.tel)}</td><td class="n">${c.pedidos}</td><td class="n">${mxn(c.total)}</td><td class="n">${mxn(c.saldo||0)}</td></tr>`).join("")}</table></div>` : `<p class="small muted" style="margin:0">Se llena con tus ventas.</p>`}</div>
     <div class="panel"><h3>Cuentas por cobrar (créditos y restos de anticipos): <span class="num">${mxn(s.reduce((a,b)=>a+b.saldo,0))}</span></h3>
       ${s.length ? `<div class="tabla"><table><tr><th>Folio</th><th>Cliente</th><th class="n">Total</th><th class="n">Abonado</th><th class="n">Saldo</th><th></th></tr>
         ${s.map(x => `<tr><td>#${esc(x.folio)}</td><td>${esc(x.cliente)}</td><td class="n">${mxn(x.total)}</td><td class="n">${mxn(x.abonado)}</td><td class="n">${mxn(x.saldo)}</td>
         <td>${linkWa(x.telefono,"") ? `<a class="btn sm wa" target="_blank" rel="noopener" href="${linkWa(x.telefono, msgSaldo({cliente:x.cliente, folio:x.folio, total:x.total, abonado:x.abonado, hoy:0}))}">🧾 Mandar saldo</a>` : ""}</td></tr>`).join("")}</table></div>
         <div class="grid2"><label>Pedido<select id="ab-f">${s.map(x => `<option value="${esc(x.folio)}">#${esc(x.folio)} · ${esc(x.cliente)} · saldo ${mxn(x.saldo)}</option>`).join("")}</select></label>
-          <label>Monto del abono<input id="ab-m" type="number" min="0" step="10"></label></div>
+          <label>Monto del abono<input id="ab-m" type="number" min="0" step="10"></label>
+          <label>Próxima fecha de pago (si queda saldo)<input id="ab-prox" type="date" value="${esc(sigFechaPago(s[0] && s[0].proxPago, s[0] && s[0].frecPago))}"></label></div>
         <button class="btn pri" data-a="registrarabono">Registrar abono</button>` : `<p class="small muted" style="margin:0">No hay clientes con adeudo.</p>`}</div>`;
 }
 
@@ -1297,6 +1376,7 @@ async function apartarPedidosWeb(texto, ms){
     const g = re => { const x = seg.match(re); return x ? x[1].trim() : ""; };
     const folioWeb = g(/Folio:\s*(\S+)/), nombre = g(/Cliente:\s*(.+)/) || "Cliente WhatsApp", tel = g(/Teléfono:\s*(.+)/), dir = g(/Dirección:\s*(.+)/);
     const dom = /Entrega:\s*Envío a domicilio/i.test(seg), envio = num(m[2]);
+    const enPagos = /Forma de pago:\s*\*?En pagos/i.test(seg), proxM = seg.match(/Próximo pago:.*\((\d{4}-\d{2}-\d{2})\)/), frecM = seg.match(/Abonos:\s*cada\s*(semana|quincena|mes)/i);
     if (folioWeb && ventas().some(v => v.folioWeb === folioWeb && v.estado !== "Cancelada")){ res.dup++; continue; }
     const pedido = {};
     for (const par of m[1].split(",")){ const [vid, q] = par.split("*"); if (buscarVar(vid)) pedido[vid] = (pedido[vid] || 0) + Math.max(1, ent(q)); }
@@ -1307,7 +1387,8 @@ async function apartarPedidosWeb(texto, ms){
     const sub = L.reduce((s,l) => s + l.subtotal, 0), total = sub + envio;
     const antTxt = seg.match(/Anticipo[^:]*:\s*\$([\d,.]+)/i), anticipo = antTxt ? num(antTxt[1].replace(/,/g, "")) : calcAnticipo(total);
     const folio = String(sig++).padStart(4, "0"), cuando = ahora();
-    await nuevoRegistro({tipo:"venta", folio, folioWeb, fecha:cuando, cliente:nombre, telefono:tel, origen:"WhatsApp", formaPago:"Anticipo",
+    await nuevoRegistro({tipo:"venta", folio, folioWeb, fecha:cuando, cliente:nombre, telefono:tel, origen:"WhatsApp", formaPago: enPagos ? "Crédito" : "Anticipo",
+      ...(enPagos ? {proxPago: proxM ? proxM[1] : masDias("", 15), frecPago: frecM ? frecM[1].toLowerCase() : "quincena"} : {}),
       estado:"Apartado", inv:"reservado", apartadoEl:cuando, entrega:{modo: dom ? "domicilio" : "punto", lugar:dir, fecha:"", hora:""},
       subtotal:sub, descuento:L.reduce((s,l) => s + l.ahorro, 0), envio, total,
       items: L.map(l => ({pid:l.pid, vid:l.vid, producto:l.producto, variante:l.variante, categoria:l.categoria, cantidad:l.cantidad, precioLista:l.precioLista, precioUnit:l.precioUnit, costoUnit:l.costoUnit}))});
@@ -1325,14 +1406,16 @@ function guardarCheckout(){
   const ck = V.checkout, g = id => document.getElementById(id);
   if (g("ck-nombre")) ck.nombre = g("ck-nombre").value; if (g("ck-tel")) ck.tel = g("ck-tel").value;
   if (g("ck-notas")) ck.notas = g("ck-notas").value; if (g("ck-dir")) ck.dir = g("ck-dir").value;
+  if (g("ck-prox")) ck.prox = g("ck-prox").value; if (g("ck-frec")) ck.frec = g("ck-frec").value;
   if (g("ck-acepto")) V.acepto = g("ck-acepto").checked;
-  ls.set("am_checkout", {nombre:ck.nombre, tel:ck.tel, entrega:ck.entrega, dir:ck.dir, notas:""});
+  ls.set("am_checkout", {nombre:ck.nombre, tel:ck.tel, entrega:ck.entrega, dir:ck.dir, notas:"", pago:ck.pago, prox:ck.prox, frec:ck.frec});
 }
 function leerVentaCli(){
   const g = id => document.getElementById(id), vc = V.ventaCli;
   if (g("vt-nombre")) vc.nombre = g("vt-nombre").value; if (g("vt-tel")) vc.tel = g("vt-tel").value;
   if (g("vt-forma")) vc.forma = g("vt-forma").value; if (g("vt-envio")) vc.envio = g("vt-envio").value; if (g("vt-abono")) vc.abono = g("vt-abono").value;
   if (g("vt-inv")) vc.inv = g("vt-inv").value;
+  if (g("vt-prox")) vc.prox = g("vt-prox").value; if (g("vt-frec")) vc.frec = g("vt-frec").value;
 }
 
 root.addEventListener("click", async ev => {
@@ -1370,6 +1453,7 @@ root.addEventListener("click", async ev => {
       if (ck.nombre.trim().length < 3) er.push("Escribe tu nombre.");
       if (tel10(ck.tel).length !== 10) er.push(`Escribe tu WhatsApp a 10 dígitos, por ejemplo 427 277 7193 (llevas ${tel10(ck.tel).length}).`);
       if (ck.entrega === "domicilio" && ck.dir.trim().length < 10) er.push("Escribe tu dirección completa.");
+      if (ck.pago === "pagos"){ if (!ck.prox) er.push("Elige el día de tu próximo pago."); else if (ck.prox <= hoyISO()) er.push("Tu próximo pago debe ser a partir de mañana."); }
       if (!V.acepto) er.push("Acepta las políticas para continuar.");
       V.errores = er.length ? er : null; V.listo = !er.length; render(); break; }
     case "enviado": setTimeout(() => { V.vista = "enviado"; render(); window.scrollTo(0,0); }, 400); break;
@@ -1421,6 +1505,7 @@ root.addEventListener("click", async ev => {
       const winSaldo = abonoIni > 0 ? abrirVentanaWa(vc.tel) : null;
       try {
         await nuevoRegistro({tipo:"venta", folio, fecha:ahora(), cliente:vc.nombre.trim(), telefono:vc.tel.trim(), origen:vc.origen, formaPago:vc.forma,
+          ...(vc.forma === "Crédito" ? {proxPago: vc.prox || masDias("",15), frecPago: vc.frec || "quincena"} : {}),
           estado: vc.inv === "apartar" ? "Apartado" : "Entregado", inv: vc.inv === "apartar" ? "reservado" : "descontado",
           ...(vc.inv === "apartar" ? {apartadoEl:ahora(), entrega:{modo:vc.modo || "punto", lugar:vc.dir || "", fecha:"", hora:""}} : {entregadoEl:ahora()}), subtotal:sub, descuento:L.reduce((s,l)=>s+l.ahorro,0), envio:num(vc.envio), total,
           items: L.map(l => ({pid:l.pid, vid:l.vid, producto:l.producto, variante:l.variante, categoria:l.categoria, cantidad:l.cantidad, precioLista:l.precioLista, precioUnit:l.precioUnit, costoUnit:l.costoUnit}))});
@@ -1540,10 +1625,15 @@ root.addEventListener("click", async ev => {
       if (!s || m <= 0){ toast("Escribe el monto del abono."); return; }
       if (m > s.saldo + 0.01){ toast(`El saldo es de ${mxn(s.saldo)}.`); return; }
       const winSaldo = abrirVentanaWa(s.telefono);
-      try { await nuevoRegistro({tipo:"abono", fecha:ahora(), folio, cliente:s.cliente, telefono:s.telefono, monto:m}); toast(`Abono de ${mxn(m)} registrado.`); }
+      try { await nuevoRegistro({tipo:"abono", fecha:ahora(), folio, cliente:s.cliente, telefono:s.telefono, monto:m}); toast(`Abono de ${mxn(m)} registrado.`);
+        const px = (document.getElementById("ab-prox") || {}).value; if (s._id && px && m < s.saldo - 0.009) await coleccion().doc(s._id).update({proxPago:px, formaPago: s.formaPago === "Anticipo" ? "Crédito" : s.formaPago}); }
       catch(e){ if (winSaldo) try { winSaldo.close(); } catch(_){} toast("No se guardó el abono."); break; }
       enviarSaldo(winSaldo, {cliente:s.cliente, telefono:s.telefono, folio, total:s.total, abonado:s.abonado + m, hoy:m}); render(); break; }
     case "saldook": ss.del("am_saldo"); V.saldoAviso = null; render(); break;
+    case "preciocat": V.preciosCat = !V.preciosCat; render(); break;
+    case "guardarpreciocat": {
+      for (const p of S.productos){ const i = document.getElementById("pc-" + p.id); if (!i) continue; const x = num(i.value); if (x > 0) p.precioCatalogo = x; else delete p.precioCatalogo; }
+      await guardarCatalogo("Precios de catálogo guardados. Tus clientes ya ven su ahorro."); break; }
     case "excel": el.disabled = true; try { await generarExcel(); } finally { el.disabled = false; } break;
     case "respaldo": await descargar(`Respaldo_Tienda_${hoyISO()}.json`, JSON.stringify({catalogo:S, costos:COSTOS, registros:REG}, null, 1)); break;
     case "quitarlogo": S.config.logo = ""; await guardarCatalogo("Logo quitado."); break;
@@ -1567,6 +1657,8 @@ root.addEventListener("change", async ev => {
   if (t.id === "orden"){ V.orden = t.value; render(); }
   if (t.dataset.a === "variante"){ V["sel_" + t.dataset.p] = t.value; render(); }
   if (t.name === "entrega"){ guardarCheckout(); V.checkout.entrega = t.value; V.listo = false; render(); }
+  if (t.name === "pago"){ guardarCheckout(); V.checkout.pago = t.value; V.listo = false; render(); }
+  if (t.id === "ck-prox" || t.id === "ck-frec"){ guardarCheckout(); if (V.listo){ V.listo = false; V.errores = null; render(); } }
   if (t.id === "vt-forma"){ leerVentaCli(); render(); }
   if (t.id === "per-d" || t.id === "per-h"){ V.desde = (document.getElementById("per-d")||{}).value; V.hasta = (document.getElementById("per-h")||{}).value; render(); }
   if ((t.id === "pf-cam" || t.id === "pf-gal") && t.files && t.files.length){
