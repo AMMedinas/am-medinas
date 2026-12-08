@@ -382,6 +382,8 @@ code{font-family:ui-monospace,Consolas,monospace}
 .vcard figcaption{padding:12px 6px 4px}
 .vcard figcaption b{display:block;color:#fff;font-size:1.02rem}
 .vcard figcaption span{display:inline-block;margin-top:6px;color:var(--gold);font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.vcard-full{grid-column:1/-1}
+.vcard-tall{grid-column:1/-1;width:100%;max-width:400px;justify-self:center}
 .vcard .part{color:rgba(255,255,255,.65);font-size:.8rem;margin-left:8px;text-transform:none;letter-spacing:0;font-weight:600}
 .lightbox-close{position:absolute;top:8px;right:8px;width:40px;height:40px;border-radius:50%;border:0;background:#fff;color:var(--navy);font-size:1.6rem;line-height:1;cursor:pointer}
 .envio-listo{margin-top:12px;padding:14px;border:2px solid var(--green);border-radius:14px;background:#f1fbf4}
@@ -839,6 +841,7 @@ button[disabled].btn { opacity: .55; cursor: not-allowed; }
           <div class="price-row"><span>Foto de firmas 24×27″ con marco</span><b>$3,000</b></div>
           <div class="price-row"><span>Lona de bienvenida 1.80 × 2.50 m</span><b>$1,300</b></div>
           <div class="price-row"><span>Letreros LED</span><b>desde $1,300</b></div>
+          <div class="price-row"><span>Presentación en video con voz de locutor</span><b>$1,800</b></div>
           <div class="price-row"><span>Video musical de semblanza con felicitaciones</span><b>$1,300</b></div>
           <div class="price-row"><span>Invitaciones animadas</span><b>$1,000</b></div>
           <div class="price-row"><span>Invitaciones de papel diseñadas</span><b>desde $12 c/u</b></div>
@@ -987,6 +990,10 @@ button[disabled].btn { opacity: .55; cursor: not-allowed; }
           <h3>Algunos de nuestros trabajos</h3>
           <p>Dale play y mira la calidad que llevamos a tu evento.</p>
           <div class="vgrid">
+          <figure class="vcard vcard-full">
+            <div class="video-frame video-wide"><video controls playsinline preload="none" poster="media/p-presentacion.jpg" src="media/presentacion.mp4">Tu navegador no puede reproducir este video.</video></div>
+            <figcaption><b>Presentación de XV años · Viviana</b><span>Nuevo · Presentación con voz de locutor · $1,800</span></figcaption>
+          </figure>
           <figure class="vcard">
             <div class="video-frame video-wide"><video controls playsinline preload="none" poster="media/p-documental.jpg" src="media/documental.mp4">Tu navegador no puede reproducir este video.</video></div>
             <figcaption><b>Documental “La Valla” · Nataly</b><span>Documental</span></figcaption>
@@ -1002,6 +1009,10 @@ button[disabled].btn { opacity: .55; cursor: not-allowed; }
           <figure class="vcard">
             <div class="video-frame video-wide"><video controls playsinline preload="none" poster="media/p-corrido.jpg" src="media/corrido.mp4">Tu navegador no puede reproducir este video.</video></div>
             <figcaption><b>Corrido de Don Martín Rico</b><span>Video clip musical</span></figcaption>
+          </figure>
+          <figure class="vcard vcard-tall">
+            <div class="video-frame video-vertical"><video controls playsinline preload="none" poster="media/p-cabina360.jpg" src="media/cabina360.mp4">Tu navegador no puede reproducir este video.</video></div>
+            <figcaption><b>Cabina 360° en acción</b><span>Cámara lenta y normal</span></figcaption>
           </figure>
           </div>
         </div>
@@ -1531,6 +1542,7 @@ const EXTRAS = [
     { id: 'camvideo', nombre: 'Cámara de video adicional con camarógrafo (hasta 3 extra, 4 en total)', precio: 2500, unidad: 'cámaras', max: 3 },
     { id: 'camfoto', nombre: 'Cámara de fotos adicional con fotógrafo (hasta 2 extra, 3 en total)', precio: 2500, unidad: 'cámaras', max: 2 },
     { id: 'dron', nombre: 'Tomas aéreas con dron DJI Air 3S', precio: null },
+    { id: 'presentacion', nombre: 'Presentación en video con voz de locutor', precio: 1800 },
     { id: 'semblanza', nombre: 'Video musical de semblanza con felicitaciones', precio: 1300 },
     { id: 'firmas20', nombre: 'Foto de firmas 20×30" con marco', precio: 2700 },
     { id: 'firmas24', nombre: 'Foto de firmas 24×27" con marco', precio: 3000 },
@@ -1700,7 +1712,7 @@ function contrato(f) {
       'Cualquier descuento que EL PRESTADOR otorgue a EL CLIENTE se hará constar, con su monto y motivo, en el Anexo/Pedido firmado por ambas Partes; a falta de ello, aplican los precios de lista vigentes.',
     ]},
     { t: 'p', x: 'El calendario y monto específico de cada pago se establecerá en el Anexo/Pedido correspondiente al paquete contratado por EL CLIENTE, conforme a la descripción detallada de paquetes y servicios que se adjunta como Anexo A al presente contrato.' },
-    { t: 'p', x: 'DÉCIMA TERCERA. SERVICIOS OPCIONALES ADICIONALES. EL PRESTADOR ofrece, además de los paquetes base descritos en el Anexo A, una serie de servicios opcionales adicionales (tales como foto de firmas, lonas de bienvenida, renta de cabina 360°, letreros LED, servilleteros temáticos, invitaciones, personalización de etiquetas autoadheribles, video musical de semblanza, y demás servicios listados en el Anexo A) mismos que EL CLIENTE podrá contratar de manera independiente y por un costo adicional al del paquete base.' },
+    { t: 'p', x: 'DÉCIMA TERCERA. SERVICIOS OPCIONALES ADICIONALES. EL PRESTADOR ofrece, además de los paquetes base descritos en el Anexo A, una serie de servicios opcionales adicionales (tales como foto de firmas, lonas de bienvenida, renta de cabina 360°, letreros LED, servilleteros temáticos, invitaciones, personalización de etiquetas autoadheribles, video musical de semblanza, presentación en video con voz de locutor, y demás servicios listados en el Anexo A) mismos que EL CLIENTE podrá contratar de manera independiente y por un costo adicional al del paquete base.' },
     { t: 'p', x: 'Queda expresamente pactado que dichos servicios opcionales no forman parte del costo base de los paquetes de Fotografía y Video o de Fotobook y Video, por lo que la decisión de EL CLIENTE de no contratar alguno o ninguno de ellos no generará descuento, bonificación ni reducción alguna sobre el costo total del paquete efectivamente contratado.' },
     { t: 'p', x: 'DÉCIMA CUARTA. PLAZO PARA LIQUIDAR EL SALDO. EL CLIENTE contará con un plazo máximo de 30 (treinta) a 45 (cuarenta y cinco) días naturales (no hábiles), contados a partir de la fecha del evento, para cubrir el último pago y liquidar en su totalidad el costo del servicio. Transcurrido dicho plazo sin que se realice el pago correspondiente, EL PRESTADOR y EL CLIENTE deberán negociar nuevamente el valor del servicio, tomando como base el valor comercial actualizado vigente a la fecha en que dicho pago se realice.' },
     { t: 'p', x: 'DÉCIMA QUINTA. CANCELACIONES Y REPROGRAMACIONES. En caso de cancelación por parte de EL CLIENTE, el anticipo entregado no será reembolsable. Las reprogramaciones de fecha estarán sujetas a la disponibilidad de EL PRESTADOR y podrán generar un cargo adicional que se podrá negociar entre ambas partes.' },
