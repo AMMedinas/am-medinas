@@ -95,6 +95,11 @@ label{display:grid;gap:4px;font-size:.85rem;font-weight:600;color:var(--muted)}
 .aviso{border-radius:12px;padding:10px 14px;font-weight:600;font-size:.92rem;border:1px solid var(--line);background:var(--soft)}
 .aviso.ok{border-color:var(--ok);color:var(--ok)} .aviso.warn{border-color:var(--warn);color:var(--warn)} .aviso.bad{border-color:var(--bad);color:var(--bad)}
 .aviso.oro{border-color:var(--oro);color:var(--oro);background:var(--oro-soft)}
+.wa-lbl{display:inline-flex;align-items:center;gap:6px;color:#128C4A;font-weight:800}
+.wa-lbl svg{width:18px;height:18px}
+.wa-campo{position:relative;display:block}
+.wa-campo svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:22px;height:22px;color:#25D366;pointer-events:none}
+.wa-campo input{padding-left:44px!important;border-color:#25D366!important;width:100%}
 .copiar{display:flex;gap:8px;align-items:center;background:var(--soft);border-radius:10px;padding:8px 8px 8px 12px;font-variant-numeric:tabular-nums;font-weight:700;word-break:break-all}
 .copiar span{flex:1;min-width:0}
 pre.msg{white-space:pre-wrap;word-break:break-word;background:var(--soft);border-radius:10px;padding:12px;font-size:.85rem;margin:0;max-height:260px;overflow:auto}
@@ -305,7 +310,7 @@ function icsPago(titulo, fecha, detalle){
     "END:VEVENT","END:VCALENDAR"].join("\r\n");
   return "data:text/calendar;charset=utf-8," + encodeURIComponent(ics);
 }
-const ayudaTel = t => { const n = tel10(t).length; return n === 10 ? "✅ Número completo" : `${n} de 10 dígitos`; };
+const ayudaTel = t => { const n = tel10(t).length; return n === 10 ? "✅ Número completo" : n ? `${n} de 10 dígitos` : "Escribe tus 10 dígitos"; };
 const linkWa = (tel, txt) => { const d = telWa(tel); return d.length >= 12 ? `https://wa.me/${d}?text=${encodeURIComponent(txt)}` : ""; };
 const ls = { get(k, d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } },
              set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} } };
@@ -636,7 +641,7 @@ const calcAnticipo = total => Math.round(total * pctAnticipo()) / 100;
 function folioCliente(){ const d = new Date(); return `W${pad(d.getMonth()+1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${String(d.getSeconds()).slice(-1)}`; }
 function mensajePedido(L, ck, envio, total){
   const c = S.config;
-  const partes = [`🛍️ *Nuevo pedido · ${c.nombre}*`, `Folio: ${V.folio}`, ``, `Cliente: ${ck.nombre}`, `Teléfono: ${ck.tel}`,
+  const partes = [`🛍️ *Nuevo pedido · ${c.nombre}*`, `Folio: ${V.folio}`, ``, `Cliente: ${ck.nombre}`, `Teléfono: ${tel10(ck.tel).length === 10 ? ck.tel : "el de este WhatsApp"}`,
     `Entrega: ${ck.entrega === "domicilio" ? "Envío a domicilio (zona " + zonaEnvio() + ")" : "Punto de entrega"}${ck.entrega === "domicilio" ? "\nDirección: " + ck.dir : ""}`];
   if (ck.notas) partes.push(`Notas: ${ck.notas}`);
   partes.push("", ...L.map(l => `• ${l.cantidad} × ${l.producto} (${l.variante}) a ${mxn(l.precioUnit)} = ${mxn(l.subtotal)}`));
@@ -677,7 +682,10 @@ function vPedido(){
   return `<div style="display:grid;gap:14px;margin-top:16px"><h2>Completa tu pedido</h2>
   <div class="panel"><h3>1. Tus datos</h3>
     <div class="grid2"><label>Nombre completo<input id="ck-nombre" value="${esc(ck.nombre)}" autocomplete="name"></label>
-    <label>Teléfono (WhatsApp, 10 dígitos)<input id="ck-tel" type="tel" value="${esc(ck.tel)}" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="Ej. 427 277 7193"><span class="small muted" id="ck-tel-ayuda">${ayudaTel(ck.tel)}</span></label></div>
+    <label for="ck-tel"><span class="wa-lbl"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1-.2-.1-1-.4-1.9-1.2-.7-.6-1.2-1.4-1.3-1.6-.1-.2 0-.4.1-.5l.4-.4.2-.4v-.4l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 1.9s.8 2.2.9 2.3c.1.2 1.6 2.5 3.9 3.5 1.4.6 1.9.6 2.6.5.4-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.4-.2z"/></svg> Tu número de WhatsApp</span>
+      <span class="wa-campo"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1-.2-.1-1-.4-1.9-1.2-.7-.6-1.2-1.4-1.3-1.6-.1-.2 0-.4.1-.5l.4-.4.2-.4v-.4l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 1.9s.8 2.2.9 2.3c.1.2 1.6 2.5 3.9 3.5 1.4.6 1.9.6 2.6.5.4-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.4-.2z"/></svg><input id="ck-tel" type="tel" value="${esc(ck.tel)}" inputmode="numeric" autocomplete="tel-national" maxlength="20" placeholder="10 dígitos, ej. 427 277 7193"></span>
+      <span class="small" id="ck-tel-ayuda">${ayudaTel(ck.tel)}</span></label></div>
+    <div class="aviso ok small">📲 Escribe el número de WhatsApp donde quieres recibir los avisos de tu pedido y tus recordatorios de pago. Si no se deja escribir, no te preocupes: puedes continuar y tomamos tu número del WhatsApp desde el que nos mandes el pedido.</div>
     <label>Notas (opcional)<textarea id="ck-notas" rows="2">${esc(ck.notas)}</textarea></label>
   </div>
   <div class="panel"><h3>2. Entrega</h3>
@@ -1374,7 +1382,7 @@ async function apartarPedidosWeb(texto, ms){
   for (const m of ms){
     const seg = texto.slice(desde, m.index); desde = m.index + m[0].length;
     const g = re => { const x = seg.match(re); return x ? x[1].trim() : ""; };
-    const folioWeb = g(/Folio:\s*(\S+)/), nombre = g(/Cliente:\s*(.+)/) || "Cliente WhatsApp", tel = g(/Teléfono:\s*(.+)/), dir = g(/Dirección:\s*(.+)/);
+    const folioWeb = g(/Folio:\s*(\S+)/), nombre = g(/Cliente:\s*(.+)/) || "Cliente WhatsApp", tel = /\d{7}/.test(g(/Teléfono:\s*(.+)/).replace(/\D/g,"")) ? g(/Teléfono:\s*(.+)/) : "", dir = g(/Dirección:\s*(.+)/);
     const dom = /Entrega:\s*Envío a domicilio/i.test(seg), envio = num(m[2]);
     const enPagos = /Forma de pago:\s*\*?En pagos/i.test(seg), proxM = seg.match(/Próximo pago:.*\((\d{4}-\d{2}-\d{2})\)/), frecM = seg.match(/Abonos:\s*cada\s*(semana|quincena|mes)/i);
     if (folioWeb && ventas().some(v => v.folioWeb === folioWeb && v.estado !== "Cancelada")){ res.dup++; continue; }
@@ -1451,7 +1459,7 @@ root.addEventListener("click", async ev => {
     case "revisar": {
       const ck = V.checkout, er = [];
       if (ck.nombre.trim().length < 3) er.push("Escribe tu nombre.");
-      if (tel10(ck.tel).length !== 10) er.push(`Escribe tu WhatsApp a 10 dígitos, por ejemplo 427 277 7193 (llevas ${tel10(ck.tel).length}).`);
+      { const n = tel10(ck.tel).length; if (n && n !== 10) er.push(`Revisa tu número de WhatsApp: deben ser 10 dígitos, por ejemplo 427 277 7193 (llevas ${n}). Si no se deja escribir, bórralo y continúa.`); }
       if (ck.entrega === "domicilio" && ck.dir.trim().length < 10) er.push("Escribe tu dirección completa.");
       if (ck.pago === "pagos"){ if (!ck.prox) er.push("Elige el día de tu próximo pago."); else if (ck.prox <= hoyISO()) er.push("Tu próximo pago debe ser a partir de mañana."); }
       if (!V.acepto) er.push("Acepta las políticas para continuar.");
@@ -1648,7 +1656,8 @@ root.addEventListener("click", async ev => {
 root.addEventListener("input", ev => {
   const t = ev.target;
   if (t.id === "ck-nombre") V.checkout.nombre = t.value;
-  if (t.id === "ck-tel"){ V.checkout.tel = t.value; const a = document.getElementById("ck-tel-ayuda"); if (a) a.textContent = ayudaTel(t.value); }
+  if (t.id === "ck-tel"){ V.checkout.tel = t.value; const a = document.getElementById("ck-tel-ayuda"); if (a) a.textContent = ayudaTel(t.value);
+    if (V.listo){ const pos = t.selectionStart; V.listo = false; V.errores = null; render(); const b = document.getElementById("ck-tel"); if (b){ b.focus(); try { b.setSelectionRange(pos, pos); } catch(e){} } } }
   if (t.id === "buscar"){ V.buscar = t.value; const pos = t.selectionStart; render(); const b = document.getElementById("buscar"); if (b){ b.focus(); try { b.setSelectionRange(pos, pos); } catch(e){} } }
   if (V.editando && /^(pf-costo|pf-precio|po-[mp]-\d+)$/.test(t.id)){ leerForm(); V.editando.costoCambiado = true; const g = document.getElementById("ganancia"); if (g) g.innerHTML = ganancia(V.editando); }
 });

@@ -1,0 +1,18 @@
+name: "Aviso pedido nuevo · ACTIVAR"
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  aviso:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: ACTIVAR el aviso
+        run: |
+          printf '{"pedidoNuevo": true}\n' > aviso.json
+          git config user.name "AM Medinas"
+          git config user.email "mera_kx@hotmail.com"
+          git add aviso.json
+          git diff --cached --quiet || git commit -m "Aviso de pedido nuevo: ACTIVAR"
+          git push

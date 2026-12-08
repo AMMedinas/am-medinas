@@ -401,6 +401,8 @@ code{font-family:ui-monospace,Consolas,monospace}
 .tienda-btns{display:flex;flex-wrap:wrap;gap:10px}
 .btn-tienda{background:#fff;color:#8e1d6b;border-color:#fff}
 .btn-tienda:hover{background:#fde7f2;color:#6b1450}
+.tienda-box[data-aviso="on"] .aviso-off,.tienda-box[data-aviso="off"] .aviso-on{display:none!important}
+.tienda-alerta-off{background:rgba(255,255,255,.2);color:#fff;animation:none}
 .btn-tienda-wa{background:transparent;color:#fff;border-color:rgba(255,255,255,.75)}
 .btn-tienda-wa:hover{background:rgba(255,255,255,.15);color:#fff}
 @media (max-width:760px){.tienda-box{grid-template-columns:1fr;padding:20px;gap:18px}.tienda-btns .btn{flex:1 1 100%}}
@@ -1010,15 +1012,17 @@ button[disabled].btn { opacity: .55; cursor: not-allowed; }
           <h2>Así se vive un evento con AM Medinas</h2>
         </header>
         <div id="tienda" class="tienda-wrap">
-          <div class="tienda-box">
+          <div class="tienda-box" id="tienda-box" data-aviso="on">
             <a class="tienda-img" href="tienda.html" aria-label="Ver la tienda de ventas por catálogo">
               <img src="media/tienda-catalogos.webp" alt="Catálogos de L'Bel, Ésika y Cyzone" width="615" height="615">
               <span class="tienda-sello">100% originales</span>
             </a>
             <div class="tienda-txt">
-              <p class="tienda-alerta"><span class="punto"></span> ¡Llegó pedido nuevo!</p>
+              <p class="tienda-alerta aviso-on"><span class="punto"></span> ¡Llegó pedido nuevo!</p>
+              <p class="tienda-alerta tienda-alerta-off aviso-off">🛍️ Tienda en línea</p>
               <h2>AM Medinas · Ventas por catálogo</h2>
-              <p class="tienda-lead">Estamos subiendo los productos nuevos a la tienda y actualizando la lista de lo que hay en venta. <b>Hay piezas limitadas: aparta las tuyas antes de que se agoten.</b></p>
+              <p class="tienda-lead aviso-on">Estamos subiendo los productos nuevos a la tienda y actualizando la lista de lo que hay en venta. <b>Hay piezas limitadas: aparta las tuyas antes de que se agoten.</b></p>
+              <p class="tienda-lead aviso-off">Perfumes, maquillaje y cuidado personal originales de cada marca. Elige lo que te guste, haz tu pedido desde el celular y te lo entregamos. <b>Piezas limitadas: aparta las tuyas.</b></p>
               <div class="tienda-marcas"><span>Cyzone</span><span>Ésika</span><span>L'Bel</span></div>
               <ul class="tienda-list">
                 <li>💄 Perfumes, maquillaje y cuidado personal para dama y caballero</li>
@@ -1027,7 +1031,7 @@ button[disabled].btn { opacity: .55; cursor: not-allowed; }
               </ul>
               <div class="tienda-btns">
                 <a class="btn btn-tienda" href="tienda.html">Ver la tienda</a>
-                <a class="btn btn-tienda-wa" href="https://wa.me/524272777193?text=Hola%20AM%20Medinas%2C%20vi%20que%20lleg%C3%B3%20pedido%20nuevo.%20Quiero%20que%20me%20avisen%20de%20los%20productos%20nuevos%20de%20Cyzone%2C%20%C3%89sika%20y%20L'Bel." target="_blank" rel="noopener">Avísame de lo nuevo</a>
+                <a class="btn btn-tienda-wa aviso-on" href="https://wa.me/524272777193?text=Hola%20AM%20Medinas%2C%20vi%20que%20lleg%C3%B3%20pedido%20nuevo.%20Quiero%20que%20me%20avisen%20de%20los%20productos%20nuevos%20de%20Cyzone%2C%20%C3%89sika%20y%20L'Bel." target="_blank" rel="noopener">Avísame de lo nuevo</a>
               </div>
             </div>
           </div>
@@ -3065,5 +3069,15 @@ window.__enviarAlServidor = async function (file, exp) {
   }
 };
 
+</script>
+<script>
+/* Aviso "¡Llegó pedido nuevo!": se activa o desactiva con aviso.json (botones en GitHub Actions). */
+(function(){
+  var box=document.getElementById('tienda-box'); if(!box) return;
+  fetch('https://raw.githubusercontent.com/AMMedinas/am-medinas/main/aviso.json?t='+Date.now(),{cache:'no-store'})
+    .then(function(r){return r.ok?r.json():null}).catch(function(){return null})
+    .then(function(d){ if(!d) return fetch('aviso.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).catch(function(){return null}); return d; })
+    .then(function(d){ if(d && typeof d.pedidoNuevo==='boolean') box.setAttribute('data-aviso', d.pedidoNuevo?'on':'off'); });
+})();
 </script>
 </body></html>
