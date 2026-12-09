@@ -1056,13 +1056,13 @@ button[disabled].btn { opacity: .55; cursor: not-allowed; }
         (()=>{
           const L=[
             {t:0,   x:'XV años · San Pedro Ahuacatlán'},
-            {t:34.5,x:'XV años de Jonathan · Santa Cruz Escandón'},
-            {t:62,  x:'XV años · Puerta de Palmillas'},
-            {t:87.8,x:'Boda · Pueblo Nuevo, Epitacio Huerta, Michoacán'}
+            {t:34.47,x:'XV años de Jonathan · Santa Cruz Escandón'},
+            {t:62.03,x:'XV años · Puerta de Palmillas'},
+            {t:87.86,x:'Boda · Pueblo Nuevo, Epitacio Huerta, Michoacán'}
           ];
           const f=document.getElementById('vf-eventos');if(!f)return;
           const v=f.querySelector('video'),b=f.querySelector('.lugar-badge'),cont=document.getElementById('lugares-eventos');
-          const btns=L.map(e=>{const k=document.createElement('button');k.type='button';k.textContent='📍 '+e.x;k.addEventListener('click',()=>{v.currentTime=e.t+0.05;v.play().catch(()=>{});});cont.appendChild(k);return k;});
+          const btns=L.map(e=>{const k=document.createElement('button');k.type='button';k.textContent='📍 '+e.x;k.addEventListener('click',()=>{v.currentTime=e.t+0.02;v.play().catch(()=>{});});cont.appendChild(k);return k;});
           let act=-1;
           const upd=()=>{let n=0;for(let j=0;j<L.length;j++)if(v.currentTime>=L[j].t)n=j;
             if(n!==act){act=n;b.textContent='📍 '+L[n].x;btns.forEach((k,j)=>k.classList.toggle('activo',j===n));}};
