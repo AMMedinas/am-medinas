@@ -369,6 +369,9 @@ code{font-family:ui-monospace,Consolas,monospace}
 .cm-track::-webkit-scrollbar{display:none}
 .cm-track img{flex:0 0 100%;width:100%;height:100%;object-fit:cover;scroll-snap-align:start}
 .cm-tall{aspect-ratio:4/5}.cm-tall img{object-position:center top}
+.cm-square{aspect-ratio:1/1;background:#fff}.cm-square .cm-track img{object-fit:contain;padding:6px;background:#fff}
+.card-video{position:relative;margin:-24px -24px 16px;border-radius:18px 18px 0 0;overflow:hidden;aspect-ratio:9/16;background:#000}
+.card-video video{display:block;width:100%;height:100%;object-fit:cover;background:#000}
 .cm-hint{position:absolute;right:10px;bottom:10px;background:rgba(16,24,79,.85);color:#fff;font-size:.72rem;font-weight:700;padding:5px 8px;border-radius:99px;pointer-events:none}
 .card-accent .card-media+svg.card-ico,.card .card-media+svg.card-ico{display:none}
 .gal-nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.9);color:var(--navy);font-size:1.6rem;line-height:1;cursor:pointer}
@@ -738,7 +741,7 @@ button[disabled].btn { opacity: .55; cursor: not-allowed; }
         <h3 class="group-title">Papelería y detalles</h3>
         <div class="cards">
           <article class="card">
-            <svg class="card-ico"><use href="#i-mail"/></svg>
+            <div class="card-video"><video controls playsinline preload="none" poster="media/p-invitacion-xv.jpg" src="media/invitacion-xv.mp4" aria-label="Invitación animada de XV años para WhatsApp">Tu navegador no puede reproducir este video.</video></div>
             <h4>Invitaciones</h4>
             <p>Animadas para WhatsApp, de papel con diseño propio o por catálogo.</p>
           </article>
@@ -749,6 +752,7 @@ button[disabled].btn { opacity: .55; cursor: not-allowed; }
             <p>Foto de firmas con marco y lonas de bienvenida personalizadas.</p>
           </article>
           <article class="card">
+            <div class="card-media cm-square" role="button" tabindex="0" aria-label="Ver diseños de etiquetas para mesa de dulces"><div class="cm-track"><img src="media/etiqueta-1.webp" alt="Etiqueta redonda para mesa de dulces de XV años, diseño Marco de flores" loading="lazy" width="800" height="800"><img src="media/etiqueta-2.webp" alt="Etiqueta redonda para mesa de dulces de XV años, diseño Mariposas en flor" loading="lazy" width="800" height="800"><img src="media/etiqueta-3.webp" alt="Etiqueta redonda para mesa de dulces de XV años, diseño Rosas delicadas" loading="lazy" width="800" height="800"><img src="media/etiqueta-4.webp" alt="Etiqueta redonda para mesa de dulces de XV años, diseño Letrero floral" loading="lazy" width="800" height="800"><img src="media/etiqueta-5.webp" alt="Etiqueta redonda para mesa de dulces de XV años, diseño Pergamino rosado" loading="lazy" width="800" height="800"><img src="media/etiqueta-6.webp" alt="Etiqueta redonda para mesa de dulces de XV años, diseño Flores de cerezo" loading="lazy" width="800" height="800"><img src="media/etiqueta-7.webp" alt="Etiqueta redonda para mesa de dulces de XV años, diseño Mariposas pastel" loading="lazy" width="800" height="800"><img src="media/etiqueta-8.webp" alt="Etiqueta redonda para mesa de dulces de XV años, diseño Corona de rosas" loading="lazy" width="800" height="800"><img src="media/etiqueta-9.webp" alt="Etiqueta redonda para mesa de dulces de XV años, diseño Mis XV Años" loading="lazy" width="800" height="800"></div><span class="cm-hint">9 diseños · desliza</span></div>
             <svg class="card-ico"><use href="#i-book"/></svg>
             <h4>Servilleteros y etiquetas</h4>
             <p>Servilleteros temáticos en MDF y etiquetas personalizadas para mesa de dulces y botellas.</p>
