@@ -616,6 +616,14 @@ const PAQUETES = [
     pagos: ['Pago 1, al realizar el contrato: $5,000.00', 'Pago 2, el día del evento: $5,000.00',
       'Pago 3, a las 3 semanas después del evento: $5,000.00 (fotobook, ampliaciones y memorias)'],
   },
+  {
+    id: 'fbacolfor', nombre: 'Paquete de Fotobook y Video — portada acolchonada (evento foráneo)', precio: 16000,
+    incluye: ['Fotobook 12×12" editado al gusto, 250 fotografías', 'Caja de resguardo y portada acolchonada',
+      '2 ampliaciones 11×14" con marco', '1 ampliación 20×24" con marco',
+      'Video clip musical opcional sin costo', '3 memorias con archivos de foto y video', '1 cámara de fotografía y 1 cámara de video, cada una con su fotógrafo o camarógrafo (equipos adicionales: $2,500.00 c/u)'],
+    pagos: ['Pago 1, anticipo para apartar tu fecha: $5,500.00', 'Pago 2, el día del evento: $5,500.00',
+      'Pago 3, al entregar el material (se liquida): $5,000.00'],
+  },
 ];
 
 // precio: número = precio fijo; null = se cotiza. unidad: si existe, se pide cantidad.
@@ -726,7 +734,7 @@ const dinero = (n) => '$' + n.toLocaleString('es-MX', { minimumFractionDigits: 2
 function contrato(f) {
   const P = PRESTADOR;
   const FOR = !!window.AMM_FORANEO;   // contrato de evento foráneo (página foraneo.html)
-  const PAQS = FOR ? PAQUETES.filter((p) => p.id === 'fbacol') : PAQUETES;
+  const PAQS = FOR ? PAQUETES.filter((p) => p.id === 'fbacolfor') : PAQUETES.filter((p) => p.id !== 'fbacolfor');
   const EXTS = EXTRAS.filter((g) => FOR || g.items.every((s) => s.id !== 'viaticos'));
   return [
     { t: 'title', x: 'CONTRATO DE PRESTACIÓN DE SERVICIOS' },
@@ -799,7 +807,7 @@ function contrato(f) {
     ]},
     { t: 'p', x: 'DÉCIMA SEGUNDA. FORMA DE PAGO. El costo del servicio corresponderá al paquete contratado por EL CLIENTE, mismo que se detalla en el Anexo/Pedido que forma parte integral de este contrato, incluyendo precio, monto y fecha de cada pago. Como política general, EL PRESTADOR maneja los pagos conforme al tipo de paquete contratado:' },
     { t: 'ul', x: [
-      ...(FOR ? ['Paquete de Fotobook y Video — portada acolchonada (evento foráneo): en 3 (tres) pagos.',
+      ...(FOR ? ['Paquete de Fotobook y Video — portada acolchonada (evento foráneo): $16,000.00 en 3 (tres) pagos: $5,500.00, $5,500.00 y $5,000.00.',
         'Viáticos por evento foráneo: importe cotizado por EL PRESTADOR, que se suma al total y se cubre en los términos y plazos indicados en el calendario de pagos del Anexo/Pedido (Cláusula Vigésima Primera).']
       : ['Paquete de Fotografía y Video: en 4 (cuatro) pagos.',
         'Paquete de Fotobook y Video (portada lisa o portada acolchonada): en 3 (tres) pagos.']),
