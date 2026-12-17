@@ -499,7 +499,13 @@ function marcaDeAgua(g, w, h) {                 // obligatoria, no se puede quit
 // Los stickers de AM Medinas van en stickers/01.png … stickers/10.png; mientras no estén, se ven estos emojis.
 const FRANJA_EMO = ['🎉', '✨', '🥂', '💃', '🕺', '🎶', '📸', '❤️', '⭐', '🎈'];
 const FRANJA = FRANJA_EMO.map(() => null);
-FRANJA_EMO.forEach((_, i) => { const im = new Image(); im.onload = () => { FRANJA[i] = im; }; im.src = `stickers/${String(i + 1).padStart(2, '0')}.png`; });
+// Stickers de cada evento: stickers/<evento>/01.png … 10.png; si el evento no tiene, se usan los de stickers/01.png … 10.png
+FRANJA_EMO.forEach((_, i) => {
+  const nn = String(i + 1).padStart(2, '0'), im = new Image(); let general = false;
+  im.onload = () => { FRANJA[i] = im; };
+  im.onerror = () => { if (!general) { general = true; im.src = `stickers/${nn}.png`; } };
+  im.src = `stickers/${slug}/${nn}.png`;
+});
 function franja(g, yc, size, x0, x1) {
   const n = FRANJA.length, paso = (x1 - x0) / n;
   g.save(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${Math.round(size * .8)}px serif`;

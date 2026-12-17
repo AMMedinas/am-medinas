@@ -1,3 +1,5 @@
 Franja de 10 stickers que va debajo del título en las fotos y el video de la cabina 360.
-Archivos: 01.png, 02.png, … 10.png (PNG con fondo transparente, cuadrados, 256×256 o más).
-Mientras falte alguno, la cabina pone un emoji en su lugar.
+- Stickers de un evento: stickers/<evento>/01.png … 10.png
+  (<evento> = nombre del evento sin acentos y con _ en lugar de espacios, ej. "Boda Ana y Luis" -> Boda_Ana_y_Luis).
+- Stickers generales (si el evento no tiene los suyos): stickers/01.png … 10.png
+PNG con fondo transparente, cuadrados, 256×256 o más. Si falta alguno, la cabina pone un emoji en su lugar.
