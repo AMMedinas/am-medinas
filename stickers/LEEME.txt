@@ -1,0 +1,3 @@
+Franja de 10 stickers que va debajo del título en las fotos y el video de la cabina 360.
+Archivos: 01.png, 02.png, … 10.png (PNG con fondo transparente, cuadrados, 256×256 o más).
+Mientras falte alguno, la cabina pone un emoji en su lugar.

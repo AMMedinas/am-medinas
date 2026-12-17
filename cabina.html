@@ -41,6 +41,7 @@ html,body{margin:0;height:100%;background:#000;color:var(--ink);font-family:Mont
 .thumbs div{width:min(13vw,96px);aspect-ratio:4/5;border-radius:10px;border:2px dashed rgba(255,255,255,.35);background:rgba(0,0,0,.35) center/cover;display:grid;place-items:center;font-weight:800;color:rgba(255,255,255,.6)}
 .thumbs div.on{border:3px solid var(--gold)}
 #aviso{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--gold);color:#17120a;font-weight:800;padding:10px 18px;border-radius:999px;z-index:40}
+#efxPrev{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:9;transition:opacity .35s}
 /* control blanco en pantalla */
 .remoto{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:#f4f4f2;border-radius:18px;padding:12px}
@@ -76,12 +77,24 @@ html,body{margin:0;height:100%;background:#000;color:var(--ink);font-family:Mont
 .panel h3{margin:0 0 10px;color:var(--gold);font-size:14px;letter-spacing:.15em}
 .panel label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
 .panel select,.panel input{width:100%;padding:10px;border-radius:10px;border:1px solid #2a3577;background:#0a0f36;color:#fff;font:inherit}
+.efx{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:22px;max-width:760px}
+.efx b{width:100%;font-size:14px;color:var(--gold-2);letter-spacing:.08em}
+.efx button{border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.5);color:#fff;border-radius:999px;padding:11px 16px;font:700 15px Montserrat,system-ui,sans-serif;cursor:pointer}
+.efx button.on{background:var(--gold);color:#17120a;border-color:var(--gold)}
+#bFin{width:auto;padding:0 14px;border-radius:999px;font:800 14px Montserrat,system-ui,sans-serif;background:rgba(255,107,129,.9);color:#fff;border:0}
+.tools .ico{white-space:nowrap;flex-shrink:0}
+@media (max-width:600px){.top{padding-left:12px;padding-right:12px;gap:8px}.top>div:first-child{min-width:0;flex:1}.title{font-size:20px}.tools{gap:6px}.top .lg{display:none}#bReset,#bFin{font-size:12px!important;padding:0 10px!important;height:40px}.tools .ico{width:40px;height:40px}#bfull{display:none}.brand{font-size:10px;letter-spacing:.18em}}
+#finEvt{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:20px}
+#finEvt .caja{width:min(100%,460px);background:#0d1546;border:1px solid var(--gold);border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:12px;text-align:left}
+#finEvt h3{margin:0;color:var(--gold);font-size:20px}
+#paso2{font-size:18px}
 .err{max-width:520px;background:rgba(0,0,0,.6);padding:20px;border-radius:16px}
 </style>
 </head>
 <body>
 <video id="cam" playsinline muted autoplay></video>
 <div class="shade"></div>
+<canvas id="efxPrev"></canvas>
 <div id="flash"></div>
 <div id="aviso" class="hidden">📸 Control recibido</div>
 <div id="rec" class="hidden"><b></b><span id="rect">REC</span></div>
@@ -90,6 +103,7 @@ html,body{margin:0;height:100%;background:#000;color:var(--ink);font-family:Mont
   <div><div class="brand">AM MEDINAS 360 · <span id="fecha"></span></div><div class="title" id="evt">Cabina 360</div></div>
   <div class="tools">
     <button class="ico" id="bReset" title="Nueva toma" style="width:auto;padding:0 14px;border-radius:999px;font:800 14px Montserrat,system-ui,sans-serif;background:rgba(232,185,74,.9);color:#17120a">↻ Nueva toma</button>
+    <button class="ico" id="bFin" title="Terminar evento">🏁 Terminar<span class="lg"> evento</span></button>
     <button class="ico" id="bAct" title="Actualizar la app">⟳</button>
     <button class="ico" id="bfull" title="Pantalla completa">⛶</button>
     <button class="ico" id="bset" title="Ajustes">⚙</button>
@@ -99,7 +113,8 @@ html,body{margin:0;height:100%;background:#000;color:var(--ink);font-family:Mont
 <!-- INICIO -->
 <section class="screen" id="pIni">
   <button id="go">INICIAR</button>
-  <div class="hint">Toca la pantalla o presiona el control: 6 fotos tipo postal + video 360</div>
+  <div class="hint">Toca la pantalla o presiona el control: 2 fotos tipo postal + video 360</div>
+  <div class="efx" id="efx"></div>
   <div class="sub" id="ia">Preparando cámara…</div>
   <div id="autoRostro" class="sub" style="margin-top:8px;font-weight:700;color:var(--gold-2)"></div>
   <div id="modoApp" class="sub" style="margin-top:14px;font-weight:700"></div>
@@ -110,7 +125,7 @@ html,body{margin:0;height:100%;background:#000;color:var(--ink);font-family:Mont
 
 <!-- CAPTURA -->
 <section class="screen hidden" id="pCap">
-  <div id="msg">Foto 1 de 6</div>
+  <div id="msg">Foto 1 de 2</div>
   <div id="note"></div>
   <div class="thumbs" id="thumbs"></div>
 </section>
@@ -125,7 +140,7 @@ html,body{margin:0;height:100%;background:#000;color:var(--ink);font-family:Mont
 <!-- FINAL -->
 <section class="screen final hidden" id="pFin">
   <div class="fwrap">
-    <img id="collage" alt="Tus 6 postales">
+    <img id="collage" alt="Tus postales">
     <div class="acts">
       <video id="vid" playsinline loop muted controls></video>
       <div class="inv hidden" id="invitado">
@@ -136,6 +151,7 @@ html,body{margin:0;height:100%;background:#000;color:var(--ink);font-family:Mont
         <div class="fila"><button class="btn gold" id="iOk">Enviar</button><button class="btn" id="iNo">Omitir</button></div>
         <div class="small" id="iMsg"></div>
       </div>
+      <button class="btn wa hidden" id="paso2">📤 Paso 2: enviar fotos y video</button>
       <button class="btn wa" id="bWa">🟢 Guardar en WhatsApp</button>
       <button class="btn" id="bDown">⬇ Descargar · USB · Bluetooth · Compartir</button>
       <div class="redes" id="bRedes"><button class="btn fb" id="bFb">Facebook</button><button class="btn ig" id="bIg">Instagram</button></div>
@@ -156,6 +172,14 @@ html,body{margin:0;height:100%;background:#000;color:var(--ink);font-family:Mont
   <div class="small" id="hMsg"></div>
 </div></div>
 
+<!-- TERMINAR EVENTO -->
+<div id="finEvt" class="hidden"><div class="caja">
+  <h3>🏁 Terminar evento</h3>
+  <div id="finTxt" class="small" style="font-size:15px;line-height:1.5"></div>
+  <button class="btn gold" id="finSi">Sí, terminar y configurar otro evento</button>
+  <button class="btn" id="finNo">Cancelar</button>
+</div></div>
+
 <!-- ERROR -->
 <section class="screen hidden" id="pErr"><div class="err"><h2>No pude abrir la cámara</h2><p id="errT"></p>
   <p class="small">Da permiso de cámara al navegador (candado junto a la dirección) y recarga. Funciona en Chrome (Android, Windows) y Safari (iPhone/iPad).</p>
@@ -165,9 +189,9 @@ html,body{margin:0;height:100%;background:#000;color:var(--ink);font-family:Mont
 <div class="panel hidden" id="set">
   <h3>AJUSTES DE LA CABINA</h3>
   <label>Cámara</label><select id="sCam"></select>
-  <label>Segundos de video 360 (mínimo 15)</label><input id="sSeg" type="number" min="15" max="60" value="15">
+  <label>Duración del video 360 terminado (segundos, mínimo 20)</label><input id="sSeg" type="number" min="20" max="60" value="20">
   <label>Cuenta regresiva (s)</label><input id="sCnt" type="number" min="1" max="10" value="3">
-  <label>Modo de video</label><select id="sModo"><option value="normal">Normal</option><option value="lenta">Cámara lenta</option><option value="boomerang">Boomerang</option></select>
+  <label>Modo de video</label><select id="sModo"><option value="mixto" selected>Normal + cámara lenta + normal</option><option value="normal">Normal</option><option value="lenta">Cámara lenta</option><option value="boomerang">Boomerang</option></select>
   <label>Formato del video</label><select id="sFmt"><option value="v">Vertical 9:16 (historias y reels)</option><option value="c">Cuadrado 1:1</option></select>
   <label><input type="checkbox" id="sBelleza" style="width:auto"> Filtro de belleza (piel suave)</label>
   <label>Sentido del giro</label><select id="sDir"><option value="h">Horario</option><option value="a">Antihorario</option></select>
@@ -224,6 +248,7 @@ html,body{margin:0;height:100%;background:#000;color:var(--ink);font-family:Mont
   <button class="btn" id="sBle" style="width:100%;margin-top:8px">🔎 Diagnóstico Bluetooth del motor</button>
   <pre id="sBleOut" class="small" style="white-space:pre-wrap;max-height:160px;overflow:auto;display:none;background:#0a0f36;padding:8px;border-radius:8px"></pre>
   <p class="small">Tomas del evento en este equipo: <b id="sTot">0</b></p>
+  <button class="btn" id="sFin" style="width:100%;margin-top:10px;background:rgba(255,107,129,.25);border-color:#ff6b81">🏁 Terminar evento y configurar otro</button>
   <div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="sAll" style="flex:1">Descargar todo el evento</button><button class="btn" id="sCsv" style="flex:1">Lista de invitados</button><button class="btn gold" id="sOk" style="flex:1">Listo</button></div>
 </div>
 
@@ -234,7 +259,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ---------------- configuración del evento (viene del enlace firmado)
 const DEF = { evento: 'Cabina 360', fecha: '', template: { title: 'AM Medinas 360', subtitle: '', frame: 'Elegante',
-  theme_color: '#D4AF37', filter: 'Natural', effect: 'Ninguno', stickers: ['Corazones'], speed: 'normal' } };
+  theme_color: '#D4AF37', filter: 'Natural', effect: 'Ninguno', stickers: ['Corazones'], speed: 'mixto' } };
 let CFG = DEF;
 try {
   const h = location.hash.slice(1);
@@ -470,29 +495,137 @@ function marcaDeAgua(g, w, h) {                 // obligatoria, no se puede quit
   g.strokeText('AM Medinas', w - w * .03, h - w * .03); g.fillStyle = '#fff'; g.fillText('AM Medinas', w - w * .03, h - w * .03);
   g.restore();
 }
+// ---------------- franja de 10 stickers debajo del título (fotos y video)
+// Los stickers de AM Medinas van en stickers/01.png … stickers/10.png; mientras no estén, se ven estos emojis.
+const FRANJA_EMO = ['🎉', '✨', '🥂', '💃', '🕺', '🎶', '📸', '❤️', '⭐', '🎈'];
+const FRANJA = FRANJA_EMO.map(() => null);
+FRANJA_EMO.forEach((_, i) => { const im = new Image(); im.onload = () => { FRANJA[i] = im; }; im.src = `stickers/${String(i + 1).padStart(2, '0')}.png`; });
+function franja(g, yc, size, x0, x1) {
+  const n = FRANJA.length, paso = (x1 - x0) / n;
+  g.save(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${Math.round(size * .8)}px serif`;
+  g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = size * .15;
+  for (let i = 0; i < n; i++) {
+    const cx = x0 + paso * (i + .5), im = FRANJA[i];
+    if (im) { const k = Math.min(size / im.naturalWidth, size / im.naturalHeight), dw = im.naturalWidth * k, dh = im.naturalHeight * k; g.drawImage(im, cx - dw / 2, yc - dh / 2, dw, dh); }
+    else g.fillText(FRANJA_EMO[i], cx, yc + size * .04);
+  }
+  g.restore();
+}
+
+// ---------------- efectos animados que escoge el invitado (en el video se mueven; en las fotos queda un cuadro)
+const rnd = (i) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const orilla = (j, w) => (rnd(j) < .5 ? rnd(j + 50) * w * .3 : w - rnd(j + 50) * w * .3);   // por las orillas: no tapa las caras
+function puntas(g, n, R, r) { g.beginPath(); for (let i = 0; i < n * 2; i++) { const a = -Math.PI / 2 + i * Math.PI / n, q = i % 2 ? r : R; g.lineTo(Math.cos(a) * q, Math.sin(a) * q); } g.closePath(); }
+const SPR = {};
+function sprite(tipo, color) {                    // brillo dibujado una sola vez: rápido en el celular
+  const k = tipo + color; if (SPR[k]) return SPR[k];
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  const rg = g.createRadialGradient(64, 64, 0, 64, 64, 64); rg.addColorStop(0, 'rgba(255,255,255,.9)'); rg.addColorStop(.25, color + '88'); rg.addColorStop(1, color + '00');
+  g.fillStyle = rg; g.fillRect(0, 0, 128, 128); g.translate(64, 64);
+  if (tipo === 'estrella') { puntas(g, 5, 40, 17); g.fillStyle = color; g.fill(); puntas(g, 5, 22, 9); g.fillStyle = '#fff'; g.fill(); }
+  else if (tipo === 'destello') { puntas(g, 4, 62, 6); g.fillStyle = '#fff'; g.fill(); g.rotate(Math.PI / 4); puntas(g, 4, 26, 4); g.fill(); }
+  else if (tipo === 'corazon') { g.beginPath(); g.moveTo(0, 34); g.bezierCurveTo(-60, -6, -28, -52, 0, -22); g.bezierCurveTo(28, -52, 60, -6, 0, 34); g.fillStyle = color; g.fill(); }
+  return (SPR[k] = c);
+}
+function colorNeon() { const c = T.theme_color || '#ff2bd6', n = parseInt(c.slice(1), 16); return ((n >> 16) + ((n >> 8) & 255) + (n & 255)) / 3 < 90 ? '#ff2bd6' : c; }
+function neon(g, w, h, t, arco) {
+  const u = Math.min(w, h), m = u * .035, r = u * .06, col = arco ? `hsl(${(t * 90) % 360},100%,60%)` : colorNeon(), pulso = .7 + .3 * Math.sin(t * 5);
+  const marco = () => { rr(g, m, m, w - 2 * m, h - 2 * m, r); g.stroke(); };
+  g.save(); g.lineJoin = 'round'; g.strokeStyle = col;
+  [[u * .055, .12], [u * .03, .25], [u * .016, .6]].forEach(([lw, a]) => { g.globalAlpha = a * pulso; g.lineWidth = lw; marco(); });
+  g.globalAlpha = 1; g.strokeStyle = '#fff'; g.lineWidth = u * .006; marco();
+  const per = 2 * (w + h - 4 * m); g.setLineDash([per * .07, per * .18]); g.lineDashOffset = -t * per * .22;   // luz que corre por el marco
+  g.strokeStyle = arco ? `hsl(${(t * 90 + 180) % 360},100%,80%)` : '#fff'; g.lineWidth = u * .013; g.globalAlpha = .95; marco();
+  g.restore();
+}
+function estrellas(g, w, h, t) {
+  const u = Math.min(w, h), sp = sprite('estrella', '#ffd76a');
+  g.save();
+  for (let i = 0; i < 30; i++) {
+    const s = u * (.06 + rnd(i) * .07), y = ((rnd(i + 2) * h + t * h * (.04 + rnd(i + 9) * .05)) % (h + s)) - s / 2;
+    g.globalAlpha = .45 + .55 * Math.abs(Math.sin(t * (1.5 + rnd(i + 3) * 2) + i));
+    g.setTransform(1, 0, 0, 1, orilla(i * 7, w) + Math.sin(t * .8 + i) * u * .015, y); g.rotate(t * .4 + i);
+    g.drawImage(sp, -s / 2, -s / 2, s, s);
+  }
+  g.restore();
+}
+function destellos(g, w, h, t) {
+  const u = Math.min(w, h), sp = sprite('destello', '#ffffff');
+  g.save();
+  for (let i = 0; i < 26; i++) {
+    const f = t / (1.1 + rnd(i) * 1.3) + rnd(i + 4), ciclo = Math.floor(f), k = Math.sin(Math.PI * (f - ciclo));
+    if (k < .03) continue;
+    const j = i * 13 + ciclo * 7, s = u * (.07 + rnd(j + 3) * .09) * k;
+    g.globalAlpha = k; g.drawImage(sp, orilla(j, w) - s / 2, rnd(j + 2) * h - s / 2, s, s);
+  }
+  g.restore();
+}
+function confeti(g, w, h, t) {
+  const u = Math.min(w, h), cols = ['#ffd600', '#00d2ff', '#ff50a0', '#7dff7d', '#e8b94a', '#ffffff'];
+  g.save();
+  for (let i = 0; i < 70; i++) {
+    const y = ((rnd(i + 2) * h + t * h * (.12 + rnd(i + 5) * .1)) % (h + 40)) - 20, x = rnd(i + 1) * w + Math.sin(t * 2 + i) * u * .03;
+    if (x > w * .3 && x < w * .7 && y > h * .12 && y < h * .7) continue;   // deja libre el centro (las caras)
+    g.setTransform(1, 0, 0, 1, x, y); g.rotate(t * (2 + rnd(i) * 3) + i); g.scale(1, Math.cos(t * 4 + i));
+    g.fillStyle = cols[i % cols.length]; g.fillRect(-u * .012, -u * .007, u * .024, u * .014);
+  }
+  g.restore();
+}
+function corazones(g, w, h, t) {
+  const u = Math.min(w, h), sp = sprite('corazon', '#ff3b7f');
+  g.save();
+  for (let i = 0; i < 18; i++) {
+    const s = u * (.06 + rnd(i) * .06), y = h - ((rnd(i + 2) * h + t * h * (.06 + rnd(i + 6) * .05)) % (h + s)) + s / 2;
+    g.globalAlpha = .55 + .45 * Math.sin(t * 2 + i); g.drawImage(sp, orilla(i * 11, w) + Math.sin(t * 1.5 + i) * u * .03 - s / 2, y - s / 2, s, s);
+  }
+  g.restore();
+}
+const EFECTOS = { 'Ninguno': null, 'Neón': (g, w, h, t) => neon(g, w, h, t, false), 'Neón arcoíris': (g, w, h, t) => neon(g, w, h, t, true),
+  'Estrellas': estrellas, 'Destellos': destellos, 'Confeti': confeti, 'Corazones': corazones };
+let efectoSel = 'Ninguno', efActual = 'Ninguno';
+try { efectoSel = localStorage.getItem('amm360_efecto') || 'Ninguno'; } catch (e) {}
+// marcos y efectos de AM Medinas (PNG transparentes) en efectos/lista.json: [{"nombre":"Marco dorado","archivo":"marco-dorado.png"}]
+fetch('efectos/lista.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : [])).then((l) => {
+  (Array.isArray(l) ? l : []).forEach((x) => { if (!x || !x.nombre || !x.archivo) return; const im = new Image(); im.onload = () => { EFECTOS[x.nombre] = (g, w, h) => g.drawImage(im, 0, 0, w, h); pintarEfx(); }; im.src = 'efectos/' + x.archivo; });
+}).catch(() => {});
+function pintarEfx() {
+  const box = document.getElementById('efx'); if (!box) return;
+  if (!(efectoSel in EFECTOS)) efectoSel = 'Ninguno';
+  box.innerHTML = '<b>✨ ESCOGE TU EFECTO</b>';
+  Object.keys(EFECTOS).forEach((n) => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.classList.toggle('on', n === efectoSel);
+    b.onclick = (e) => { e.stopPropagation(); efectoSel = n; try { localStorage.setItem('amm360_efecto', n); } catch (x) {} pintarEfx(); };
+    box.appendChild(b);
+  });
+}
+function efecto(g, w, h, t) { const f = EFECTOS[efActual]; if (f) f(g, w, h, t); }
+
 function postal(src, mirror) {
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d'), col = T.theme_color || '#D4AF37', t = T.title || '', st = T.subtitle || '';
   if (T.frame === 'Elegante') {
-    g.fillStyle = '#121014'; g.fillRect(0, 0, W, H); g.drawImage(foto(src, W - 120, H - 300, mirror), 60, 60);
-    g.strokeStyle = col; g.lineWidth = 4; g.strokeRect(40, 40, W - 80, H - 260); g.lineWidth = 1.5; g.strokeRect(52, 52, W - 104, H - 284);
-    [[40, 40], [W - 40, 40], [40, H - 220], [W - 40, H - 220]].forEach(([x, y]) => { g.fillStyle = col; g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill(); });
-    texto(g, t, H - 140, 'italic 600 70px Montserrat', col); texto(g, st.toUpperCase(), H - 72, '500 28px Montserrat', '#ddd2bd');
+    g.fillStyle = '#121014'; g.fillRect(0, 0, W, H); g.drawImage(foto(src, W - 120, H - 370, mirror), 60, 60);
+    g.strokeStyle = col; g.lineWidth = 4; g.strokeRect(40, 40, W - 80, H - 330); g.lineWidth = 1.5; g.strokeRect(52, 52, W - 104, H - 354);
+    [[40, 40], [W - 40, 40], [40, H - 290], [W - 40, H - 290]].forEach(([x, y]) => { g.fillStyle = col; g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill(); });
+    texto(g, t, H - 220, 'italic 600 70px Montserrat', col); texto(g, st.toUpperCase(), H - 158, '500 28px Montserrat', '#ddd2bd');
   } else if (T.frame === 'Fiesta') {
     g.drawImage(foto(src, W, H, mirror), 0, 0);
-    for (let i = 0; i < 140; i++) { g.fillStyle = [col, '#ffd600', '#00d2ff', '#ff50a0', '#7dff7d'][i % 5]; const y = i % 2 ? (i * 13) % 170 : H - 330 + (i * 17) % 330; g.fillRect((i * 97) % W, y, 18, 10); }
-    const gr = g.createLinearGradient(0, H - 360, 0, H); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, col); g.fillStyle = gr; g.fillRect(0, H - 360, W, 360);
-    texto(g, t, H - 150, '800 84px Montserrat', '#fff', 960, 10); texto(g, st, H - 70, '500 32px Montserrat', '#fff');
+    for (let i = 0; i < 140; i++) { g.fillStyle = [col, '#ffd600', '#00d2ff', '#ff50a0', '#7dff7d'][i % 5]; const y = i % 2 ? (i * 13) % 170 : H - 400 + (i * 17) % 160; g.fillRect((i * 97) % W, y, 18, 10); }
+    const gr = g.createLinearGradient(0, H - 430, 0, H); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, col); g.fillStyle = gr; g.fillRect(0, H - 430, W, 430);
+    texto(g, t, H - 225, '800 84px Montserrat', '#fff', 960, 10); texto(g, st, H - 152, '500 32px Montserrat', '#fff');
   } else if (T.frame === 'Polaroid') {
-    g.fillStyle = '#faf8f4'; g.fillRect(0, 0, W, H); g.drawImage(foto(src, W - 100, W - 10, mirror), 50, 50);
-    texto(g, t, H - 150, 'italic 600 72px Montserrat', '#2a2a2a'); texto(g, st, H - 75, '500 30px Montserrat', col);
+    g.fillStyle = '#faf8f4'; g.fillRect(0, 0, W, H); g.drawImage(foto(src, W - 100, W - 90, mirror), 50, 50);
+    texto(g, t, H - 225, 'italic 600 72px Montserrat', '#2a2a2a'); texto(g, st, H - 158, '500 30px Montserrat', col);
   } else if (T.frame === 'Neón') {
-    g.fillStyle = '#08061a'; g.fillRect(0, 0, W, H); g.drawImage(foto(src, W - 140, H - 320, mirror), 70, 70);
-    g.save(); g.shadowColor = col; g.shadowBlur = 40; g.strokeStyle = col; g.lineWidth = 12; rr(g, 50, 50, W - 100, H - 280, 30); g.stroke();
-    g.shadowBlur = 0; g.strokeStyle = '#fff'; g.lineWidth = 3; rr(g, 50, 50, W - 100, H - 280, 30); g.stroke(); g.restore();
-    g.save(); g.shadowColor = col; g.shadowBlur = 30; texto(g, t, H - 135, '800 80px Montserrat', '#fff'); g.restore();
-    texto(g, st, H - 62, '500 30px Montserrat', '#dfe0ff');
-  } else { g.drawImage(foto(src, W, H, mirror), 0, 0); }
+    g.fillStyle = '#08061a'; g.fillRect(0, 0, W, H); g.drawImage(foto(src, W - 140, H - 390, mirror), 70, 70);
+    g.save(); g.shadowColor = col; g.shadowBlur = 40; g.strokeStyle = col; g.lineWidth = 12; rr(g, 50, 50, W - 100, H - 350, 30); g.stroke();
+    g.shadowBlur = 0; g.strokeStyle = '#fff'; g.lineWidth = 3; rr(g, 50, 50, W - 100, H - 350, 30); g.stroke(); g.restore();
+    g.save(); g.shadowColor = col; g.shadowBlur = 30; texto(g, t, H - 218, '800 80px Montserrat', '#fff'); g.restore();
+    texto(g, st, H - 152, '500 30px Montserrat', '#dfe0ff');
+  } else {
+    g.drawImage(foto(src, W, H, mirror), 0, 0);
+    const gr = g.createLinearGradient(0, H - 220, 0, H); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.55)'); g.fillStyle = gr; g.fillRect(0, H - 220, W, 220);
+  }
   const slots = [[.8, .1, 150], [.13, .6, 130], [.86, .65, 100]];
   (T.stickers || []).slice(0, 3).forEach((s, i) => {
     const [rx, ry, sz] = slots[i];
@@ -505,14 +638,16 @@ function postal(src, mirror) {
     }
     g.restore();
   });
+  efecto(g, W, H, 1.3);
+  franja(g, H - 92, 66, 90, W - 90);
   marcaDeAgua(g, W, H);
   return c;
 }
 function mosaico(cards) {
-  const tw = 360, th = 450, p = 16, c = document.createElement('canvas');
-  c.width = 3 * tw + 4 * p; c.height = 2 * th + 3 * p;
+  const n = cards.length, cols = n <= 2 ? n : 3, filas = Math.ceil(n / cols), tw = n <= 2 ? 540 : 360, th = tw * 1.25, p = 16, c = document.createElement('canvas');
+  c.width = cols * tw + (cols + 1) * p; c.height = filas * th + (filas + 1) * p;
   const g = c.getContext('2d'); g.fillStyle = '#0f0f12'; g.fillRect(0, 0, c.width, c.height);
-  cards.forEach((k, i) => g.drawImage(k, p + (i % 3) * (tw + p), p + Math.floor(i / 3) * (th + p), tw, th));
+  cards.forEach((k, i) => g.drawImage(k, p + (i % cols) * (tw + p), p + Math.floor(i / cols) * (th + p), tw, th));
   return c;
 }
 const aBlob = (c, q = .95) => new Promise((r) => c.toBlob(r, 'image/jpeg', q));
@@ -587,7 +722,8 @@ function tipoVideo(audio) {
     : ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
   return ops.find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
 }
-const segVideo = () => Math.min(60, Math.max(15, +$('#sSeg').value || 15));   // el video dura por lo menos 15 s
+const segVideo = () => Math.min(60, Math.max(20, +$('#sSeg').value || 20));   // duración del video terminado (mínimo 20 s)
+const LENTO = (d) => Math.round(d * .2);        // segundos del original que pasan a cámara lenta (se ven al doble)
 const belleza = () => { const b = document.getElementById('sBelleza'); return !!(b && b.checked); };
 function suavizar(c) {                           // piel suave: mezcla una copia desenfocada y aclarada
   const g = c.getContext('2d'), t = document.createElement('canvas'); t.width = c.width; t.height = c.height;
@@ -599,9 +735,11 @@ function suavizar(c) {                           // piel suave: mezcla una copia
 }
 function modoVideo() { const m = document.getElementById('sModo'); return (m && m.value) || 'normal'; }
 function tamVideo() { const f = document.getElementById('sFmt'); return f && f.value === 'c' ? [720, 720] : [720, 1280]; }
-function rotulos(g, vw, vh) {
-  g.font = `800 ${Math.round(vw * .047)}px Montserrat`; g.textAlign = 'center'; g.fillStyle = '#fff'; g.lineWidth = 4; g.strokeStyle = 'rgba(0,0,0,.5)';
-  const t = T.title || ''; g.strokeText(t, vw / 2, vh - vh * .07, vw - 60); g.fillText(t, vw / 2, vh - vh * .07, vw - 60);
+function rotulos(g, vw, vh, seg) {                // seg = tiempo del efecto animado (null: sin efecto)
+  if (seg != null) efecto(g, vw, vh, seg);
+  g.save(); g.font = `800 ${Math.round(vw * .047)}px Montserrat`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = '#fff'; g.lineWidth = 4; g.strokeStyle = 'rgba(0,0,0,.5)';
+  const t = T.title || '', y = vh - vw * .15; g.strokeText(t, vw / 2, y, vw - 60); g.fillText(t, vw / 2, y, vw - 60); g.restore();
+  franja(g, vh - vw * .095, vw * .062, vw * .07, vw * .93);
   marcaDeAgua(g, vw, vh);
 }
 function nuevoRecorder(c, audio) {
@@ -615,48 +753,57 @@ function nuevoRecorder(c, audio) {
   return { rec, fin, partes, tipo };
 }
 const blobDe = (r) => { const mime = r.rec.mimeType || r.tipo || 'video/webm'; return { blob: new Blob(r.partes, { type: mime }), ext: mime.includes('mp4') ? 'mp4' : 'webm' }; };
-async function grabar(segundos, onTick) {
+async function grabar(segundos, onTick) {           // segundos = duración del video terminado
   const [vw, vh] = tamVideo(), c = document.createElement('canvas'); c.width = vw; c.height = vh;
   const g = c.getContext('2d'), mirror = !cam.classList.contains('trasera'), modo = modoVideo();
-  const cuadros = [], guardarDesde = Date.now() + Math.max(0, segundos - 3) * 1000;   // boomerang: últimos 3 s
-  let vivo = true, ultimo = 0;
+  const retiempo = modo === 'mixto' || modo === 'lenta';    // se graba normal y después se arma la cámara lenta
+  const crudo = modo === 'lenta' ? Math.ceil(segundos / 2) : modo === 'mixto' ? segundos - LENTO(segundos) : segundos;
+  const cuadros = [], guardarDesde = Date.now() + Math.max(0, crudo - 3) * 1000;   // boomerang: últimos 3 s
+  let vivo = true, ultimo = 0; const t0 = performance.now();
   (function pinta() {
     if (!vivo) return;
     g.filter = FILT[T.filter] || 'none'; cover(g, cam, 0, 0, vw, vh, mirror); g.filter = 'none';
     if (belleza()) suavizar(c);
-    rotulos(g, vw, vh);
     const ahora = Date.now();
     if (modo === 'boomerang' && ahora >= guardarDesde && ahora - ultimo >= 66) {
       ultimo = ahora; createImageBitmap(c, { resizeWidth: vw / 2, resizeHeight: vh / 2 }).then((b) => cuadros.push(b)).catch(() => {});
     }
+    rotulos(g, vw, vh, retiempo ? null : (performance.now() - t0) / 1000);   // en cámara lenta el efecto se pone al final (así no se alenta)
     requestAnimationFrame(pinta);
   })();
-  const mus = modo === 'lenta' ? null : iniciarMusica();     // en cámara lenta la música se pone al final
+  const mus = retiempo ? null : iniciarMusica();            // en cámara lenta la música se pone al final
   const r = nuevoRecorder(c, mus && mus.stream);
   r.rec.start(500);
-  for (let s = segundos; s > 0; s--) { onTick(s); await sleep(1000); }
+  for (let s = crudo; s > 0; s--) { onTick(s); await sleep(1000); }
   vivo = false;
   if (modo === 'boomerang' && cuadros.length > 4) {         // regresa en reversa y vuelve a avanzar
     const seq = [...cuadros.slice().reverse(), ...cuadros];
-    for (const b of seq) { g.drawImage(b, 0, 0, vw, vh); rotulos(g, vw, vh); await sleep(66); }
+    for (const b of seq) { g.drawImage(b, 0, 0, vw, vh); rotulos(g, vw, vh, (performance.now() - t0) / 1000); await sleep(66); }
     cuadros.forEach((b) => b.close && b.close());
   }
   if (mus) await mus.terminar();
   r.rec.stop(); await r.fin;
-  let out = blobDe(r);
-  if (modo === 'lenta') out = await camaraLenta(out, vw, vh);
-  return out;
+  return Object.assign(blobDe(r), { crudo: retiempo, modo, total: segundos, vw, vh });
 }
-async function camaraLenta(v, vw, vh) {                     // vuelve a grabar el video a la mitad de velocidad
+// arma el video final: normal → cámara lenta → normal (o todo en cámara lenta), con efecto animado y música
+async function reTiempo(v, onProg) {
+  const { vw, vh, modo, total } = v, lento = LENTO(total), a = (total - 2 * lento) / 2;
+  const vel = (ct) => (modo === 'lenta' || (ct >= a && ct < a + lento) ? .5 : 1);
   const el = document.createElement('video'); el.muted = true; el.playsInline = true; el.src = URL.createObjectURL(v.blob);
-  await new Promise((ok) => { el.onloadeddata = ok; el.onerror = ok; });
+  await new Promise((ok) => { el.onloadeddata = ok; el.onerror = ok; setTimeout(ok, 8000); });
   const c = document.createElement('canvas'); c.width = vw; c.height = vh; const g = c.getContext('2d');
   const mus = iniciarMusica();
-  const r = nuevoRecorder(c, mus && mus.stream); let vivo = true;
-  (function pinta() { if (!vivo) return; g.drawImage(el, 0, 0, vw, vh); requestAnimationFrame(pinta); })();
-  r.rec.start(500); el.playbackRate = 0.5;
-  try { await el.play(); } catch (e) { vivo = false; if (mus) mus.parar(); r.rec.stop(); await r.fin; return v; }
-  await new Promise((ok) => { el.onended = ok; setTimeout(ok, 60000); });
+  const r = nuevoRecorder(c, mus && mus.stream); let vivo = true; const t0 = performance.now();
+  (function pinta() {
+    if (!vivo) return;
+    const k = vel(el.currentTime); if (el.playbackRate !== k) el.playbackRate = k;
+    g.drawImage(el, 0, 0, vw, vh); efecto(g, vw, vh, (performance.now() - t0) / 1000); marcaDeAgua(g, vw, vh);
+    if (onProg) onProg(Math.min(1, (performance.now() - t0) / 1000 / total));
+    requestAnimationFrame(pinta);
+  })();
+  r.rec.start(500); el.playbackRate = vel(0);
+  try { await el.play(); } catch (e) { vivo = false; if (mus) mus.parar(); r.rec.stop(); await r.fin; URL.revokeObjectURL(el.src); return v; }
+  await new Promise((ok) => { el.onended = ok; setTimeout(ok, (total + 15) * 1000); });
   if (mus) await mus.terminar();
   vivo = false; r.rec.stop(); await r.fin; URL.revokeObjectURL(el.src);
   return blobDe(r);
@@ -782,6 +929,7 @@ async function tomar() {
   if (ocupado && Date.now() - ocupadoDesde > 120000) ocupado = false;   // nunca se queda trabada
   if (ocupado) return;
   ocupado = true; ocupadoDesde = Date.now(); clearInterval(regreso);
+  efActual = efectoSel;                                  // el efecto que escogió este grupo
   ROSTRO.armado = false; ROSTRO.desde = 0;               // al terminar no repite con la misma persona
   if (!camaraViva()) { $('#ia').textContent = 'Reactivando cámara…'; await revivirCamara(); }
   if (!stream || !cam.videoWidth) { ocupado = false; $('#ia').textContent = 'No hay cámara: toca ↻ Nueva toma'; return; }
@@ -792,11 +940,11 @@ async function tomar() {
     for (let i = +$('#sCnt').value || 3; i > 0; i--) { $('#num').textContent = i; await sleep(1000); }
     $('#num').textContent = '¡Sonríe!'; await sleep(500);
     show('#pCap');
-    $('#thumbs').innerHTML = [1, 2, 3, 4, 5, 6].map((i) => `<div>${i}</div>`).join('');
-    const crudas = [], fotos = [], RAFAGA = 2000;          // cada foto de la ráfaga dura 2 segundos
-    for (let i = 0; i < 6; i++) {
+    $('#thumbs').innerHTML = [1, 2].map((i) => `<div>${i}</div>`).join('');
+    const crudas = [], fotos = [], RAFAGA = 2500, FOTOS = 2;   // solo 2 fotos, con más tiempo cada una: salen más nítidas
+    for (let i = 0; i < FOTOS; i++) {
       const t0 = Date.now();
-      $('#msg').textContent = `Foto ${i + 1} de 6`;
+      $('#msg').textContent = `Foto ${i + 1} de ${FOTOS}`;
       flash();
       let raw = await capturarNitida(RAFAGA - 700);
       let a = analizar(raw);
@@ -830,17 +978,22 @@ async function tomar() {
     }
     pitido(1320, .35);
     show(null); $('#rec').classList.remove('hidden');
-    const v = await grabar(segVideo(), (s) => ($('#rect').textContent = `REC  ${s} s`));
+    let v = await grabar(segVideo(), (s) => ($('#rect').textContent = `REC  ${s} s`));
     $('#rec').classList.add('hidden');
     if (motorListo()) { await motor('stop'); if ($('#sDir').value === 'a') await motor('dir'); }
     else { pitido(660, .5); avisoMotor('Operador: detén el motor con su control ⏻'); }
-    show('#pProc'); $('#barI').style.width = '40%';
-    if (modoVideo() === 'lenta') $('#note2').textContent = 'Creando tu cámara lenta…';
+    show('#pProc'); $('#barI').style.width = '5%';
+    if (v.crudo) {
+      $('#msg2').textContent = v.modo === 'lenta' ? 'Creando tu cámara lenta' : 'Creando tu video: normal + cámara lenta';
+      v = await reTiempo(v, (k) => ($('#barI').style.width = (5 + k * 35) + '%'));
+      $('#msg2').textContent = 'Creando tu recuerdo';
+    }
+    $('#barI').style.width = '40%';
     const cards = [];                                     // el marco y los filtros se aplican mientras se procesa
     for (let i = 0; i < crudas.length; i++) {
       const card = postal(crudas[i], mirror); cards.push(card);
       fotos.push({ nombre: `toma_${num}_foto_${i + 1}.jpg`, blob: await aBlob(card) });
-      $('#barI').style.width = (40 + (i + 1) * 9) + '%'; await sleep(0);
+      $('#barI').style.width = (40 + (i + 1) * 50 / crudas.length) + '%'; await sleep(0);
     }
     const col = mosaico(cards), colBlob = await aBlob(col, .9);
     $('#barI').style.width = '100%'; await sleep(300);
@@ -865,7 +1018,7 @@ function camaraViva() { const t = stream && stream.getVideoTracks()[0]; return !
 async function revivirCamara() {                         // al volver de WhatsApp Android a veces deja la cámara congelada
   try { if (!camaraViva()) await abrirCamara($('#sCam').value || undefined); else await cam.play(); } catch (e) { try { await abrirCamara(); } catch (x) {} }
 }
-function inicio() { clearInterval(regreso); $('#vid').pause(); $('#hoja').classList.add('hidden'); show('#pIni'); revivirCamara(); }
+function inicio() { clearInterval(regreso); if (!envioWa) $('#paso2').classList.add('hidden'); $('#vid').pause(); $('#hoja').classList.add('hidden'); show('#pIni'); revivirCamara(); }
 // Botón siempre visible: deja la cabina lista para otra toma pase lo que pase
 $('#bReset').onclick = () => {
   if (ocupado) { location.reload(); return; }          // si una toma se quedó trabada, se reinicia la cabina completa
@@ -874,7 +1027,7 @@ $('#bReset').onclick = () => {
 
 $('#go').onclick = tomar;
 // Toque en cualquier parte de la pantalla de inicio = INICIAR (para el control negro con Key Mapper "tocar pantalla")
-$('#pIni').addEventListener('click', (e) => { if (e.target.id === 'go') return; if ($('#set').classList.contains('hidden')) tomar(); });
+$('#pIni').addEventListener('click', (e) => { if (e.target.id === 'go' || e.target.closest('#efx')) return; if ($('#set').classList.contains('hidden')) tomar(); });
 // Control de fotos Bluetooth (botón selfie): llega como tecla Enter / Volumen / Play
 // ---------------- control negro Bluetooth: acepta cualquier botón que llegue (teclado, multimedia o volumen)
 let ultimaTecla = 0;
@@ -894,6 +1047,7 @@ function disparo(origen) {
   avisoControl();
   if (!$('#set').classList.contains('hidden') && !$('#sPrueba').checked) $('#set').classList.add('hidden');
   if ($('#sPrueba').checked) return;                        // modo prueba: solo muestra lo que llega
+  if (!$('#finEvt').classList.contains('hidden')) return;    // está abierto "Terminar evento"
   if (!$('#hoja').classList.contains('hidden')) $('#hoja').classList.add('hidden');
   if (!$('#pIni').classList.contains('hidden')) tomar();
   else if (!$('#pFin').classList.contains('hidden')) inicio();
@@ -1104,15 +1258,54 @@ $('#iOk').onclick = async () => {
   setTimeout(subirPendientes, 600);                         // se guarda en tu Drive (si no hay señal, en cuanto vuelva)
   cerrarInvitado(); mantener();
   if (ig) $('#fmsg').textContent = `Tus fotos y tu video 360 se publicarán etiquetando a @${ig}.`;
-  if (cel) {
-    if (!(await compartir(archivos(), $('#fmsg'), 'com.whatsapp', cel))) {
-      guardarAqui(); window.open('https://wa.me/52' + cel.slice(-10) + '?text=' + encodeURIComponent(TEXTO()), '_blank');
-    }
-    $('#back').textContent = 'Enviando a tu WhatsApp… la cámara queda lista para la siguiente toma';
-    setTimeout(inicio, 1500);                               // la cabina regresa sola a la pantalla de inicio con la cámara lista
-  } else if (APP && $('#sWaAuto').checked) $('#bWa').onclick();
+  if (cel) enviarWhatsApp(cel);
+  else if (APP && $('#sWaAuto').checked) $('#bWa').onclick();
   else listaTras(20);
 };
+// ---------------- WhatsApp a un número que NO está en tus contactos
+// WhatsApp solo deja mandar archivos directo a un chat que ya existe. Paso 1: wa.me abre el chat de cualquier número
+// (sea o no contacto) con un saludo listo. Paso 2: al regresar a la cabina se abre WhatsApp con las fotos y el video para ese chat.
+let envioWa = null;
+function abrirFuera(url) { if (APP) location.href = url; else window.open(url, '_blank'); }
+function enviarWhatsApp(cel) {
+  const d = String(cel).replace(/\D/g, '').slice(-10);
+  const msg = `¡Hola! 👋 Te envío tus fotos y tu video 360 de ${T.title || CFG.evento || 'la cabina'} 🎉\nCabina 360 · AM Medinas`;
+  envioWa = { cel: d, paso: 1, desde: Date.now() };
+  clearInterval(regreso); $('#back').textContent = '';
+  $('#fmsg').textContent = `Paso 1: en WhatsApp toca Enviar (saludo a ${d}) y regresa a la cabina.`;
+  $('#paso2').textContent = `📤 Paso 2: enviar fotos y video a ${d}`; $('#paso2').classList.remove('hidden');
+  abrirFuera(`https://wa.me/52${d}?text=${encodeURIComponent(msg)}`);
+}
+async function enviarPaso2() {
+  if (!envioWa || !ultima) return;
+  const d = envioWa.cel; envioWa.paso = 2; envioWa.desde = Date.now(); $('#paso2').classList.add('hidden'); mantener();
+  $('#fmsg').textContent = `Paso 2: si WhatsApp pide el chat, toca el de ${d} (queda hasta arriba) y luego Enviar.`;
+  if (!(await compartir(archivos(), $('#fmsg'), 'com.whatsapp', d))) { guardarAqui(); $('#fmsg').textContent = 'Se guardaron en Descargas: adjúntalas en el chat que se abrió.'; envioWa = null; }
+  else if (!APP) envioWa = null;                            // en el navegador el menú de compartir ya terminó
+}
+$('#paso2').onclick = enviarPaso2;
+
+// ---------------- terminar el evento y regresar a configurar otro
+const esc = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+async function pedirFin() {
+  if (ocupado) { $('#ia').textContent = 'Espera a que termine la toma para terminar el evento'; return; }
+  $('#set').classList.add('hidden');
+  const n = (await todas()).length, pend = (await todasDB()).filter((x) => !x.subido).length;
+  $('#finTxt').innerHTML = `Evento: <b>${esc(T.title || CFG.evento)}</b> · ${n} toma(s).<br>Todo queda guardado en este equipo${nubeLista() ? ' y en tu Google Drive' : ''}.`
+    + (pend && nubeLista() ? `<br>⚠ ${pend} toma(s) aún por subir a Drive: se suben solas cuando abras la cabina con internet.` : '')
+    + '<br>Después capturas los datos del nuevo evento.';
+  $('#finEvt').classList.remove('hidden');
+}
+$('#bFin').onclick = pedirFin;
+$('#sFin').onclick = pedirFin;
+$('#finNo').onclick = () => $('#finEvt').classList.add('hidden');
+$('#finSi').onclick = () => {
+  clearInterval(regreso);
+  try { ['amm360_cabina', 'amm360', 'amm360_efecto'].forEach((k) => localStorage.removeItem(k)); } catch (e) {}
+  if (stream) stream.getTracks().forEach((t) => t.stop());
+  location.href = 'activar-cabina.html';
+};
+
 $('#sCsv').onclick = async () => {
   const filas = [['Toma', 'WhatsApp', 'Instagram', 'Hora']];
   for (const t of (await todas()).sort((a, b) => a.n - b.n)) { const i = t.invitado || {}; filas.push([String(t.n).padStart(3, '0'), i.cel || '', i.ig ? '@' + i.ig : '', i.hora || new Date(t.ts).toLocaleString('es-MX')]); }
@@ -1150,11 +1343,11 @@ $('#bset').onclick = () => $('#set').classList.toggle('hidden');
 $('#sOk').onclick = () => { $('#sSeg').value = segVideo(); $('#set').classList.add('hidden'); try { localStorage.setItem('amm360_ajustes', JSON.stringify({ seg: $('#sSeg').value, cnt: $('#sCnt').value, g: $('#sGuardar').checked, mot: $('#sMot').value, vel: $('#sVel').value, beep: $('#sBeep').checked, modo: $('#sModo').value, fmt: $('#sFmt').value, bel: $('#sBelleza').checked, dir: $('#sDir').value, auto: $('#sAuto').checked, mus: $('#sMus').value, inv: $('#sInv').checked, nube: $('#sNube').checked, waAuto: $('#sWaAuto').checked, waNum: $('#sWaNum').value, wa: $('#sWa').checked, dl: $('#sDl').checked, fb: $('#sFb').checked, ig: $('#sIg').checked })); } catch (e) {} };
 $('#sCam').onchange = (e) => abrirCamara(e.target.value).catch((x) => alert(x.message));
 $('#sAll').onclick = async () => { for (const t of await todas()) { t.fotos.forEach((f) => bajar(f.blob, f.nombre)); bajar(t.video.blob, t.video.nombre); await sleep(400); } };
-try { const a = JSON.parse(localStorage.getItem('amm360_ajustes') || 'null'); if (a) { $('#sSeg').value = Math.max(15, +a.seg || 15); $('#sCnt').value = a.cnt; $('#sGuardar').checked = a.g; if (a.mot != null) $('#sMot').value = a.mot; if (a.vel) $('#sVel').value = a.vel; if (a.beep != null) $('#sBeep').checked = a.beep; if (a.modo) $('#sModo').value = a.modo; if (a.fmt) $('#sFmt').value = a.fmt; if (a.bel != null) $('#sBelleza').checked = a.bel; if (a.dir) $('#sDir').value = a.dir; if (a.auto != null) $('#sAuto').checked = a.auto; if (a.mus) $('#sMus').value = a.mus; if (a.inv != null) $('#sInv').checked = a.inv; if (a.nube != null) $('#sNube').checked = a.nube; if (a.waAuto != null) $('#sWaAuto').checked = a.waAuto; if (a.waNum) $('#sWaNum').value = a.waNum; if (a.wa != null) $('#sWa').checked = a.wa; if (a.dl != null) $('#sDl').checked = a.dl; if (a.fb != null) $('#sFb').checked = a.fb; if (a.ig != null) $('#sIg').checked = a.ig; } } catch (e) {}
+try { const a = JSON.parse(localStorage.getItem('amm360_ajustes') || 'null'); if (a) { $('#sSeg').value = Math.max(20, +a.seg || 20); $('#sCnt').value = a.cnt; $('#sGuardar').checked = a.g; if (a.mot != null) $('#sMot').value = a.mot; if (a.vel) $('#sVel').value = a.vel; if (a.beep != null) $('#sBeep').checked = a.beep; if (a.modo) $('#sModo').value = a.modo; if (a.fmt) $('#sFmt').value = a.fmt; if (a.bel != null) $('#sBelleza').checked = a.bel; if (a.dir) $('#sDir').value = a.dir; if (a.auto != null) $('#sAuto').checked = a.auto; if (a.mus) $('#sMus').value = a.mus; if (a.inv != null) $('#sInv').checked = a.inv; if (a.nube != null) $('#sNube').checked = a.nube; if (a.waAuto != null) $('#sWaAuto').checked = a.waAuto; if (a.waNum) $('#sWaNum').value = a.waNum; if (a.wa != null) $('#sWa').checked = a.wa; if (a.dl != null) $('#sDl').checked = a.dl; if (a.fb != null) $('#sFb').checked = a.fb; if (a.ig != null) $('#sIg').checked = a.ig; } } catch (e) {}
 // el estilo que eligió el cliente (Normal / Cámara lenta / Boomerang) manda sobre el ajuste guardado
 try {
   const clave = (CFG.evento || '') + '|' + (CFG.fecha || '');
-  if (CFG.evento && CFG.evento !== DEF.evento && localStorage.getItem('amm360_modo_evento') !== clave && ['normal', 'lenta', 'boomerang'].includes(T.speed)) {
+  if (CFG.evento && CFG.evento !== DEF.evento && localStorage.getItem('amm360_modo_evento') !== clave && ['mixto', 'normal', 'lenta', 'boomerang'].includes(T.speed)) {
     $('#sModo').value = T.speed; localStorage.setItem('amm360_modo_evento', clave);     // solo la primera vez por evento
   }
   if (CFG.evento && CFG.evento !== DEF.evento && localStorage.getItem('amm360_redes_evento') !== clave) {   // lo que activó el cliente al firmar
@@ -1163,13 +1356,35 @@ try {
     $('#sWa').checked = true; $('#sDl').checked = true; localStorage.setItem('amm360_redes_evento', clave);
   }
 } catch (e) {}
+try {                                                       // una sola vez: video de 20 s normal + cámara lenta + normal
+  if (!localStorage.getItem('amm360_v2026_12')) { $('#sModo').value = 'mixto'; $('#sSeg').value = 20; localStorage.setItem('amm360_v2026_12', '1'); }
+} catch (e) {}
 botonesInvitado();
+pintarEfx();
+// vista previa del efecto sobre la cámara en la pantalla de inicio
+(() => {
+  const pv = $('#efxPrev'), pg = pv.getContext('2d'); let u = 0, on = false;
+  (function prev(ts) {
+    requestAnimationFrame(prev);
+    const f = !$('#pIni').classList.contains('hidden') && EFECTOS[efectoSel];
+    if (!f) { if (on) { pg.clearRect(0, 0, pv.width, pv.height); on = false; } return; }
+    if (ts - u < 33) return; u = ts;
+    if (pv.width !== innerWidth || pv.height !== innerHeight) { pv.width = innerWidth; pv.height = innerHeight; }
+    pg.clearRect(0, 0, pv.width, pv.height); f(pg, pv.width, pv.height, ts / 1000); on = true;
+  })(0);
+})();
 
 // al volver de WhatsApp (o de compartir), la cabina se restablece sola para la siguiente persona
 let salioAShare = false;
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden' && !$('#pFin').classList.contains('hidden')) salioAShare = true;
   if (document.visibilityState === 'visible') setTimeout(revivirCamara, 400);
+  if (document.visibilityState === 'visible' && envioWa) {
+    salioAShare = false;
+    if (Date.now() - envioWa.desde > 10 * 60 * 1000) envioWa = null;
+    else if (envioWa.paso === 1) { if (APP) setTimeout(enviarPaso2, 800); return; }      // regresó del saludo: ahora van fotos y video
+    else { envioWa = null; $('#paso2').classList.add('hidden'); setTimeout(inicio, 800); return; }
+  }
   if (document.visibilityState === 'visible' && salioAShare) {
     salioAShare = false;
     if (!$('#pFin').classList.contains('hidden')) {

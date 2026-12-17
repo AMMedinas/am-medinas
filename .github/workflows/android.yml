@@ -3,7 +3,7 @@ name: App Android de la cabina
 on:
   push:
     branches: [main]
-    paths: ['android/app/**', 'android/*.gradle', 'android/gradle.properties', '.github/workflows/android.yml', 'cabina.html', 'activar-cabina.html', 'app.html', 'config.js', 'iconos/**']
+    paths: ['android/app/**', 'android/*.gradle', 'android/gradle.properties', '.github/workflows/android.yml', 'cabina.html', 'activar-cabina.html', 'app.html', 'config.js', 'iconos/**', 'stickers/**', 'efectos/**']
   workflow_dispatch:
 
 permissions:
@@ -57,6 +57,7 @@ jobs:
           # páginas de la cabina (ofuscadas igual que en la página publicada)
           cp cabina.html activar-cabina.html app.html config.js cabina.webmanifest sw.js "$A/sitio/"
           cp -r iconos "$A/sitio/"
+          for d in stickers efectos; do [ -d "$d" ] && cp -r "$d" "$A/sitio/"; done
           npm i --no-save javascript-obfuscator@4.1.1
           node .github/scripts/construir.js "$A/sitio"
           # IA del detector de rostro (MediaPipe) para que funcione sin señal
