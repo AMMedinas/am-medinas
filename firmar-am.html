@@ -650,6 +650,9 @@ const EXTRAS = [
     { id: 'servilleteros', nombre: 'Servilleteros temáticos MDF', precio: 55, unidad: 'piezas' },
     { id: 'etiquetas', nombre: 'Etiquetas personalizadas (dulces y botellas)', precio: null },
   ]},
+  { grupo: 'Evento foráneo', items: [
+    { id: 'viaticos', nombre: 'Viáticos por evento foráneo (transporte, hospedaje y alimentos del equipo)', precio: null },
+  ]},
 ];
 
 /**
@@ -722,9 +725,13 @@ const dinero = (n) => '$' + n.toLocaleString('es-MX', { minimumFractionDigits: 2
  */
 function contrato(f) {
   const P = PRESTADOR;
+  const FOR = !!window.AMM_FORANEO;   // contrato de evento foráneo (página foraneo.html)
+  const PAQS = FOR ? PAQUETES.filter((p) => p.id === 'fbacol') : PAQUETES;
+  const EXTS = EXTRAS.filter((g) => FOR || g.items.every((s) => s.id !== 'viaticos'));
   return [
     { t: 'title', x: 'CONTRATO DE PRESTACIÓN DE SERVICIOS' },
     { t: 'subtitle', x: 'DE FOTOGRAFÍA, VIDEO, ROBOT, CABINA 360 Y BATUCADA PARA EVENTOS' },
+    ...(FOR ? [{ t: 'subtitle', x: 'MODALIDAD: EVENTO FORÁNEO' }] : []),
     { t: 'p', x: `Contrato de prestación de servicios que celebran, por una parte ${P.marca}${P.titular ? `, representado por su titular ${P.titular}` : ''}, en lo sucesivo “EL PRESTADOR”, y por otra parte ${f('cliente', 'nombre del cliente')}, en lo sucesivo “EL CLIENTE”, a quienes en conjunto se les denominará “las Partes”, mismas que acuerdan sujetarse a las siguientes declaraciones y cláusulas:` },
 
     { t: 'h', x: 'DECLARACIONES' },
@@ -734,6 +741,7 @@ function contrato(f) {
 
     { t: 'h', x: 'CLÁUSULAS' },
     { t: 'p', x: 'PRIMERA. OBJETO DEL CONTRATO. EL PRESTADOR se obliga a proporcionar a EL CLIENTE los servicios de cobertura fotográfica y/o de video, así como, en su caso, el módulo de Robot LED, Cabina 360, Dron DJI Air 3S o batucada contratado, para el evento señalado en la Declaración II, en la fecha, horario y lugar ahí indicados, conforme al paquete de servicios y Anexo/Pedido que forma parte integral de este contrato.' },
+    ...(FOR ? [{ t: 'p', x: 'EVENTO FORÁNEO. Las Partes reconocen que el evento objeto de este contrato se realiza a más de 60 (sesenta) kilómetros de San Juan del Río, Querétaro, por lo que se trata de un evento foráneo. Para eventos foráneos EL PRESTADOR ofrece únicamente el Paquete de Fotobook y Video — portada acolchonada, descrito en el Anexo A. Conforme a la Cláusula Vigésima Primera, los viáticos (transporte, hospedaje y alimentación del Personal de Servicio) se cotizan por separado: EL PRESTADOR fija su importe al revisar y firmar su parte del contrato, y dicho importe se suma al total del Anexo/Pedido.' }] : []),
     { t: 'p', x: 'SEGUNDA. EQUIPO DE TRABAJO. Para efectos de este contrato, se entiende por “Equipo de Trabajo” todo bien mueble, mecánico, eléctrico o electrónico que EL PRESTADOR traslade e instale en el lugar del evento para la ejecución del servicio, incluyendo de manera enunciativa mas no limitativa:' },
     { t: 'ul', x: [
       'Cámaras fotográficas y de video, lentes, y accesorios de captura.',
@@ -791,8 +799,10 @@ function contrato(f) {
     ]},
     { t: 'p', x: 'DÉCIMA SEGUNDA. FORMA DE PAGO. El costo del servicio corresponderá al paquete contratado por EL CLIENTE, mismo que se detalla en el Anexo/Pedido que forma parte integral de este contrato, incluyendo precio, monto y fecha de cada pago. Como política general, EL PRESTADOR maneja los pagos conforme al tipo de paquete contratado:' },
     { t: 'ul', x: [
-      'Paquete de Fotografía y Video: en 4 (cuatro) pagos.',
-      'Paquete de Fotobook y Video (portada lisa o portada acolchonada): en 3 (tres) pagos.',
+      ...(FOR ? ['Paquete de Fotobook y Video — portada acolchonada (evento foráneo): en 3 (tres) pagos.',
+        'Viáticos por evento foráneo: importe cotizado por EL PRESTADOR, que se suma al total y se cubre en los términos y plazos indicados en el calendario de pagos del Anexo/Pedido (Cláusula Vigésima Primera).']
+      : ['Paquete de Fotografía y Video: en 4 (cuatro) pagos.',
+        'Paquete de Fotobook y Video (portada lisa o portada acolchonada): en 3 (tres) pagos.']),
       'Cualquier servicio extra a la fotografía y video se dará un anticipo para formalizar y el día del evento se liquidará conforme se va cubriendo en el servicio.',
       'Los precios de este contrato y de su Anexo A no incluyen el Impuesto al Valor Agregado (IVA). Si EL CLIENTE requiere factura (CFDI), se adicionará el 16% (dieciséis por ciento) de IVA sobre el importe total del servicio, después de aplicar cualquier descuento.',
       'Cualquier descuento que EL PRESTADOR otorgue a EL CLIENTE se hará constar, con su monto y motivo, en el Anexo/Pedido firmado por ambas Partes; a falta de ello, aplican los precios de lista vigentes.',
@@ -832,13 +842,13 @@ function contrato(f) {
 
     { t: 'h', x: 'ANEXO A — DESCRIPCIÓN DE PAQUETES Y SERVICIOS' },
     { t: 'p', x: 'El presente Anexo A forma parte integral del Contrato de Prestación de Servicios y describe el contenido, entregables y forma de pago de los paquetes y servicios ofrecidos por EL PRESTADOR.' },
-    ...PAQUETES.flatMap((p, i) => [
+    ...PAQS.flatMap((p, i) => [
       { t: 'p', x: `${i + 1}. ${p.nombre.toUpperCase()} — ${dinero(p.precio)} MXN`, bold: true },
       { t: 'ul', x: [...p.incluye, ...p.pagos.map((x) => `Forma de pago: ${x}`)] },
     ]),
-    { t: 'p', x: `${PAQUETES.length + 1}. SERVICIOS OPCIONALES ADICIONALES`, bold: true },
+    { t: 'p', x: `${PAQS.length + 1}. SERVICIOS OPCIONALES ADICIONALES`, bold: true },
     { t: 'p', x: 'Los siguientes servicios no están incluidos en el costo base de los paquetes y se cobran de forma adicional; no contratarlos no genera descuento sobre el paquete base (Cláusula Décima Tercera):' },
-    { t: 'ul', x: EXTRAS.flatMap((g) => g.items.map((s) =>
+    { t: 'ul', x: EXTS.flatMap((g) => g.items.map((s) =>
       `${s.nombre}: ${s.precio == null ? 'precio según cotización' : dinero(s.precio) + (s.unidad === 'piezas' ? ' por pieza' : '')}`)) },
     { t: 'p', x: 'Precios en pesos mexicanos (MXN), sin IVA; si EL CLIENTE requiere factura se adiciona el 16% de IVA. Sujetos a actualización; aplica la lista de precios vigente al momento de la contratación.' },
   ];
@@ -1006,6 +1016,7 @@ async function leerExpedienteDePdf(file) {
   const m = txt.match(/AMMDATA:([A-Za-z0-9+/=]+):FIN/);
   if (!m) throw new Error('Este PDF no trae los datos para firmar. Usa el PDF que el cliente generó en la página de contratar (no la versión final ya firmada por ambas partes).');
   const exp = JSON.parse(deBase64(m[1]));
+  window.AMM_FORANEO = !!exp.foraneo;   // contrato de evento foráneo: se regenera con sus cláusulas
   if (exp.v !== 1 || !exp.datos || !exp.firmaCliente || !exp.ine) throw new Error('El PDF está incompleto o dañado. Pide al cliente que lo vuelva a generar.');
   return exp;
 }
@@ -1369,6 +1380,7 @@ function mostrarRevision() {
     ${d.correo ? row('Correo', d.correo) : ''}
     ${row('Domicilio', d.domicilio)}
     ${row('Evento', nombreEvento(d))}
+    ${exp.foraneo ? row('Modalidad', 'Evento FORÁNEO · cotiza los viáticos abajo') : ''}
     ${row('Fecha', fechaLarga(d.fecha) + (d.horario ? ` · ${d.horario}` : ''))}
     ${row('Lugar', d.lugar)}
     ${d.menor ? row('Menor de edad · tutor', d.tutor) : ''}
@@ -1392,7 +1404,8 @@ function mostrarRevision() {
   $('#desc-valor').disabled = true; $('#desc-motivo').disabled = true;
   $('#calendario').value = [
     ...(c0.paq ? c0.paq.pagos : []),
-    ...(exp.pedido.extras.length ? ['Servicios extra: anticipo de $_____ al contratar y liquidación el día del evento'] : []),
+    ...(exp.pedido.extras.some(([id]) => id !== 'viaticos') ? ['Servicios extra: anticipo de $_____ al contratar y liquidación el día del evento'] : []),
+    ...(exp.foraneo ? ['Viáticos por evento foráneo: $_____ (fecha de pago: ________)'] : []),
   ].join('\n');
 
   firmaP.clear();
@@ -1623,7 +1636,7 @@ return {  };
       const total = '$' + Number(c.total || 0).toLocaleString('es-MX', { minimumFractionDigits: 2 });
       const resp = await fetch(URL_AM, { method: 'POST', body: JSON.stringify({
         accion: 'final', pin: PIN, folio: exp.folio, cliente: d.cliente, telefono: d.telefono, correo: d.correo || '',
-        evento: d.tipo === 'Otro' ? (d.nombreEvento || 'Evento') : d.tipo, fecha: d.fecha, lugar: d.lugar, total,
+        evento: (d.tipo === 'Otro' ? (d.nombreEvento || 'Evento') : d.tipo) + (exp.foraneo ? ' · Foráneo' : ''), fecha: d.fecha, lugar: d.lugar, total,
         nombreArchivo: archivo.name, pdfBase64: base64,
       }) });
       const r = await resp.json();

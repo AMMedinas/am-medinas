@@ -8,7 +8,7 @@ const path = require('path');
 const { chromium } = require('playwright');
 
 const PAGINAS = [
-  'index.html', 'tienda.html', 'firmar-am.html', 'activar-cabina.html',
+  'index.html', 'foraneo.html', 'tienda.html', 'firmar-am.html', 'activar-cabina.html',
   'cabina.html', 'app.html', 'carisma/index.html', 'papel/index.html',
 ];
 
