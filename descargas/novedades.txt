@@ -1,1 +1,1 @@
-Al entrar revisa si hay actualización y te pregunta: botón ACTUALIZAR para la app nueva y para los cambios de la cabina
+La cabina abre siempre al instante desde el celular (nunca en blanco por falta de señal); los cambios nuevos se descargan con el botón ACTUALIZAR
