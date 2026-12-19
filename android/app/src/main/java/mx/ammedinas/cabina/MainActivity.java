@@ -72,6 +72,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle estado) {
         super.onCreate(estado);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFF0A0F36));   // nunca negro ni blanco al abrir
 
         prepararCopiaLocal();
         web = new WebView(this);
@@ -121,6 +122,13 @@ public class MainActivity extends Activity {
                 }
             }
 
+            // si Android cerró el motor de la página (poca memoria o mucho tiempo en segundo plano), se vuelve a armar sola
+            @Override
+            public boolean onRenderProcessGone(WebView v, android.webkit.RenderProcessGoneDetail d) {
+                runOnUiThread(MainActivity.this::rearmar);
+                return true;
+            }
+
             @Override
             public void onPageFinished(WebView v, String url) {
                 if (url != null && url.contains("cabina.html")) {
@@ -145,6 +153,7 @@ public class MainActivity extends Activity {
         cargarFresca(destino(getIntent()));   // siempre la última versión publicada
         revisarActualizacion();               // si hay algo nuevo publicado, aparece el aviso "Actualización disponible"
         if (!tieneCamara()) pedirPermisos();
+        revisarSalud(6000);
         Toast.makeText(this, "App Cabina 360 lista: el control negro inicia la toma", Toast.LENGTH_LONG).show();
     }
 
@@ -787,6 +796,39 @@ public class MainActivity extends Activity {
             revisarActualizacion();   // entrada corta (no al volver al instante de WhatsApp): solo revisa, respeta "Más tarde"
         }
         enPausaDesde = 0;
+        revisarSalud(1500);
+    }
+
+    // ---------------- la cabina siempre lista: al abrir o volver, revisa que la página responda; si no, la vuelve a cargar
+    private final android.os.Handler reloj = new android.os.Handler(android.os.Looper.getMainLooper());
+    private int saludFallas = 0;
+
+    private static long ultimoRearme = 0;
+    private void rearmar() {                                     // vuelve a crear la pantalla (máximo una vez cada 20 s)
+        if (System.currentTimeMillis() - ultimoRearme < 20000) { cargarFresca(destino(null)); return; }
+        ultimoRearme = System.currentTimeMillis();
+        recreate();
+    }
+
+    @Override
+    protected void onDestroy() { reloj.removeCallbacksAndMessages(null); try { web.destroy(); } catch (Exception ignored) { } super.onDestroy(); }
+
+    private void revisarSalud(long espera) {
+        reloj.removeCallbacksAndMessages("salud");
+        reloj.postAtTime(() -> {
+            if (isFinishing()) return;
+            final boolean[] respondio = {false};
+            try {
+                web.evaluateJavascript("(function(){try{return window.__salud?window.__salud():(document.body&&document.body.innerText.length>20?'ok':'sin')}catch(e){return 'error'}})()", (r) -> {
+                    respondio[0] = true;
+                    if (r != null && r.contains("ok")) { saludFallas = 0; return; }
+                    saludFallas++;
+                    if (saludFallas <= 3) cargarFresca(destino(null)); else { saludFallas = 0; rearmar(); }
+                    revisarSalud(5000);
+                });
+            } catch (Exception e) { rearmar(); return; }
+            reloj.postAtTime(() -> { if (!respondio[0] && !isFinishing()) rearmar(); }, "salud", android.os.SystemClock.uptimeMillis() + 4000);   // la página no contesta: se rearma
+        }, "salud", android.os.SystemClock.uptimeMillis() + espera);
     }
 
     @Override

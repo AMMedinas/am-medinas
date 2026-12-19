@@ -18,7 +18,7 @@
 <style>
 :root{--gold:#e8b94a;--gold-2:#f5d98b;--navy:#0a0f36;--ink:#f3f4fb;--muted:#a9b0d6;--bad:#ff6b81;--ok:#25a55f}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:#000;color:var(--ink);font-family:Montserrat,system-ui,sans-serif;overflow:hidden;user-select:none}
+html,body{margin:0;height:100%;background:radial-gradient(circle at 50% 0,#1b2670,#0a0f36 70%) fixed #0a0f36;color:var(--ink);font-family:Montserrat,system-ui,sans-serif;overflow:hidden;user-select:none}
 #cam{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
 #cam.trasera{transform:none}
 .shade{position:fixed;inset:0;background:linear-gradient(180deg,rgba(6,8,30,.75),rgba(6,8,30,.15) 40%,rgba(6,8,30,.85));pointer-events:none}
@@ -77,6 +77,32 @@ html,body{margin:0;height:100%;background:#000;color:var(--ink);font-family:Mont
 .panel label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
 .panel select,.panel input{width:100%;padding:10px;border-radius:10px;border:1px solid #2a3577;background:#0a0f36;color:#fff;font:inherit}
 .err{max-width:520px;background:rgba(0,0,0,.6);padding:20px;border-radius:16px}
+/* elegir sticker y marco (invitado) */
+#elegir{width:min(94vw,560px);background:rgba(6,8,30,.62);border:1px solid rgba(232,185,74,.45);border-radius:20px;padding:12px 12px 14px;margin-bottom:16px;backdrop-filter:blur(4px)}
+#elegir .paso{font-weight:800;font-size:clamp(15px,3.6vw,20px);color:var(--gold-2);margin:4px 0 8px;text-shadow:0 2px 8px #000}
+.opc{display:flex;gap:8px;flex-wrap:wrap;padding:2px 2px 6px;justify-content:center}
+.opc button{flex:0 0 auto;min-width:64px;height:66px;border-radius:16px;border:2px solid rgba(255,255,255,.28);background:rgba(0,0,0,.45) center/70% no-repeat;color:#fff;font:700 13px Montserrat,system-ui,sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 8px}
+.opc button .e{font-size:30px;line-height:1}
+.opc button.sel{border:3px solid var(--gold);background-color:rgba(232,185,74,.28);box-shadow:0 0 0 4px rgba(232,185,74,.25)}
+#pIni.falta #go{opacity:.45;animation:none}
+#go{width:min(42vw,220px)}
+#falta{color:var(--gold-2);font-weight:800;min-height:20px;margin-top:6px;text-shadow:0 2px 8px #000}
+/* evento: configurar y finalizar */
+#pEvt{position:fixed;inset:0;z-index:25;background:radial-gradient(circle at 50% 0,#1b2670,#0a0f36 65%);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:max(18px,env(safe-area-inset-top)) 16px 40px;text-align:left}
+#pEvt .caja{max-width:560px;margin:0 auto}
+#pEvt h2{margin:6px 0 4px;font-size:26px}#pEvt h2 span{color:var(--gold)}
+#pEvt label{display:block;font-size:14px;color:var(--muted);margin:14px 0 6px;font-weight:600}
+#pEvt input[type=text],#pEvt input[type=date],#pEvt select{width:100%;padding:13px 14px;border-radius:12px;border:1px solid #2a3577;background:#0a0f36;color:#fff;font:600 16px Montserrat,system-ui,sans-serif;user-select:text}
+#pEvt input[type=color]{width:64px;height:44px;border:0;background:none;padding:0}
+.chk{display:flex;flex-wrap:wrap;gap:8px}.chk label{margin:0;display:flex;align-items:center;gap:6px;background:#0d1546;border:1px solid #2a3577;border-radius:999px;padding:9px 14px;color:#fff}
+.chk input{width:auto;accent-color:#e8b94a}
+#eStk{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:8px}
+#eStk div{position:relative;aspect-ratio:1;border-radius:12px;background:#0d1546 center/80% no-repeat;border:1px solid #2a3577}
+#eStk div button{position:absolute;top:-6px;right:-6px;width:26px;height:26px;border-radius:50%;border:0;background:#ff6b81;color:#fff;font-weight:800;cursor:pointer}
+.btn.rojo{background:#b3261e;border:0;color:#fff}
+#modal{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:20px}
+#modal .caja{max-width:420px;background:#0d1546;border:1px solid var(--gold);border-radius:20px;padding:20px;text-align:center}
+#modal .fila{display:flex;gap:10px;margin-top:16px}#modal .fila .btn{flex:1}
 </style>
 </head>
 <body>
@@ -98,8 +124,13 @@ html,body{margin:0;height:100%;background:#000;color:var(--ink);font-family:Mont
 
 <!-- INICIO -->
 <section class="screen" id="pIni">
+  <div id="elegir">
+    <div class="paso">1 · Elige tu sticker</div><div class="opc" id="oStk"></div>
+    <div class="paso">2 · Elige tu marco</div><div class="opc" id="oMar"></div>
+  </div>
   <button id="go">INICIAR</button>
-  <div class="hint">Toca la pantalla o presiona el control: 6 fotos tipo postal + video 360</div>
+  <div id="falta"></div>
+  <div class="hint" id="hintIni">Elige tu sticker y tu marco, luego toca INICIAR: 2 fotos tipo postal + video 360</div>
   <div class="sub" id="ia">Preparando cámara…</div>
   <div id="autoRostro" class="sub" style="margin-top:8px;font-weight:700;color:var(--gold-2)"></div>
   <div id="modoApp" class="sub" style="margin-top:14px;font-weight:700"></div>
@@ -110,7 +141,7 @@ html,body{margin:0;height:100%;background:#000;color:var(--ink);font-family:Mont
 
 <!-- CAPTURA -->
 <section class="screen hidden" id="pCap">
-  <div id="msg">Foto 1 de 6</div>
+  <div id="msg">Foto 1 de 2</div>
   <div id="note"></div>
   <div class="thumbs" id="thumbs"></div>
 </section>
@@ -125,7 +156,7 @@ html,body{margin:0;height:100%;background:#000;color:var(--ink);font-family:Mont
 <!-- FINAL -->
 <section class="screen final hidden" id="pFin">
   <div class="fwrap">
-    <img id="collage" alt="Tus 6 postales">
+    <img id="collage" alt="Tus 2 postales">
     <div class="acts">
       <video id="vid" playsinline loop muted controls></video>
       <div class="inv hidden" id="invitado">
@@ -159,13 +190,40 @@ html,body{margin:0;height:100%;background:#000;color:var(--ink);font-family:Mont
 <!-- ERROR -->
 <section class="screen hidden" id="pErr"><div class="err"><h2>No pude abrir la cámara</h2><p id="errT"></p>
   <p class="small">Da permiso de cámara al navegador (candado junto a la dirección) y recarga. Funciona en Chrome (Android, Windows) y Safari (iPhone/iPad).</p>
-  <button class="btn gold" onclick="location.reload()">Reintentar</button></div></section>
+  <button class="btn gold" onclick="location.reload()">Reintentar</button><p class="small">La cabina lo vuelve a intentar sola cada 3 segundos.</p></div></section>
+
+<!-- EVENTO: configurar uno nuevo -->
+<section id="pEvt" class="hidden"><div class="caja">
+  <div class="brand">AM MEDINAS 360 · NUEVO EVENTO</div>
+  <h2 id="eTit">Configura el <span>evento</span></h2>
+  <p class="small">Esto aparece en la pantalla, en las fotos y en el video. Los invitados eligen sticker y marco en cada toma.</p>
+  <label>Nombre del evento (sale en fotos y video) *</label><input type="text" id="eNom" maxlength="40" placeholder="Ej. XV años de Viviana" autocomplete="off">
+  <label>Frase o subtítulo (opcional)</label><input type="text" id="eSub" maxlength="60" placeholder="Ej. 20 de diciembre de 2026 · Pueblo Nuevo" autocomplete="off">
+  <label>Fecha</label><input type="date" id="eFec">
+  <label>Color del evento</label><input type="color" id="eCol" value="#d4af37">
+  <label>Música del video 360</label><select id="eMus"></select>
+  <label>Marcos que pueden elegir los invitados</label>
+  <div class="chk" id="eMar"></div>
+  <label>Stickers del evento (hasta 10 imágenes PNG o JPG)</label>
+  <input type="file" id="eArch" accept="image/*" multiple style="display:none">
+  <button class="btn" id="eSubir" type="button" style="width:100%">➕ Subir stickers</button>
+  <div id="eStk"></div>
+  <p class="small" id="eStkMsg">Si no subes stickers, los invitados eligen entre los básicos: ❤️ ⭐ 👑 🎈 PARTY LOVE.</p>
+  <p class="small" id="eMsg" style="color:#ff6b81;font-weight:700"></p>
+  <div style="display:flex;gap:10px;margin-top:14px"><button class="btn" id="eCan" type="button" style="flex:1">Cancelar</button><button class="btn gold" id="eOk" type="button" style="flex:2">✔ Empezar evento</button></div>
+</div></section>
+<div id="modal" class="hidden"><div class="caja"><h3 id="mTit" style="margin:0 0 8px;color:var(--gold)"></h3><p id="mTxt" class="small" style="font-size:15px;color:#dfe2f5"></p>
+  <div class="fila"><button class="btn" id="mNo">Cancelar</button><button class="btn rojo" id="mSi">Sí</button></div></div></div>
 
 <!-- AJUSTES -->
 <div class="panel hidden" id="set">
   <h3>AJUSTES DE LA CABINA</h3>
+  <div style="background:#0a0f36;border:1px solid var(--gold);border-radius:14px;padding:10px;margin-bottom:6px">
+    <div class="small">Evento actual: <b id="sEvt" style="color:#fff"></b></div>
+    <div style="display:flex;gap:6px;margin-top:8px"><button class="btn" id="sEditEvt" style="flex:1;padding:11px 8px;font-size:13px">✏ Editar evento y stickers</button><button class="btn rojo" id="sFinEvt" style="flex:1;padding:11px 8px;font-size:13px">🏁 Finalizar evento</button></div>
+  </div>
   <label>Cámara</label><select id="sCam"></select>
-  <label>Segundos de video 360 (mínimo 15)</label><input id="sSeg" type="number" min="15" max="60" value="15">
+  <label>Segundos de video 360 (mínimo 15)</label><input id="sSeg" type="number" min="15" max="60" value="20">
   <label>Cuenta regresiva (s)</label><input id="sCnt" type="number" min="1" max="10" value="3">
   <label>Modo de video</label><select id="sModo"><option value="normal">Normal</option><option value="lenta">Cámara lenta</option><option value="boomerang">Boomerang</option></select>
   <label>Formato del video</label><select id="sFmt"><option value="v">Vertical 9:16 (historias y reels)</option><option value="c">Cuadrado 1:1</option></select>
@@ -236,12 +294,17 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const DEF = { evento: 'Cabina 360', fecha: '', template: { title: 'AM Medinas 360', subtitle: '', frame: 'Elegante',
   theme_color: '#D4AF37', filter: 'Natural', effect: 'Ninguno', stickers: ['Corazones'], speed: 'normal' } };
 let CFG = DEF;
+// enlaces de eventos ya finalizados o reemplazados: nunca vuelven a cargarse (antes se quedaba pegado "Prueba")
+const cerrados = () => { try { return JSON.parse(localStorage.getItem('amm360_cerrados') || '[]'); } catch (e) { return []; } };
+function cerrarEnlace(h) { if (!h) return; const l = cerrados(); if (!l.includes(h)) { l.push(h); try { localStorage.setItem('amm360_cerrados', JSON.stringify(l.slice(-50))); } catch (e) {} } }
+const HASH = location.hash.slice(1);
 try {
-  const h = location.hash.slice(1);
-  if (h) CFG = JSON.parse(decodeURIComponent(escape(atob(h.replace(/-/g, '+').replace(/_/g, '/')))));
-  else CFG = JSON.parse(localStorage.getItem('amm360_cabina') || 'null') || DEF;
-  localStorage.setItem('amm360_cabina', JSON.stringify(CFG));
-} catch (e) { CFG = DEF; }
+  if (HASH && !cerrados().includes(HASH)) {
+    CFG = JSON.parse(decodeURIComponent(escape(atob(HASH.replace(/-/g, '+').replace(/_/g, '/')))));
+    localStorage.setItem('amm360_cabina', JSON.stringify(CFG));
+  } else CFG = JSON.parse(localStorage.getItem('amm360_cabina') || 'null') || DEF;
+} catch (e) { CFG = JSON.parse(localStorage.getItem('amm360_cabina') || 'null') || DEF; }
+const HAY_EVENTO = !!(CFG && CFG.evento && CFG !== DEF && CFG.evento !== DEF.evento);
 const T = Object.assign({}, DEF.template, CFG.template || {});
 $('#evt').textContent = T.title || CFG.evento;
 $('#fecha').textContent = CFG.fecha || '';
@@ -316,8 +379,9 @@ function vigilarRostro() {
   const txt = $('#autoRostro');
   if (!$('#sAuto').checked) { txt.textContent = ''; ROSTRO.desde = 0; return; }
   if (!face) { txt.textContent = ''; return; }
-  const enInicio = !$('#pIni').classList.contains('hidden') && $('#set').classList.contains('hidden') && $('#hoja').classList.contains('hidden');
+  const enInicio = !$('#pIni').classList.contains('hidden') && $('#set').classList.contains('hidden') && $('#hoja').classList.contains('hidden') && $('#pEvt').classList.contains('hidden');
   if (!enInicio || ocupado || $('#sPrueba').checked || document.hidden || !cam.videoWidth) { ROSTRO.desde = 0; ROSTRO.listoDesde = 0; return; }
+  if (!eleccionLista()) { ROSTRO.desde = 0; txt.textContent = '👆 Elige tu sticker y tu marco: después inicia solo con tu rostro'; return; }
   if (!ROSTRO.listoDesde) ROSTRO.listoDesde = Date.now();
   let r;
   try { r = rostroCompleto(); } catch (e) { return; }
@@ -470,49 +534,57 @@ function marcaDeAgua(g, w, h) {                 // obligatoria, no se puede quit
   g.strokeText('AM Medinas', w - w * .03, h - w * .03); g.fillStyle = '#fff'; g.fillText('AM Medinas', w - w * .03, h - w * .03);
   g.restore();
 }
-function postal(src, mirror) {
+function postal(src, mirror, sel) {
+  sel = sel || { marco: T.frame, sticker: (T.stickers || [])[0] };
   const c = document.createElement('canvas'); c.width = W; c.height = H;
-  const g = c.getContext('2d'), col = T.theme_color || '#D4AF37', t = T.title || '', st = T.subtitle || '';
-  if (T.frame === 'Elegante') {
+  const g = c.getContext('2d'), col = T.theme_color || '#D4AF37', t = T.title || '', st = T.subtitle || '', marco = sel.marco;
+  if (marco === 'Elegante') {
     g.fillStyle = '#121014'; g.fillRect(0, 0, W, H); g.drawImage(foto(src, W - 120, H - 300, mirror), 60, 60);
     g.strokeStyle = col; g.lineWidth = 4; g.strokeRect(40, 40, W - 80, H - 260); g.lineWidth = 1.5; g.strokeRect(52, 52, W - 104, H - 284);
     [[40, 40], [W - 40, 40], [40, H - 220], [W - 40, H - 220]].forEach(([x, y]) => { g.fillStyle = col; g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill(); });
     texto(g, t, H - 140, 'italic 600 70px Montserrat', col); texto(g, st.toUpperCase(), H - 72, '500 28px Montserrat', '#ddd2bd');
-  } else if (T.frame === 'Fiesta') {
+  } else if (marco === 'Fiesta') {
     g.drawImage(foto(src, W, H, mirror), 0, 0);
     for (let i = 0; i < 140; i++) { g.fillStyle = [col, '#ffd600', '#00d2ff', '#ff50a0', '#7dff7d'][i % 5]; const y = i % 2 ? (i * 13) % 170 : H - 330 + (i * 17) % 330; g.fillRect((i * 97) % W, y, 18, 10); }
     const gr = g.createLinearGradient(0, H - 360, 0, H); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, col); g.fillStyle = gr; g.fillRect(0, H - 360, W, 360);
     texto(g, t, H - 150, '800 84px Montserrat', '#fff', 960, 10); texto(g, st, H - 70, '500 32px Montserrat', '#fff');
-  } else if (T.frame === 'Polaroid') {
+  } else if (marco === 'Polaroid') {
     g.fillStyle = '#faf8f4'; g.fillRect(0, 0, W, H); g.drawImage(foto(src, W - 100, W - 10, mirror), 50, 50);
     texto(g, t, H - 150, 'italic 600 72px Montserrat', '#2a2a2a'); texto(g, st, H - 75, '500 30px Montserrat', col);
-  } else if (T.frame === 'Neón') {
+  } else if (marco === 'Neón') {
     g.fillStyle = '#08061a'; g.fillRect(0, 0, W, H); g.drawImage(foto(src, W - 140, H - 320, mirror), 70, 70);
     g.save(); g.shadowColor = col; g.shadowBlur = 40; g.strokeStyle = col; g.lineWidth = 12; rr(g, 50, 50, W - 100, H - 280, 30); g.stroke();
     g.shadowBlur = 0; g.strokeStyle = '#fff'; g.lineWidth = 3; rr(g, 50, 50, W - 100, H - 280, 30); g.stroke(); g.restore();
     g.save(); g.shadowColor = col; g.shadowBlur = 30; texto(g, t, H - 135, '800 80px Montserrat', '#fff'); g.restore();
     texto(g, st, H - 62, '500 30px Montserrat', '#dfe0ff');
   } else { g.drawImage(foto(src, W, H, mirror), 0, 0); }
-  const slots = [[.8, .1, 150], [.13, .6, 130], [.86, .65, 100]];
-  (T.stickers || []).slice(0, 3).forEach((s, i) => {
-    const [rx, ry, sz] = slots[i];
-    g.save(); g.translate(W * rx, H * ry); g.rotate((i % 2 ? 1 : -1) * .2); g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 14;
-    if (EMO[s]) { g.font = `${sz}px serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(EMO[s], 0, 0); }
-    else {
-      const txt = s === 'Party' ? 'PARTY' : s === 'Love' ? 'LOVE' : s;
-      g.fillStyle = '#fff'; g.strokeStyle = '#111'; g.lineWidth = 6; rr(g, -sz, -sz * .38, sz * 2, sz * .76, sz * .38); g.fill(); g.stroke();
-      g.shadowBlur = 0; g.fillStyle = '#111'; g.font = `800 ${sz * .36}px Montserrat`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 0, 2);
-    }
-    g.restore();
-  });
+  if (sel.sticker) dibujaSticker(g, sel.sticker, W * .8, H * .13, 170, -.18);   // el sticker que eligió el invitado
   marcaDeAgua(g, W, H);
   return c;
 }
+// ---------------- stickers: básicos (emoji / texto) o imágenes que subiste para el evento
+const BASICOS = ['Corazones', 'Estrellas', 'Corona', 'Globos', 'Party', 'Love'];
+const STK_IMG = {};                                         // id → imagen ya cargada
+function dibujaSticker(g, s, x, y, sz, rot) {
+  g.save(); g.translate(x, y); g.rotate(rot || 0); g.shadowColor = 'rgba(0,0,0,.4)'; g.shadowBlur = sz * .1;
+  const im = STK_IMG[s];
+  if (im && im.naturalWidth) {
+    const k = Math.min(sz * 1.6 / im.naturalWidth, sz * 1.6 / im.naturalHeight);
+    g.drawImage(im, -im.naturalWidth * k / 2, -im.naturalHeight * k / 2, im.naturalWidth * k, im.naturalHeight * k);
+  } else if (EMO[s]) { g.font = `${sz}px serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(EMO[s], 0, 0); }
+  else if (!/^stk_/.test(s)) {
+    const txt = s === 'Party' ? 'PARTY' : s === 'Love' ? 'LOVE' : s;
+    g.fillStyle = '#fff'; g.strokeStyle = '#111'; g.lineWidth = sz * .04; rr(g, -sz, -sz * .38, sz * 2, sz * .76, sz * .38); g.fill(); g.stroke();
+    g.shadowBlur = 0; g.fillStyle = '#111'; g.font = `800 ${sz * .36}px Montserrat`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 0, 2);
+  }
+  g.restore();
+}
 function mosaico(cards) {
-  const tw = 360, th = 450, p = 16, c = document.createElement('canvas');
-  c.width = 3 * tw + 4 * p; c.height = 2 * th + 3 * p;
+  const col = Math.min(3, cards.length), fil = Math.ceil(cards.length / col);
+  const tw = col <= 2 ? 540 : 360, th = Math.round(tw * 1.25), p = 16, c = document.createElement('canvas');
+  c.width = col * tw + (col + 1) * p; c.height = fil * th + (fil + 1) * p;
   const g = c.getContext('2d'); g.fillStyle = '#0f0f12'; g.fillRect(0, 0, c.width, c.height);
-  cards.forEach((k, i) => g.drawImage(k, p + (i % 3) * (tw + p), p + Math.floor(i / 3) * (th + p), tw, th));
+  cards.forEach((k, i) => g.drawImage(k, p + (i % col) * (tw + p), p + Math.floor(i / col) * (th + p), tw, th));
   return c;
 }
 const aBlob = (c, q = .95) => new Promise((r) => c.toBlob(r, 'image/jpeg', q));
@@ -587,7 +659,7 @@ function tipoVideo(audio) {
     : ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
   return ops.find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
 }
-const segVideo = () => Math.min(60, Math.max(15, +$('#sSeg').value || 15));   // el video dura por lo menos 15 s
+const segVideo = () => Math.min(60, Math.max(15, +$('#sSeg').value || 20));   // el video dura por lo menos 15 s
 const belleza = () => { const b = document.getElementById('sBelleza'); return !!(b && b.checked); };
 function suavizar(c) {                           // piel suave: mezcla una copia desenfocada y aclarada
   const g = c.getContext('2d'), t = document.createElement('canvas'); t.width = c.width; t.height = c.height;
@@ -604,6 +676,42 @@ function rotulos(g, vw, vh) {
   const t = T.title || ''; g.strokeText(t, vw / 2, vh - vh * .07, vw - 60); g.fillText(t, vw / 2, vh - vh * .07, vw - 60);
   marcaDeAgua(g, vw, vh);
 }
+// adorno del video: el marco y el sticker que eligió el invitado + nombre del evento y marca de agua
+function capaVideo(vw, vh, sel) {
+  const c = document.createElement('canvas'); c.width = vw; c.height = vh;
+  const g = c.getContext('2d'), col = T.theme_color || '#D4AF37', t = T.title || '', st = T.subtitle || '', m = (sel && sel.marco) || 'Ninguno';
+  const tituloV = (y, font, color, glow) => {
+    g.save(); g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (glow) { g.shadowColor = col; g.shadowBlur = 24; }
+    g.lineWidth = 5; g.strokeStyle = 'rgba(0,0,0,.5)'; g.strokeText(t, vw / 2, y, vw - 70); g.fillStyle = color; g.fillText(t, vw / 2, y, vw - 70); g.restore();
+    if (st) { g.save(); g.font = `600 ${Math.round(vw * .032)}px Montserrat`; g.textAlign = 'center'; g.fillStyle = '#fff'; g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.5)'; g.strokeText(st, vw / 2, y + vw * .065, vw - 70); g.fillText(st, vw / 2, y + vw * .065, vw - 70); g.restore(); }
+  };
+  if (m === 'Elegante') {
+    const gr = g.createLinearGradient(0, vh * .78, 0, vh); gr.addColorStop(0, 'rgba(18,16,20,0)'); gr.addColorStop(1, 'rgba(18,16,20,.85)'); g.fillStyle = gr; g.fillRect(0, vh * .78, vw, vh * .22);
+    g.strokeStyle = col; g.lineWidth = 5; g.strokeRect(18, 18, vw - 36, vh - 36); g.lineWidth = 2; g.strokeRect(30, 30, vw - 60, vh - 60);
+    [[18, 18], [vw - 18, 18], [18, vh - 18], [vw - 18, vh - 18]].forEach(([x, y]) => { g.fillStyle = col; g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill(); });
+    tituloV(vh - vh * .1, `italic 600 ${Math.round(vw * .06)}px Montserrat`, col);
+  } else if (m === 'Fiesta') {
+    for (let i = 0; i < 120; i++) { g.fillStyle = [col, '#ffd600', '#00d2ff', '#ff50a0', '#7dff7d'][i % 5]; const y = i % 2 ? (i * 13) % (vh * .1) : vh - vh * .16 + (i * 17) % (vh * .16); g.fillRect((i * 97) % vw, y, 14, 8); }
+    const gr = g.createLinearGradient(0, vh * .74, 0, vh); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, col); g.fillStyle = gr; g.fillRect(0, vh * .74, vw, vh * .26);
+    tituloV(vh - vh * .1, `800 ${Math.round(vw * .07)}px Montserrat`, '#fff');
+  } else if (m === 'Polaroid') {
+    const b = Math.round(vw * .04), abajo = Math.round(vh * .14);
+    g.fillStyle = '#faf8f4'; g.fillRect(0, 0, vw, b); g.fillRect(0, 0, b, vh); g.fillRect(vw - b, 0, b, vh); g.fillRect(0, vh - abajo, vw, abajo);
+    g.save(); g.font = `italic 600 ${Math.round(vw * .06)}px Montserrat`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#2a2a2a'; g.fillText(t, vw / 2, vh - abajo * .58, vw - 80);
+    if (st) { g.font = `600 ${Math.round(vw * .03)}px Montserrat`; g.fillStyle = col; g.fillText(st, vw / 2, vh - abajo * .22, vw - 80); } g.restore();
+  } else if (m === 'Neón') {
+    g.save(); g.shadowColor = col; g.shadowBlur = 36; g.strokeStyle = col; g.lineWidth = 12; rr(g, 22, 22, vw - 44, vh - 44, 34); g.stroke();
+    g.shadowBlur = 0; g.strokeStyle = '#fff'; g.lineWidth = 3; rr(g, 22, 22, vw - 44, vh - 44, 34); g.stroke(); g.restore();
+    tituloV(vh - vh * .1, `800 ${Math.round(vw * .066)}px Montserrat`, '#fff', true);
+  } else {
+    g.font = `800 ${Math.round(vw * .047)}px Montserrat`; g.textAlign = 'center'; g.fillStyle = '#fff'; g.lineWidth = 4; g.strokeStyle = 'rgba(0,0,0,.5)';
+    g.strokeText(t, vw / 2, vh - vh * .07, vw - 60); g.fillText(t, vw / 2, vh - vh * .07, vw - 60);
+  }
+  if (sel && sel.sticker) dibujaSticker(g, sel.sticker, vw * .8, vh * .12, vw * .13, -.18);
+  marcaDeAgua(g, vw, m === 'Polaroid' ? vh - Math.round(vh * .14) + vw * .03 + 4 : vh);
+  return c;
+}
 function nuevoRecorder(c, audio) {
   const tipo = tipoVideo(!!audio), st = c.captureStream(30);
   if (audio) audio.getAudioTracks().forEach((t) => st.addTrack(t));
@@ -615,8 +723,9 @@ function nuevoRecorder(c, audio) {
   return { rec, fin, partes, tipo };
 }
 const blobDe = (r) => { const mime = r.rec.mimeType || r.tipo || 'video/webm'; return { blob: new Blob(r.partes, { type: mime }), ext: mime.includes('mp4') ? 'mp4' : 'webm' }; };
-async function grabar(segundos, onTick) {
+async function grabar(segundos, onTick, sel) {
   const [vw, vh] = tamVideo(), c = document.createElement('canvas'); c.width = vw; c.height = vh;
+  const capa = capaVideo(vw, vh, sel);
   const g = c.getContext('2d'), mirror = !cam.classList.contains('trasera'), modo = modoVideo();
   const cuadros = [], guardarDesde = Date.now() + Math.max(0, segundos - 3) * 1000;   // boomerang: últimos 3 s
   let vivo = true, ultimo = 0;
@@ -624,7 +733,7 @@ async function grabar(segundos, onTick) {
     if (!vivo) return;
     g.filter = FILT[T.filter] || 'none'; cover(g, cam, 0, 0, vw, vh, mirror); g.filter = 'none';
     if (belleza()) suavizar(c);
-    rotulos(g, vw, vh);
+    g.drawImage(capa, 0, 0);
     const ahora = Date.now();
     if (modo === 'boomerang' && ahora >= guardarDesde && ahora - ultimo >= 66) {
       ultimo = ahora; createImageBitmap(c, { resizeWidth: vw / 2, resizeHeight: vh / 2 }).then((b) => cuadros.push(b)).catch(() => {});
@@ -638,7 +747,7 @@ async function grabar(segundos, onTick) {
   vivo = false;
   if (modo === 'boomerang' && cuadros.length > 4) {         // regresa en reversa y vuelve a avanzar
     const seq = [...cuadros.slice().reverse(), ...cuadros];
-    for (const b of seq) { g.drawImage(b, 0, 0, vw, vh); rotulos(g, vw, vh); await sleep(66); }
+    for (const b of seq) { g.drawImage(b, 0, 0, vw, vh); g.drawImage(capa, 0, 0); await sleep(66); }
     cuadros.forEach((b) => b.close && b.close());
   }
   if (mus) await mus.terminar();
@@ -711,9 +820,19 @@ const motorListo = () => !!(MOTOR.ch && MOTOR.perfil && MOTOR.perfil.start);
 
 // ---------------- galería del evento en este equipo (IndexedDB)
 let db = null;
-const idb = indexedDB.open('amm360', 1);
-idb.onupgradeneeded = () => idb.result.createObjectStore('tomas', { keyPath: 'id' });
-idb.onsuccess = () => { db = idb.result; contar(); subirPendientes(); };
+const idb = indexedDB.open('amm360', 2);
+idb.onupgradeneeded = () => {
+  const d = idb.result;
+  if (!d.objectStoreNames.contains('tomas')) d.createObjectStore('tomas', { keyPath: 'id' });
+  if (!d.objectStoreNames.contains('stickers')) d.createObjectStore('stickers', { keyPath: 'id' });   // stickers que subes por evento
+};
+idb.onsuccess = () => { db = idb.result; contar(); subirPendientes(); cargarStickers(); };
+idb.onerror = () => cargarStickers();
+const stkDB = {
+  todos: () => new Promise((r) => { try { const q = db.transaction('stickers').objectStore('stickers').getAll(); q.onsuccess = () => r(q.result || []); q.onerror = () => r([]); } catch (e) { r([]); } }),
+  poner: (x) => new Promise((r) => { try { const tx = db.transaction('stickers', 'readwrite'); tx.objectStore('stickers').put(x); tx.oncomplete = () => r(true); tx.onerror = () => r(false); } catch (e) { r(false); } }),
+  quitar: (id) => new Promise((r) => { try { const tx = db.transaction('stickers', 'readwrite'); tx.objectStore('stickers').delete(id); tx.oncomplete = () => r(true); tx.onerror = () => r(false); } catch (e) { r(false); } }),
+};
 function guardarToma(t) { if (!db) return; try { db.transaction('tomas', 'readwrite').objectStore('tomas').put(t); contar(); } catch (e) {} }
 function todas() { return new Promise((r) => { if (!db) return r([]); const q = db.transaction('tomas').objectStore('tomas').getAll(); q.onsuccess = () => r(q.result.filter((x) => x.evento === slug)); q.onerror = () => r([]); }); }
 async function contar() { $('#sTot').textContent = (await todas()).length; }
@@ -781,6 +900,9 @@ let ocupadoDesde = 0;
 async function tomar() {
   if (ocupado && Date.now() - ocupadoDesde > 120000) ocupado = false;   // nunca se queda trabada
   if (ocupado) return;
+  if (!$('#pEvt').classList.contains('hidden') || !$('#modal').classList.contains('hidden')) return;
+  if (!eleccionLista()) { avisarFalta(); return; }
+  const sel = { sticker: SEL.sticker, marco: SEL.marco };
   ocupado = true; ocupadoDesde = Date.now(); clearInterval(regreso);
   ROSTRO.armado = false; ROSTRO.desde = 0;               // al terminar no repite con la misma persona
   if (!camaraViva()) { $('#ia').textContent = 'Reactivando cámara…'; await revivirCamara(); }
@@ -792,11 +914,11 @@ async function tomar() {
     for (let i = +$('#sCnt').value || 3; i > 0; i--) { $('#num').textContent = i; await sleep(1000); }
     $('#num').textContent = '¡Sonríe!'; await sleep(500);
     show('#pCap');
-    $('#thumbs').innerHTML = [1, 2, 3, 4, 5, 6].map((i) => `<div>${i}</div>`).join('');
-    const crudas = [], fotos = [], RAFAGA = 2000;          // cada foto de la ráfaga dura 2 segundos
-    for (let i = 0; i < 6; i++) {
+    $('#thumbs').innerHTML = Array.from({ length: FOTOS }, (_, i) => `<div>${i + 1}</div>`).join('');
+    const crudas = [], fotos = [], RAFAGA = 2500;          // cada foto: 2.5 segundos para posar
+    for (let i = 0; i < FOTOS; i++) {
       const t0 = Date.now();
-      $('#msg').textContent = `Foto ${i + 1} de 6`;
+      $('#msg').textContent = `Foto ${i + 1} de ${FOTOS}`;
       flash();
       let raw = await capturarNitida(RAFAGA - 700);
       let a = analizar(raw);
@@ -830,7 +952,7 @@ async function tomar() {
     }
     pitido(1320, .35);
     show(null); $('#rec').classList.remove('hidden');
-    const v = await grabar(segVideo(), (s) => ($('#rect').textContent = `REC  ${s} s`));
+    const v = await grabar(segVideo(), (s) => ($('#rect').textContent = `REC  ${s} s`), sel);
     $('#rec').classList.add('hidden');
     if (motorListo()) { await motor('stop'); if ($('#sDir').value === 'a') await motor('dir'); }
     else { pitido(660, .5); avisoMotor('Operador: detén el motor con su control ⏻'); }
@@ -838,9 +960,9 @@ async function tomar() {
     if (modoVideo() === 'lenta') $('#note2').textContent = 'Creando tu cámara lenta…';
     const cards = [];                                     // el marco y los filtros se aplican mientras se procesa
     for (let i = 0; i < crudas.length; i++) {
-      const card = postal(crudas[i], mirror); cards.push(card);
+      const card = postal(crudas[i], mirror, sel); cards.push(card);
       fotos.push({ nombre: `toma_${num}_foto_${i + 1}.jpg`, blob: await aBlob(card) });
-      $('#barI').style.width = (40 + (i + 1) * 9) + '%'; await sleep(0);
+      $('#barI').style.width = (40 + (i + 1) * 50 / crudas.length) + '%'; await sleep(0);
     }
     const col = mosaico(cards), colBlob = await aBlob(col, .9);
     $('#barI').style.width = '100%'; await sleep(300);
@@ -865,7 +987,7 @@ function camaraViva() { const t = stream && stream.getVideoTracks()[0]; return !
 async function revivirCamara() {                         // al volver de WhatsApp Android a veces deja la cámara congelada
   try { if (!camaraViva()) await abrirCamara($('#sCam').value || undefined); else await cam.play(); } catch (e) { try { await abrirCamara(); } catch (x) {} }
 }
-function inicio() { clearInterval(regreso); $('#vid').pause(); $('#hoja').classList.add('hidden'); show('#pIni'); revivirCamara(); }
+function inicio() { clearInterval(regreso); $('#vid').pause(); $('#hoja').classList.add('hidden'); limpiarEleccion(); show('#pIni'); revivirCamara(); }
 // Botón siempre visible: deja la cabina lista para otra toma pase lo que pase
 $('#bReset').onclick = () => {
   if (ocupado) { location.reload(); return; }          // si una toma se quedó trabada, se reinicia la cabina completa
@@ -874,7 +996,7 @@ $('#bReset').onclick = () => {
 
 $('#go').onclick = tomar;
 // Toque en cualquier parte de la pantalla de inicio = INICIAR (para el control negro con Key Mapper "tocar pantalla")
-$('#pIni').addEventListener('click', (e) => { if (e.target.id === 'go') return; if ($('#set').classList.contains('hidden')) tomar(); });
+$('#pIni').addEventListener('click', (e) => { if (e.target.id === 'go' || e.target.closest('#elegir')) return; if ($('#set').classList.contains('hidden')) tomar(); });
 // Control de fotos Bluetooth (botón selfie): llega como tecla Enter / Volumen / Play
 // ---------------- control negro Bluetooth: acepta cualquier botón que llegue (teclado, multimedia o volumen)
 let ultimaTecla = 0;
@@ -1147,10 +1269,11 @@ $('#bfull').onclick = async () => {
   } catch (e) { alert('En iPhone: toca Compartir ⬆ y luego "Agregar a inicio". Abre la cabina desde ese ícono y se verá en pantalla completa.'); }
 };
 $('#bset').onclick = () => $('#set').classList.toggle('hidden');
-$('#sOk').onclick = () => { $('#sSeg').value = segVideo(); $('#set').classList.add('hidden'); try { localStorage.setItem('amm360_ajustes', JSON.stringify({ seg: $('#sSeg').value, cnt: $('#sCnt').value, g: $('#sGuardar').checked, mot: $('#sMot').value, vel: $('#sVel').value, beep: $('#sBeep').checked, modo: $('#sModo').value, fmt: $('#sFmt').value, bel: $('#sBelleza').checked, dir: $('#sDir').value, auto: $('#sAuto').checked, mus: $('#sMus').value, inv: $('#sInv').checked, nube: $('#sNube').checked, waAuto: $('#sWaAuto').checked, waNum: $('#sWaNum').value, wa: $('#sWa').checked, dl: $('#sDl').checked, fb: $('#sFb').checked, ig: $('#sIg').checked })); } catch (e) {} };
+$('#sOk').onclick = () => { $('#sSeg').value = segVideo(); $('#set').classList.add('hidden'); guardarAjustes(); };
+function guardarAjustes() { try { localStorage.setItem('amm360_ajustes', JSON.stringify({ seg20: true, seg: $('#sSeg').value, cnt: $('#sCnt').value, g: $('#sGuardar').checked, mot: $('#sMot').value, vel: $('#sVel').value, beep: $('#sBeep').checked, modo: $('#sModo').value, fmt: $('#sFmt').value, bel: $('#sBelleza').checked, dir: $('#sDir').value, auto: $('#sAuto').checked, mus: $('#sMus').value, inv: $('#sInv').checked, nube: $('#sNube').checked, waAuto: $('#sWaAuto').checked, waNum: $('#sWaNum').value, wa: $('#sWa').checked, dl: $('#sDl').checked, fb: $('#sFb').checked, ig: $('#sIg').checked })); } catch (e) {} }
 $('#sCam').onchange = (e) => abrirCamara(e.target.value).catch((x) => alert(x.message));
 $('#sAll').onclick = async () => { for (const t of await todas()) { t.fotos.forEach((f) => bajar(f.blob, f.nombre)); bajar(t.video.blob, t.video.nombre); await sleep(400); } };
-try { const a = JSON.parse(localStorage.getItem('amm360_ajustes') || 'null'); if (a) { $('#sSeg').value = Math.max(15, +a.seg || 15); $('#sCnt').value = a.cnt; $('#sGuardar').checked = a.g; if (a.mot != null) $('#sMot').value = a.mot; if (a.vel) $('#sVel').value = a.vel; if (a.beep != null) $('#sBeep').checked = a.beep; if (a.modo) $('#sModo').value = a.modo; if (a.fmt) $('#sFmt').value = a.fmt; if (a.bel != null) $('#sBelleza').checked = a.bel; if (a.dir) $('#sDir').value = a.dir; if (a.auto != null) $('#sAuto').checked = a.auto; if (a.mus) $('#sMus').value = a.mus; if (a.inv != null) $('#sInv').checked = a.inv; if (a.nube != null) $('#sNube').checked = a.nube; if (a.waAuto != null) $('#sWaAuto').checked = a.waAuto; if (a.waNum) $('#sWaNum').value = a.waNum; if (a.wa != null) $('#sWa').checked = a.wa; if (a.dl != null) $('#sDl').checked = a.dl; if (a.fb != null) $('#sFb').checked = a.fb; if (a.ig != null) $('#sIg').checked = a.ig; } } catch (e) {}
+try { const a = JSON.parse(localStorage.getItem('amm360_ajustes') || 'null'); if (a) { $('#sSeg').value = a.seg20 ? Math.max(15, +a.seg || 20) : 20; $('#sCnt').value = a.cnt; $('#sGuardar').checked = a.g; if (a.mot != null) $('#sMot').value = a.mot; if (a.vel) $('#sVel').value = a.vel; if (a.beep != null) $('#sBeep').checked = a.beep; if (a.modo) $('#sModo').value = a.modo; if (a.fmt) $('#sFmt').value = a.fmt; if (a.bel != null) $('#sBelleza').checked = a.bel; if (a.dir) $('#sDir').value = a.dir; if (a.auto != null) $('#sAuto').checked = a.auto; if (a.mus) $('#sMus').value = a.mus; if (a.inv != null) $('#sInv').checked = a.inv; if (a.nube != null) $('#sNube').checked = a.nube; if (a.waAuto != null) $('#sWaAuto').checked = a.waAuto; if (a.waNum) $('#sWaNum').value = a.waNum; if (a.wa != null) $('#sWa').checked = a.wa; if (a.dl != null) $('#sDl').checked = a.dl; if (a.fb != null) $('#sFb').checked = a.fb; if (a.ig != null) $('#sIg').checked = a.ig; } } catch (e) {}
 // el estilo que eligió el cliente (Normal / Cámara lenta / Boomerang) manda sobre el ajuste guardado
 try {
   const clave = (CFG.evento || '') + '|' + (CFG.fecha || '');
@@ -1164,6 +1287,130 @@ try {
   }
 } catch (e) {}
 botonesInvitado();
+
+// ---------------- cada invitado elige su sticker y su marco antes de su toma
+const FOTOS = 2;                                              // 2 fotos tipo postal por toma
+const MARCOS = [['Elegante', '✨'], ['Fiesta', '🎉'], ['Polaroid', '📷'], ['Neón', '💡'], ['Ninguno', '⬜']];
+const nombreMarco = (m) => (m === 'Ninguno' ? 'Sin marco' : m);
+const SEL = { sticker: null, marco: null };
+const opcStickers = () => (CFG.stk && CFG.stk.length ? CFG.stk.slice(0, 10) : ((T.stickers || []).filter((x) => BASICOS.includes(x)).length > 1 ? T.stickers.filter((x) => BASICOS.includes(x)) : BASICOS));
+const opcMarcos = () => { const l = (CFG.marcos || []).filter((m) => MARCOS.some(([n]) => n === m)); return l.length ? l : MARCOS.map(([n]) => n); };
+const eleccionLista = () => !!(SEL.sticker && SEL.marco);
+function avisarFalta() {
+  const f = !SEL.sticker && !SEL.marco ? 'tu sticker y tu marco' : !SEL.sticker ? 'tu sticker' : 'tu marco';
+  $('#falta').textContent = `👆 Primero elige ${f}`; pitido(440, .15);
+  const e = $('#elegir'); e.animate && e.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.03)' }, { transform: 'scale(1)' }], { duration: 400 });
+}
+function pintarEleccion() {
+  document.querySelectorAll('#oStk button').forEach((b) => b.classList.toggle('sel', b.dataset.v === SEL.sticker));
+  document.querySelectorAll('#oMar button').forEach((b) => b.classList.toggle('sel', b.dataset.v === SEL.marco));
+  $('#pIni').classList.toggle('falta', !eleccionLista());
+  if (eleccionLista()) $('#falta').textContent = '✔ ¡Listo! Toca INICIAR o presiona el control';
+}
+function iconoSticker(b, s) {
+  const im = STK_IMG[s];
+  if (im) { b.style.backgroundImage = `url(${im.src})`; b.title = 'Sticker'; }
+  else if (EMO[s]) b.innerHTML = `<span class="e">${EMO[s]}</span>`;
+  else b.innerHTML = `<b style="font-size:14px">${s === 'Party' ? 'PARTY' : s === 'Love' ? 'LOVE' : s}</b>`;
+}
+function armarOpciones() {
+  const oS = $('#oStk'), oM = $('#oMar'); oS.innerHTML = ''; oM.innerHTML = '';
+  opcStickers().forEach((s) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.v = s; iconoSticker(b, s); b.onclick = (e) => { e.stopPropagation(); SEL.sticker = s; pintarEleccion(); }; oS.appendChild(b); });
+  opcMarcos().forEach((m) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.v = m; const em = (MARCOS.find(([n]) => n === m) || [])[1] || '';
+    b.innerHTML = `<span class="e">${em}</span>${nombreMarco(m)}`; b.onclick = (e) => { e.stopPropagation(); SEL.marco = m; pintarEleccion(); }; oM.appendChild(b); });
+  limpiarEleccion();
+}
+function limpiarEleccion() {                                   // cada persona nueva vuelve a elegir
+  const st = opcStickers(), mr = opcMarcos();
+  SEL.sticker = st.length === 1 ? st[0] : null; SEL.marco = mr.length === 1 ? mr[0] : null;
+  $('#falta').textContent = ''; pintarEleccion(); if (!eleccionLista()) $('#falta').textContent = '';
+  $('#hintIni').textContent = `Elige tu sticker y tu marco, luego toca INICIAR: ${FOTOS} fotos tipo postal + video 360 de ${segVideo()} s`;
+}
+async function cargarStickers() {
+  const ids = CFG.stk || [];
+  if (ids.length && db) {
+    const todos = await stkDB.todos();
+    await Promise.all(todos.filter((x) => ids.includes(x.id)).map((x) => new Promise((ok) => { const im = new Image(); im.onload = im.onerror = ok; im.src = x.data; STK_IMG[x.id] = im; })));
+  }
+  armarOpciones();
+}
+armarOpciones();
+
+// ---------------- evento: configurar uno nuevo, editarlo y finalizarlo
+function preguntar(titulo, texto, si) {
+  $('#mTit').textContent = titulo; $('#mTxt').textContent = texto; $('#modal').classList.remove('hidden');
+  $('#mNo').onclick = () => $('#modal').classList.add('hidden');
+  $('#mSi').onclick = () => { $('#modal').classList.add('hidden'); si(); };
+}
+let ePend = [];                                               // stickers del formulario: {id, data}
+const hoy = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+function pintarStkForm() {
+  $('#eStk').innerHTML = '';
+  ePend.forEach((x, i) => { const d = document.createElement('div'); d.style.backgroundImage = `url(${x.data})`;
+    const q = document.createElement('button'); q.type = 'button'; q.textContent = '✕'; q.onclick = () => { ePend.splice(i, 1); pintarStkForm(); }; d.appendChild(q); $('#eStk').appendChild(d); });
+  $('#eStkMsg').textContent = ePend.length ? `${ePend.length} de 10 stickers. Los invitados eligen uno en cada toma.` : 'Si no subes stickers, los invitados eligen entre los básicos: ❤️ ⭐ 👑 🎈 PARTY LOVE.';
+  $('#eSubir').disabled = ePend.length >= 10;
+}
+async function abrirEvento(editar) {
+  $('#set').classList.add('hidden');
+  $('#eTit').innerHTML = editar ? 'Editar el <span>evento</span>' : 'Configura el <span>evento</span>';
+  $('#eCan').classList.toggle('hidden', !editar && !HAY_EVENTO_ACTIVO());
+  $('#eMus').innerHTML = $('#sMus').innerHTML; $('#eMus').value = $('#sMus').value;
+  const mar = editar ? opcMarcos() : MARCOS.map(([n]) => n);
+  $('#eMar').innerHTML = MARCOS.map(([n, em]) => `<label><input type="checkbox" value="${n}" ${mar.includes(n) ? 'checked' : ''}> ${em} ${nombreMarco(n)}</label>`).join('');
+  $('#eNom').value = editar ? (T.title || CFG.evento || '') : ''; $('#eSub').value = editar ? (T.subtitle || '') : '';
+  $('#eFec').value = editar && /^\d{4}-\d{2}-\d{2}$/.test(CFG.fecha || '') ? CFG.fecha : hoy();
+  $('#eCol').value = editar && /^#[0-9a-f]{6}$/i.test(T.theme_color || '') ? T.theme_color : '#d4af37';
+  ePend = [];
+  if (editar && CFG.stk && CFG.stk.length && db) { const todos = await stkDB.todos(); ePend = CFG.stk.map((id) => todos.find((x) => x.id === id)).filter(Boolean); }
+  $('#eMsg').textContent = ''; pintarStkForm();
+  $('#pEvt').classList.remove('hidden'); $('#pEvt').scrollTop = 0;
+}
+const HAY_EVENTO_ACTIVO = () => { try { return !!localStorage.getItem('amm360_cabina'); } catch (e) { return false; } };
+function reducir(file) {                                      // el sticker se guarda ligero (máx. 512 px, conserva transparencia)
+  return new Promise((ok) => {
+    const im = new Image(), u = URL.createObjectURL(file);
+    im.onload = () => { const k = Math.min(1, 512 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k)); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(u); ok(c.toDataURL('image/png')); };
+    im.onerror = () => { URL.revokeObjectURL(u); ok(null); };
+    im.src = u;
+  });
+}
+$('#eSubir').onclick = () => $('#eArch').click();
+$('#eArch').onchange = async (e) => {
+  for (const f of [...e.target.files]) { if (ePend.length >= 10) break; const d = await reducir(f); if (d) ePend.push({ id: 'stk_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), data: d }); }
+  e.target.value = ''; pintarStkForm();
+};
+$('#eCan').onclick = () => $('#pEvt').classList.add('hidden');
+$('#eOk').onclick = async () => {
+  const nom = $('#eNom').value.trim();
+  if (!nom) { $('#eMsg').textContent = 'Escribe el nombre del evento.'; $('#eNom').focus(); return; }
+  const marcos = [...document.querySelectorAll('#eMar input:checked')].map((x) => x.value);
+  if (!marcos.length) { $('#eMsg').textContent = 'Deja por lo menos un marco para elegir.'; return; }
+  $('#eOk').disabled = true; $('#eMsg').textContent = 'Guardando…';
+  if (db) { for (const x of ePend) await stkDB.poner(x); }
+  const nuevo = { evento: nom, fecha: $('#eFec').value || hoy(), lugar: '', redes: false,
+    template: { title: nom, subtitle: $('#eSub').value.trim(), frame: marcos[0], theme_color: $('#eCol').value, filter: T.filter || 'Natural', effect: 'Ninguno', stickers: [], speed: $('#sModo').value || 'normal' },
+    marcos, stk: ePend.map((x) => x.id) };
+  try {
+    localStorage.setItem('amm360_cabina', JSON.stringify(nuevo));
+    $('#sMus').value = $('#eMus').value; guardarAjustes();
+  } catch (e) { $('#eMsg').textContent = 'No se pudo guardar: ' + (e.message || e); $('#eOk').disabled = false; return; }
+  cerrarEnlace(HASH);                                         // el enlace anterior ya no vuelve a abrirse
+  location.replace(location.pathname + '?v=' + Date.now().toString(36));   // abre la cabina con el evento nuevo
+};
+$('#sEvt').textContent = HAY_EVENTO ? `${T.title || CFG.evento}${CFG.fecha ? ' · ' + CFG.fecha : ''}` : 'ninguno';
+$('#sEditEvt').onclick = () => abrirEvento(true);
+$('#sFinEvt').onclick = () => preguntar('🏁 Finalizar evento', `¿Terminar "${T.title || CFG.evento}"? Las fotos y videos ya tomados se quedan guardados en este celular y en tu Drive. Después configuras el evento nuevo.`, async () => {
+  subirPendientes();
+  if (db && CFG.stk) for (const id of CFG.stk) await stkDB.quitar(id);
+  cerrarEnlace(HASH);
+  try { localStorage.removeItem('amm360_cabina'); localStorage.removeItem('amm360_modo_evento'); localStorage.removeItem('amm360_redes_evento'); } catch (e) {}
+  location.replace(location.pathname + '?nuevo=1&v=' + Date.now().toString(36));
+});
+if (!HAY_EVENTO) abrirEvento(false);   // sin evento activo: primero se configura
+
 
 // al volver de WhatsApp (o de compartir), la cabina se restablece sola para la siguiente persona
 let salioAShare = false;
@@ -1202,6 +1449,21 @@ if (!(APP && APP.buscarActualizacion)) setInterval(async () => {   // cada 5 min
   if (await hayVersionNueva()) actualizarApp();
 }, 5 * 60 * 1000);
 hayVersionNueva();
+// ---------------- vigilante: al abrir o volver a la app, la cabina queda lista sola (nunca pantalla negra)
+let reviviendo = false;
+async function asegurarLista() {
+  if (reviviendo || ocupado || document.hidden) return;
+  const errVisible = !$('#pErr').classList.contains('hidden');
+  if (!errVisible && camaraViva()) return;
+  reviviendo = true;
+  try {
+    if (errVisible || !stream) { await abrirCamara($('#sCam').value || undefined).catch(() => abrirCamara()); if (errVisible) show('#pIni'); if (!face) cargarIA(); }
+    else { $('#ia').textContent = 'Reactivando cámara…'; await revivirCamara(); }
+  } catch (e) { /* la cámara sigue ocupada: se reintenta sola en unos segundos */ }
+  reviviendo = false;
+}
+setInterval(asegurarLista, 3000);
+window.__salud = () => { setTimeout(asegurarLista, 50); return document.body && document.getElementById('pIni') ? 'ok' : 'sin'; };   // la app Android pregunta al abrir
 // pantalla siempre encendida durante el evento
 async function despierta() { try { if ('wakeLock' in navigator) await navigator.wakeLock.request('screen'); } catch (e) {} }
 document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && despierta());
