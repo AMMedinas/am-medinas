@@ -1,1 +1,1 @@
-Botón Finalizar evento y pantalla para configurar el nuevo con stickers; el invitado elige sticker y marco en cada toma; 2 fotos y video de 20 s con marco; la app se revisa sola al abrir para estar siempre lista
+Botón ✏ Evento siempre visible para cambiar el nombre, stickers y marcos; aviso automático cuando el evento guardado es de otro día; subir marcos propios (PNG)
