@@ -1,0 +1,1 @@
+Al entrar revisa si hay actualización y te pregunta: botón ACTUALIZAR para la app nueva y para los cambios de la cabina
