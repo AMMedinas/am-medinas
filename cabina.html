@@ -25,7 +25,8 @@ html,body{margin:0;height:100%;background:radial-gradient(circle at 50% 0,#1b267
 .top{position:fixed;top:0;left:0;right:0;padding:max(16px,env(safe-area-inset-top)) 20px 0;display:flex;justify-content:space-between;align-items:flex-start;z-index:5}
 .brand{color:var(--gold);letter-spacing:.28em;font-weight:700;font-size:12px}
 .title{font-size:clamp(22px,4.6vw,44px);font-weight:800;margin-top:4px;text-shadow:0 2px 12px rgba(0,0,0,.6)}
-.tools{display:flex;gap:8px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;max-width:64vw}
+@media(max-width:480px){.tools{gap:6px}.tools .ico{height:40px;min-width:40px;font-size:17px}#bReset,#bEvt{font-size:12px!important;padding:0 10px!important}}
 .ico{width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.35);color:#fff;font-size:20px;display:grid;place-items:center;cursor:pointer}
 .screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:4;text-align:center;padding:90px 16px 30px}
 .hidden{display:none!important}
@@ -96,9 +97,9 @@ html,body{margin:0;height:100%;background:radial-gradient(circle at 50% 0,#1b267
 #pEvt input[type=color]{width:64px;height:44px;border:0;background:none;padding:0}
 .chk{display:flex;flex-wrap:wrap;gap:8px}.chk label{margin:0;display:flex;align-items:center;gap:6px;background:#0d1546;border:1px solid #2a3577;border-radius:999px;padding:9px 14px;color:#fff}
 .chk input{width:auto;accent-color:#e8b94a}
-#eStk{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:8px}
-#eStk div{position:relative;aspect-ratio:1;border-radius:12px;background:#0d1546 center/80% no-repeat;border:1px solid #2a3577}
-#eStk div button{position:absolute;top:-6px;right:-6px;width:26px;height:26px;border-radius:50%;border:0;background:#ff6b81;color:#fff;font-weight:800;cursor:pointer}
+.gridImg{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:8px}
+.gridImg div{position:relative;aspect-ratio:1;border-radius:12px;background:#0d1546 center/80% no-repeat;border:1px solid #2a3577}
+.gridImg div button{position:absolute;top:-6px;right:-6px;width:26px;height:26px;border-radius:50%;border:0;background:#ff6b81;color:#fff;font-weight:800;cursor:pointer}
 .btn.rojo{background:#b3261e;border:0;color:#fff}
 #modal{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:20px}
 #modal .caja{max-width:420px;background:#0d1546;border:1px solid var(--gold);border-radius:20px;padding:20px;text-align:center}
@@ -116,6 +117,7 @@ html,body{margin:0;height:100%;background:radial-gradient(circle at 50% 0,#1b267
   <div><div class="brand">AM MEDINAS 360 · <span id="fecha"></span></div><div class="title" id="evt">Cabina 360</div></div>
   <div class="tools">
     <button class="ico" id="bReset" title="Nueva toma" style="width:auto;padding:0 14px;border-radius:999px;font:800 14px Montserrat,system-ui,sans-serif;background:rgba(232,185,74,.9);color:#17120a">↻ Nueva toma</button>
+    <button class="ico" id="bEvt" title="Nombre del evento, stickers y marcos" style="width:auto;padding:0 12px;border-radius:999px;font:800 13px Montserrat,system-ui,sans-serif;border:2px solid var(--gold);color:var(--gold-2)">✏ Evento</button>
     <button class="ico" id="bAct" title="Actualizar la app">⟳</button>
     <button class="ico" id="bfull" title="Pantalla completa">⛶</button>
     <button class="ico" id="bset" title="Ajustes">⚙</button>
@@ -204,10 +206,15 @@ html,body{margin:0;height:100%;background:radial-gradient(circle at 50% 0,#1b267
   <label>Música del video 360</label><select id="eMus"></select>
   <label>Marcos que pueden elegir los invitados</label>
   <div class="chk" id="eMar"></div>
+  <label>Tus propios marcos (opcional, hasta 5 imágenes PNG con el centro transparente)</label>
+  <input type="file" id="eArchMar" accept="image/png,image/webp,image/*" multiple style="display:none">
+  <button class="btn" id="eSubirMar" type="button" style="width:100%">🖼 Subir marcos</button>
+  <div id="eMarImg" class="gridImg"></div>
+  <p class="small" id="eMarMsg">Diseña el marco vertical (1080 × 1350 px) con el centro transparente: la foto se ve por el hueco.</p>
   <label>Stickers del evento (hasta 10 imágenes PNG o JPG)</label>
   <input type="file" id="eArch" accept="image/*" multiple style="display:none">
   <button class="btn" id="eSubir" type="button" style="width:100%">➕ Subir stickers</button>
-  <div id="eStk"></div>
+  <div id="eStk" class="gridImg"></div>
   <p class="small" id="eStkMsg">Si no subes stickers, los invitados eligen entre los básicos: ❤️ ⭐ 👑 🎈 PARTY LOVE.</p>
   <p class="small" id="eMsg" style="color:#ff6b81;font-weight:700"></p>
   <div style="display:flex;gap:10px;margin-top:14px"><button class="btn" id="eCan" type="button" style="flex:1">Cancelar</button><button class="btn gold" id="eOk" type="button" style="flex:2">✔ Empezar evento</button></div>
@@ -557,6 +564,8 @@ function postal(src, mirror, sel) {
     g.shadowBlur = 0; g.strokeStyle = '#fff'; g.lineWidth = 3; rr(g, 50, 50, W - 100, H - 280, 30); g.stroke(); g.restore();
     g.save(); g.shadowColor = col; g.shadowBlur = 30; texto(g, t, H - 135, '800 80px Montserrat', '#fff'); g.restore();
     texto(g, st, H - 62, '500 30px Montserrat', '#dfe0ff');
+  } else if (/^mar_/.test(marco) && STK_IMG[marco]) {          // marco propio que subiste
+    g.drawImage(foto(src, W, H, mirror), 0, 0); g.drawImage(STK_IMG[marco], 0, 0, W, H);
   } else { g.drawImage(foto(src, W, H, mirror), 0, 0); }
   if (sel.sticker) dibujaSticker(g, sel.sticker, W * .8, H * .13, 170, -.18);   // el sticker que eligió el invitado
   marcaDeAgua(g, W, H);
@@ -704,6 +713,8 @@ function capaVideo(vw, vh, sel) {
     g.save(); g.shadowColor = col; g.shadowBlur = 36; g.strokeStyle = col; g.lineWidth = 12; rr(g, 22, 22, vw - 44, vh - 44, 34); g.stroke();
     g.shadowBlur = 0; g.strokeStyle = '#fff'; g.lineWidth = 3; rr(g, 22, 22, vw - 44, vh - 44, 34); g.stroke(); g.restore();
     tituloV(vh - vh * .1, `800 ${Math.round(vw * .066)}px Montserrat`, '#fff', true);
+  } else if (/^mar_/.test(m) && STK_IMG[m]) {
+    g.drawImage(STK_IMG[m], 0, 0, vw, vh);
   } else {
     g.font = `800 ${Math.round(vw * .047)}px Montserrat`; g.textAlign = 'center'; g.fillStyle = '#fff'; g.lineWidth = 4; g.strokeStyle = 'rgba(0,0,0,.5)';
     g.strokeText(t, vw / 2, vh - vh * .07, vw - 60); g.fillText(t, vw / 2, vh - vh * .07, vw - 60);
@@ -1294,7 +1305,11 @@ const MARCOS = [['Elegante', '✨'], ['Fiesta', '🎉'], ['Polaroid', '📷'], [
 const nombreMarco = (m) => (m === 'Ninguno' ? 'Sin marco' : m);
 const SEL = { sticker: null, marco: null };
 const opcStickers = () => (CFG.stk && CFG.stk.length ? CFG.stk.slice(0, 10) : ((T.stickers || []).filter((x) => BASICOS.includes(x)).length > 1 ? T.stickers.filter((x) => BASICOS.includes(x)) : BASICOS));
-const opcMarcos = () => { const l = (CFG.marcos || []).filter((m) => MARCOS.some(([n]) => n === m)); return l.length ? l : MARCOS.map(([n]) => n); };
+const opcMarcos = () => {
+  const propios = (CFG.marImg || []).slice(0, 5), l = (CFG.marcos || []).filter((m) => MARCOS.some(([n]) => n === m));
+  if (CFG.marcos) return [...propios, ...l].length ? [...propios, ...l] : MARCOS.map(([n]) => n);
+  return [...propios, ...MARCOS.map(([n]) => n)];
+};
 const eleccionLista = () => !!(SEL.sticker && SEL.marco);
 function avisarFalta() {
   const f = !SEL.sticker && !SEL.marco ? 'tu sticker y tu marco' : !SEL.sticker ? 'tu sticker' : 'tu marco';
@@ -1316,8 +1331,10 @@ function iconoSticker(b, s) {
 function armarOpciones() {
   const oS = $('#oStk'), oM = $('#oMar'); oS.innerHTML = ''; oM.innerHTML = '';
   opcStickers().forEach((s) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.v = s; iconoSticker(b, s); b.onclick = (e) => { e.stopPropagation(); SEL.sticker = s; pintarEleccion(); }; oS.appendChild(b); });
+  let nPropio = 0;
   opcMarcos().forEach((m) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.v = m; const em = (MARCOS.find(([n]) => n === m) || [])[1] || '';
-    b.innerHTML = `<span class="e">${em}</span>${nombreMarco(m)}`; b.onclick = (e) => { e.stopPropagation(); SEL.marco = m; pintarEleccion(); }; oM.appendChild(b); });
+    if (/^mar_/.test(m)) { nPropio++; b.style.backgroundImage = STK_IMG[m] ? `url(${STK_IMG[m].src})` : ''; b.style.backgroundSize = 'contain'; b.innerHTML = `<span style="margin-top:auto;background:rgba(0,0,0,.6);border-radius:6px;padding:0 4px">Marco ${nPropio}</span>`; }
+    else b.innerHTML = `<span class="e">${em}</span>${nombreMarco(m)}`; b.onclick = (e) => { e.stopPropagation(); SEL.marco = m; pintarEleccion(); }; oM.appendChild(b); });
   limpiarEleccion();
 }
 function limpiarEleccion() {                                   // cada persona nueva vuelve a elegir
@@ -1327,7 +1344,7 @@ function limpiarEleccion() {                                   // cada persona n
   $('#hintIni').textContent = `Elige tu sticker y tu marco, luego toca INICIAR: ${FOTOS} fotos tipo postal + video 360 de ${segVideo()} s`;
 }
 async function cargarStickers() {
-  const ids = CFG.stk || [];
+  const ids = [...(CFG.stk || []), ...(CFG.marImg || [])];
   if (ids.length && db) {
     const todos = await stkDB.todos();
     await Promise.all(todos.filter((x) => ids.includes(x.id)).map((x) => new Promise((ok) => { const im = new Image(); im.onload = im.onerror = ok; im.src = x.data; STK_IMG[x.id] = im; })));
@@ -1337,12 +1354,19 @@ async function cargarStickers() {
 armarOpciones();
 
 // ---------------- evento: configurar uno nuevo, editarlo y finalizarlo
-function preguntar(titulo, texto, si) {
+function preguntar(titulo, texto, si, txtSi, txtNo) {
   $('#mTit').textContent = titulo; $('#mTxt').textContent = texto; $('#modal').classList.remove('hidden');
+  $('#mSi').textContent = txtSi || 'Sí'; $('#mNo').textContent = txtNo || 'Cancelar';
   $('#mNo').onclick = () => $('#modal').classList.add('hidden');
   $('#mSi').onclick = () => { $('#modal').classList.add('hidden'); si(); };
 }
-let ePend = [];                                               // stickers del formulario: {id, data}
+let ePend = [], eMarPend = [];                               // stickers y marcos del formulario: {id, data}
+function pintarMarForm() {
+  $('#eMarImg').innerHTML = '';
+  eMarPend.forEach((x, i) => { const d = document.createElement('div'); d.style.backgroundImage = `url(${x.data})`; d.style.backgroundSize = 'contain';
+    const q = document.createElement('button'); q.type = 'button'; q.textContent = '✕'; q.onclick = () => { eMarPend.splice(i, 1); pintarMarForm(); }; d.appendChild(q); $('#eMarImg').appendChild(d); });
+  $('#eSubirMar').disabled = eMarPend.length >= 5;
+}
 const hoy = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 function pintarStkForm() {
   $('#eStk').innerHTML = '';
@@ -1361,16 +1385,19 @@ async function abrirEvento(editar) {
   $('#eNom').value = editar ? (T.title || CFG.evento || '') : ''; $('#eSub').value = editar ? (T.subtitle || '') : '';
   $('#eFec').value = editar && /^\d{4}-\d{2}-\d{2}$/.test(CFG.fecha || '') ? CFG.fecha : hoy();
   $('#eCol').value = editar && /^#[0-9a-f]{6}$/i.test(T.theme_color || '') ? T.theme_color : '#d4af37';
-  ePend = [];
-  if (editar && CFG.stk && CFG.stk.length && db) { const todos = await stkDB.todos(); ePend = CFG.stk.map((id) => todos.find((x) => x.id === id)).filter(Boolean); }
-  $('#eMsg').textContent = ''; pintarStkForm();
+  ePend = []; eMarPend = [];
+  if (editar && db) { const todos = await stkDB.todos();
+    ePend = (CFG.stk || []).map((id) => todos.find((x) => x.id === id)).filter(Boolean);
+    eMarPend = (CFG.marImg || []).map((id) => todos.find((x) => x.id === id)).filter(Boolean); }
+  $('#eMsg').textContent = ''; pintarStkForm(); pintarMarForm();
   $('#pEvt').classList.remove('hidden'); $('#pEvt').scrollTop = 0;
 }
 const HAY_EVENTO_ACTIVO = () => { try { return !!localStorage.getItem('amm360_cabina'); } catch (e) { return false; } };
-function reducir(file) {                                      // el sticker se guarda ligero (máx. 512 px, conserva transparencia)
+function reducir(file, max) {                                 // se guarda ligero (sticker 512 px, marco 1350 px), conserva transparencia
+  max = max || 512;
   return new Promise((ok) => {
     const im = new Image(), u = URL.createObjectURL(file);
-    im.onload = () => { const k = Math.min(1, 512 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+    im.onload = () => { const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas');
       c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k)); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
       URL.revokeObjectURL(u); ok(c.toDataURL('image/png')); };
     im.onerror = () => { URL.revokeObjectURL(u); ok(null); };
@@ -1382,17 +1409,22 @@ $('#eArch').onchange = async (e) => {
   for (const f of [...e.target.files]) { if (ePend.length >= 10) break; const d = await reducir(f); if (d) ePend.push({ id: 'stk_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), data: d }); }
   e.target.value = ''; pintarStkForm();
 };
+$('#eSubirMar').onclick = () => $('#eArchMar').click();
+$('#eArchMar').onchange = async (e) => {
+  for (const f of [...e.target.files]) { if (eMarPend.length >= 5) break; const d = await reducir(f, 1350); if (d) eMarPend.push({ id: 'mar_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), data: d }); }
+  e.target.value = ''; pintarMarForm();
+};
 $('#eCan').onclick = () => $('#pEvt').classList.add('hidden');
 $('#eOk').onclick = async () => {
   const nom = $('#eNom').value.trim();
   if (!nom) { $('#eMsg').textContent = 'Escribe el nombre del evento.'; $('#eNom').focus(); return; }
   const marcos = [...document.querySelectorAll('#eMar input:checked')].map((x) => x.value);
-  if (!marcos.length) { $('#eMsg').textContent = 'Deja por lo menos un marco para elegir.'; return; }
+  if (!marcos.length && !eMarPend.length) { $('#eMsg').textContent = 'Deja por lo menos un marco para elegir.'; return; }
   $('#eOk').disabled = true; $('#eMsg').textContent = 'Guardando…';
-  if (db) { for (const x of ePend) await stkDB.poner(x); }
+  if (db) { for (const x of [...ePend, ...eMarPend]) await stkDB.poner(x); }
   const nuevo = { evento: nom, fecha: $('#eFec').value || hoy(), lugar: '', redes: false,
-    template: { title: nom, subtitle: $('#eSub').value.trim(), frame: marcos[0], theme_color: $('#eCol').value, filter: T.filter || 'Natural', effect: 'Ninguno', stickers: [], speed: $('#sModo').value || 'normal' },
-    marcos, stk: ePend.map((x) => x.id) };
+    template: { title: nom, subtitle: $('#eSub').value.trim(), frame: marcos[0] || 'Ninguno', theme_color: $('#eCol').value, filter: T.filter || 'Natural', effect: 'Ninguno', stickers: [], speed: $('#sModo').value || 'normal' },
+    marcos, stk: ePend.map((x) => x.id), marImg: eMarPend.map((x) => x.id) };
   try {
     localStorage.setItem('amm360_cabina', JSON.stringify(nuevo));
     $('#sMus').value = $('#eMus').value; guardarAjustes();
@@ -1404,12 +1436,18 @@ $('#sEvt').textContent = HAY_EVENTO ? `${T.title || CFG.evento}${CFG.fecha ? ' �
 $('#sEditEvt').onclick = () => abrirEvento(true);
 $('#sFinEvt').onclick = () => preguntar('🏁 Finalizar evento', `¿Terminar "${T.title || CFG.evento}"? Las fotos y videos ya tomados se quedan guardados en este celular y en tu Drive. Después configuras el evento nuevo.`, async () => {
   subirPendientes();
-  if (db && CFG.stk) for (const id of CFG.stk) await stkDB.quitar(id);
+  if (db) for (const id of [...(CFG.stk || []), ...(CFG.marImg || [])]) await stkDB.quitar(id);
   cerrarEnlace(HASH);
   try { localStorage.removeItem('amm360_cabina'); localStorage.removeItem('amm360_modo_evento'); localStorage.removeItem('amm360_redes_evento'); } catch (e) {}
   location.replace(location.pathname + '?nuevo=1&v=' + Date.now().toString(36));
 });
+$('#bEvt').onclick = (e) => { e.stopPropagation(); if (!ocupado) abrirEvento(HAY_EVENTO); };
 if (!HAY_EVENTO) abrirEvento(false);   // sin evento activo: primero se configura
+else if (CFG.fecha && /^\d{4}-\d{2}-\d{2}$/.test(CFG.fecha) && CFG.fecha < hoy() && !sessionStorage.getItem('amm360_viejo')) {
+  // el evento guardado es de otro día (por ejemplo "Prueba"): pregunta si configuras el de hoy
+  sessionStorage.setItem('amm360_viejo', '1');
+  preguntar('📅 ¿Evento nuevo?', `La cabina tiene guardado "${T.title || CFG.evento}" del ${CFG.fecha}. ¿Configuras el evento de hoy con su nombre, stickers y marcos?`, () => abrirEvento(false), 'Configurar nuevo', 'Seguir con este');
+}
 
 
 // al volver de WhatsApp (o de compartir), la cabina se restablece sola para la siguiente persona
