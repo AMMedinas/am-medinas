@@ -73,7 +73,9 @@ public class MainActivity extends Activity {
         super.onCreate(estado);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
+        prepararCopiaLocal();
         web = new WebView(this);
+        web.setBackgroundColor(0xFF0A0F36);   // fondo de la cabina (nunca pantalla blanca)
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -114,8 +116,6 @@ public class MainActivity extends Activity {
                 // sin señal en el salón: se abre la copia de respaldo que viene dentro de la app
                 if (req.isForMainFrame() && !sinRed) {
                     sinRed = true;
-                    cargadaSinRed = true;
-                    webCargada = null;
                     final String u = req.getUrl().toString();
                     runOnUiThread(() -> { Toast.makeText(MainActivity.this, "Sin internet: se abre la cabina de respaldo", Toast.LENGTH_LONG).show(); web.loadUrl(u); });
                 }
@@ -192,6 +192,12 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String versionApp() { return VERSION_APP; }
+
+        @JavascriptInterface
+        public String versionWeb() { return webLocal(); }
+
+        @JavascriptInterface
+        public void buscarActualizacion() { runOnUiThread(() -> revisarActualizacion(true)); }
 
         @JavascriptInterface
         public void usarBotonesDelCelular(boolean si) { preferencias().edit().putBoolean("todos", si).apply(); }
@@ -457,11 +463,10 @@ public class MainActivity extends Activity {
 
     // ---------------- actualizaciones estilo Play Store: al entrar revisa y PREGUNTA si quieres actualizar
     //  · App nueva (APK)          → aviso "Actualización disponible" con botón ACTUALIZAR (descarga con barra e instala)
-    //  · Cambios nuevos en la cabina (página) → aviso "Cambios nuevos" con botón ACTUALIZAR (recarga al momento)
+    //  · Cambios nuevos en la cabina (página) → aviso "Cambios nuevos": se descargan, se guardan en el celular y se abren
+    // La cabina SIEMPRE se abre desde la copia guardada en el celular: nunca se queda en blanco por falta de señal.
     private volatile boolean revisando = false;
     private File apkNuevo = null;
-    private volatile String webCargada = null;      // huella de la cabina que está abierta en pantalla
-    private volatile boolean cargadaSinRed = false;  // la cabina en pantalla es la copia de respaldo (sin internet)
     private String pospuestoApk = null, pospuestoWeb = null;   // "Más tarde": no vuelve a preguntar hasta que entres de nuevo
     private android.app.AlertDialog aviso = null;
 
@@ -476,37 +481,46 @@ public class MainActivity extends Activity {
         return false;
     }
 
-    private String leerTexto(String archivo) {
+    private byte[] bajar(String ruta, int espera) {
         try {
-            HttpURLConnection c = (HttpURLConnection) new URL(BASE + "descargas/" + archivo + "?v=" + System.currentTimeMillis()).openConnection();
-            c.setUseCaches(false); c.setConnectTimeout(8000); c.setReadTimeout(8000);
+            HttpURLConnection c = (HttpURLConnection) new URL(BASE + ruta + (ruta.contains("?") ? "&" : "?") + "v=" + System.currentTimeMillis()).openConnection();
+            c.setUseCaches(false); c.setConnectTimeout(espera); c.setReadTimeout(espera);
+            c.setRequestProperty("Cache-Control", "no-cache");
             if (c.getResponseCode() != 200) return null;
-            try (InputStream in = c.getInputStream()) { return new String(leerTodo(in), "UTF-8").trim(); }
+            try (InputStream in = c.getInputStream()) { return leerTodo(in); }
         } catch (Exception e) { return null; }
     }
 
-    // al cargar la cabina se anota su huella, para saber después si se publicó algo nuevo
-    private void anotarWebCargada() {
-        new Thread(() -> { String h = leerTexto("cabina-version.txt"); if (h != null && !h.isEmpty()) webCargada = h; }).start();
+    private String leerTexto(String archivo) {
+        byte[] b = bajar("descargas/" + archivo, 8000);
+        try { return b == null ? null : new String(b, "UTF-8").trim(); } catch (Exception e) { return null; }
     }
 
-    private void revisarActualizacion() {
-        if (revisando || !hayInternet() || isFinishing()) return;
+    private void revisarActualizacion() { revisarActualizacion(false); }
+
+    private void revisarActualizacion(final boolean manual) {
+        if (revisando || isFinishing()) return;
+        if (!hayInternet()) { if (manual) Toast.makeText(this, "Sin internet: no se puede revisar ahora", Toast.LENGTH_LONG).show(); return; }
         revisando = true;
         new Thread(() -> {
+            boolean hubo = false;
             try {
                 String pub = leerTexto("version.txt");
-                if (pub != null && esMasNueva(pub, VERSION_APP) && !pub.equals(pospuestoApk)) {
+                if (pub != null && esMasNueva(pub, VERSION_APP) && (manual || !pub.equals(pospuestoApk))) {
                     String notas = leerTexto("novedades.txt");
+                    hubo = true;
                     runOnUiThread(() -> avisoApk(pub, notas));
                     return;
                 }
                 String web = leerTexto("cabina-version.txt");
-                boolean vieja = webCargada != null ? !web.equals(webCargada) : cargadaSinRed;
-                if (web != null && !web.isEmpty() && vieja && !web.equals(pospuestoWeb)) {
+                if (web != null && web.matches("[0-9a-f]{6,40}") && !web.equals(webLocal()) && (manual || !web.equals(pospuestoWeb))) {
+                    hubo = true;
                     runOnUiThread(() -> avisoWeb(web));
                 }
-            } finally { revisando = false; }
+            } finally {
+                revisando = false;
+                if (manual && !hubo) runOnUiThread(() -> Toast.makeText(this, "✔ Ya tienes la versión más reciente", Toast.LENGTH_LONG).show());
+            }
         }).start();
     }
 
@@ -531,12 +545,64 @@ public class MainActivity extends Activity {
         if (isFinishing() || hayAvisoAbierto()) return;
         aviso = new android.app.AlertDialog.Builder(this, android.app.AlertDialog.THEME_DEVICE_DEFAULT_DARK)
                 .setTitle("⬆ Cambios nuevos en la cabina")
-                .setMessage("Se publicaron mejoras en la Cabina 360.\n\nToca ACTUALIZAR para cargarlas ahora (tarda unos segundos).")
+                .setMessage("Se publicaron mejoras en la Cabina 360.\n\nToca ACTUALIZAR para descargarlas (tarda unos segundos). Quedan guardadas en el celular y funcionan aunque no haya señal.")
                 .setCancelable(false)
-                .setPositiveButton("ACTUALIZAR", (d, w) -> { webCargada = web; cargarFresca(destino(null)); })
+                .setPositiveButton("ACTUALIZAR", (d, w) -> descargarWeb(web))
                 .setNegativeButton("Más tarde", (d, w) -> pospuestoWeb = web)
                 .create();
         aviso.show();
+    }
+
+    // baja las páginas nuevas a una carpeta aparte; solo si TODAS llegaron completas reemplaza la copia del celular
+    private void descargarWeb(String web) {
+        final android.widget.ProgressBar barra = new android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        barra.setMax(PAGINAS.length);
+        int m = (int) (24 * getResources().getDisplayMetrics().density);
+        barra.setPadding(m, m / 2, m, m / 2);
+        aviso = new android.app.AlertDialog.Builder(this, android.app.AlertDialog.THEME_DEVICE_DEFAULT_DARK)
+                .setTitle("Descargando cambios de la cabina…")
+                .setView(barra)
+                .setCancelable(false)
+                .create();
+        aviso.show();
+        new Thread(() -> {
+            File nuevo = new File(getFilesDir(), "sitio-nuevo"), actual = new File(getFilesDir(), "sitio");
+            borrar(nuevo);
+            boolean bien = nuevo.mkdirs();
+            for (int i = 0; bien && i < PAGINAS.length; i++) {
+                String f = PAGINAS[i];
+                byte[] b = bajar(f, 20000);
+                if (b == null || b.length < 20) { bien = false; break; }
+                if (f.endsWith(".html")) {
+                    String t; try { t = new String(b, "UTF-8").toLowerCase(); } catch (Exception e) { t = ""; }
+                    if (!t.contains("</html>")) { bien = false; break; }     // página cortada: no se usa
+                }
+                try (OutputStream o = new FileOutputStream(new File(nuevo, f))) { o.write(b); } catch (Exception e) { bien = false; break; }
+                final int hechos = i + 1;
+                runOnUiThread(() -> barra.setProgress(hechos));
+            }
+            final boolean listo;
+            if (bien) {
+                synchronized (CANDADO) {
+                    borrar(actual);
+                    listo = nuevo.renameTo(actual);
+                }
+                if (listo) preferencias().edit().putString("webLocal", web).apply();
+            } else { borrar(nuevo); listo = false; }
+            runOnUiThread(() -> {
+                if (aviso != null) aviso.dismiss();
+                if (listo) { Toast.makeText(this, "✔ Cabina actualizada", Toast.LENGTH_SHORT).show(); cargarFresca(destino(null)); }
+                else Toast.makeText(this, "No se pudo descargar completo. Sigues con la versión guardada; intenta de nuevo con buena señal.", Toast.LENGTH_LONG).show();
+            });
+        }).start();
+    }
+
+    private static void borrar(File f) {
+        if (f == null || !f.exists()) return;
+        File[] hijos = f.listFiles();
+        if (hijos != null) for (File h : hijos) borrar(h);
+        //noinspection ResultOfMethodCallIgnored
+        f.delete();
     }
 
     private void descargarApk(String pub) {
@@ -640,6 +706,50 @@ public class MainActivity extends Activity {
         } catch (Exception e) { return null; }
     }
 
+    // ---------------- COPIA DE LA CABINA EN EL CELULAR
+    // Las páginas de la cabina se abren siempre desde el celular (al instante, con o sin señal):
+    // primero la última descargada con ACTUALIZAR; si no hay, la que viene dentro de la app.
+    private static final String[] PAGINAS = {"cabina.html", "activar-cabina.html", "app.html", "config.js", "cabina.webmanifest", "sw.js"};
+    private static final Object CANDADO = new Object();
+
+    private static boolean esPagina(String f) {
+        for (String x : PAGINAS) if (x.equals(f)) return true;
+        return false;
+    }
+
+    private String webLocal() { return preferencias().getString("webLocal", ""); }
+
+    private String leerAsset(String ruta) {
+        try (InputStream in = getAssets().open(ruta)) { return new String(leerTodo(in), "UTF-8").trim(); } catch (Exception e) { return ""; }
+    }
+
+    // app recién instalada o actualizada: se usa la cabina que trae esta versión de la app
+    private void prepararCopiaLocal() {
+        long codigo = 0;
+        try { codigo = getPackageManager().getPackageInfo(getPackageName(), 0).getLongVersionCode(); } catch (Exception ignored) { }
+        SharedPreferences pr = preferencias();
+        if (pr.getLong("apkCodigo", -1) != codigo) {
+            synchronized (CANDADO) { borrar(new File(getFilesDir(), "sitio")); }
+            pr.edit().putLong("apkCodigo", codigo).putString("webLocal", leerAsset("sitio/cabina-version.txt")).apply();
+        }
+    }
+
+    private WebResourceResponse paginaLocal(String f) {
+        synchronized (CANDADO) {
+            File x = new File(getFilesDir(), "sitio/" + f);
+            if (x.isFile() && x.length() > 0) {
+                try {
+                    HashMap<String, String> h = new HashMap<>();
+                    h.put("Access-Control-Allow-Origin", "*");
+                    h.put("Cache-Control", "no-store");
+                    String m = tipoMime(f);
+                    return new WebResourceResponse(m, m.startsWith("text/") || m.endsWith("json") ? "UTF-8" : null, 200, "OK", h, new FileInputStream(x));
+                } catch (Exception ignored) { }
+            }
+        }
+        return desdeAssets("sitio/" + f);
+    }
+
     private WebResourceResponse respaldo(Uri u) {
         try {
             String h = u.getHost() == null ? "" : u.getHost();
@@ -647,25 +757,21 @@ public class MainActivity extends Activity {
             // IA del detector de rostro: siempre desde la app (más rápido y funciona sin señal)
             if (h.equals("cdn.jsdelivr.net") && p.startsWith(MP)) return desdeAssets("ia/" + p.substring(MP.length()));
             if (h.equals("storage.googleapis.com") && p.endsWith("/face_landmarker.task")) return desdeAssets("ia/face_landmarker.task");
-            // páginas de la cabina: desde la app solo cuando no hay internet
-            if (h.endsWith("ammedinas.github.io") && p.startsWith("/am-medinas/") && (sinRed || !hayInternet())) {
+            if (h.endsWith("ammedinas.github.io") && p.startsWith("/am-medinas/")) {
                 String f = p.substring("/am-medinas/".length());
                 if (f.isEmpty()) f = "activar-cabina.html";
-                return desdeAssets("sitio/" + f);
+                if (esPagina(f)) return paginaLocal(f);                                   // la cabina: siempre desde el celular
+                if (sinRed || !hayInternet()) return desdeAssets("sitio/" + f);         // íconos, etc. sin señal
             }
         } catch (Exception ignored) { }
         return null;
     }
 
     private void cargarFresca(String url) {
-        // con internet: nada de caché (siempre la versión nueva); sin internet: abre la última que se guardó
         boolean red = hayInternet();
         if (red) sinRed = false;
-        cargadaSinRed = !red;
-        webCargada = null;
         web.getSettings().setCacheMode(red ? WebSettings.LOAD_NO_CACHE : WebSettings.LOAD_CACHE_ELSE_NETWORK);
         web.loadUrl(fresca(url));
-        if (red) anotarWebCargada();
     }
 
     @Override

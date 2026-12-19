@@ -57,6 +57,8 @@ jobs:
           # páginas de la cabina (ofuscadas igual que en la página publicada)
           cp cabina.html activar-cabina.html app.html config.js cabina.webmanifest sw.js "$A/sitio/"
           cp -r iconos "$A/sitio/"
+          # huella de la cabina que viene dentro de la app (misma fórmula que la página publicada)
+          cat cabina.html activar-cabina.html app.html config.js | sha1sum | cut -c1-12 > "$A/sitio/cabina-version.txt"
           npm i --no-save javascript-obfuscator@4.1.1
           node .github/scripts/construir.js "$A/sitio"
           # IA del detector de rostro (MediaPipe) para que funcione sin señal

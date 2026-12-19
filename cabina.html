@@ -970,7 +970,7 @@ else if (!APP && /Android/i.test(navigator.userAgent) && !sessionStorage.getItem
 } else if (!APP && /Android/i.test(navigator.userAgent)) {
   $('#modoApp').innerHTML = '<span style="color:#ff6b81">⚠ Modo web: el control negro no dispara aquí; toca la pantalla</span>';
 }
-if (APP) (async () => {                                     // la app avisa sola cuando hay una versión nueva del APK
+if (APP && !APP.buscarActualizacion) (async () => {   // apps anteriores: avisa cuando hay una versión nueva del APK
   try {
     const tiene = APP.versionApp ? APP.versionApp() : '1.7';
     const r = await fetch('descargas/version.txt?chk=' + Date.now(), { cache: 'no-store' });
@@ -1186,7 +1186,7 @@ async function actualizarApp() {
   const u = new URL(location.href); u.searchParams.set('v', Date.now().toString(36));
   location.replace(u.toString());
 }
-$('#bAct').onclick = actualizarApp;
+$('#bAct').onclick = () => (APP && APP.buscarActualizacion ? APP.buscarActualizacion() : actualizarApp());   // en la app: aviso de actualización
 let firmaPublicada = null;
 async function hayVersionNueva() {
   try {
@@ -1197,7 +1197,7 @@ async function hayVersionNueva() {
     return f !== firmaPublicada;
   } catch (e) { return false; }
 }
-setInterval(async () => {                                   // cada 5 min: si publicamos cambios y la cabina está libre, se actualiza sola
+if (!(APP && APP.buscarActualizacion)) setInterval(async () => {   // cada 5 min (en la app nueva lo hace el aviso de ACTUALIZAR): si publicamos cambios y la cabina está libre, se actualiza sola
   if (ocupado || !$('#pIni') || $('#pIni').classList.contains('hidden') || !$('#set').classList.contains('hidden')) return;
   if (await hayVersionNueva()) actualizarApp();
 }, 5 * 60 * 1000);
