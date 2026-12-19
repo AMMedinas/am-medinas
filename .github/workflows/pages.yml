@@ -35,6 +35,9 @@ jobs:
             --exclude='package.json' --exclude='package-lock.json' --exclude='.gitignore' \
             ./ _src/
           cp -a _src/. _site/
+          # huella de la cabina: cambia solo cuando cambian las páginas de la cabina (la app avisa "Cambios nuevos")
+          mkdir -p _site/descargas
+          cat cabina.html activar-cabina.html app.html config.js | sha1sum | cut -c1-12 > _site/descargas/cabina-version.txt
 
       - name: Ofuscar el JavaScript en línea
         run: node .github/scripts/construir.js _site

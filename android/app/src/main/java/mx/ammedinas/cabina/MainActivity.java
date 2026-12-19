@@ -114,6 +114,8 @@ public class MainActivity extends Activity {
                 // sin señal en el salón: se abre la copia de respaldo que viene dentro de la app
                 if (req.isForMainFrame() && !sinRed) {
                     sinRed = true;
+                    cargadaSinRed = true;
+                    webCargada = null;
                     final String u = req.getUrl().toString();
                     runOnUiThread(() -> { Toast.makeText(MainActivity.this, "Sin internet: se abre la cabina de respaldo", Toast.LENGTH_LONG).show(); web.loadUrl(u); });
                 }
@@ -141,7 +143,7 @@ public class MainActivity extends Activity {
 
         try { VERSION_APP = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception ignored) { }
         cargarFresca(destino(getIntent()));   // siempre la última versión publicada
-        revisarActualizacion();               // si hay una app nueva publicada, se descarga e instala sola
+        revisarActualizacion();               // si hay algo nuevo publicado, aparece el aviso "Actualización disponible"
         if (!tieneCamara()) pedirPermisos();
         Toast.makeText(this, "App Cabina 360 lista: el control negro inicia la toma", Toast.LENGTH_LONG).show();
     }
@@ -453,9 +455,15 @@ public class MainActivity extends Activity {
     }
 
 
-    // ---------------- auto-actualización de la app: al abrir el ícono revisa la versión publicada
-    private boolean revisando = false;
+    // ---------------- actualizaciones estilo Play Store: al entrar revisa y PREGUNTA si quieres actualizar
+    //  · App nueva (APK)          → aviso "Actualización disponible" con botón ACTUALIZAR (descarga con barra e instala)
+    //  · Cambios nuevos en la cabina (página) → aviso "Cambios nuevos" con botón ACTUALIZAR (recarga al momento)
+    private volatile boolean revisando = false;
     private File apkNuevo = null;
+    private volatile String webCargada = null;      // huella de la cabina que está abierta en pantalla
+    private volatile boolean cargadaSinRed = false;  // la cabina en pantalla es la copia de respaldo (sin internet)
+    private String pospuestoApk = null, pospuestoWeb = null;   // "Más tarde": no vuelve a preguntar hasta que entres de nuevo
+    private android.app.AlertDialog aviso = null;
 
     private static boolean esMasNueva(String pub, String tengo) {
         try {
@@ -468,27 +476,106 @@ public class MainActivity extends Activity {
         return false;
     }
 
+    private String leerTexto(String archivo) {
+        try {
+            HttpURLConnection c = (HttpURLConnection) new URL(BASE + "descargas/" + archivo + "?v=" + System.currentTimeMillis()).openConnection();
+            c.setUseCaches(false); c.setConnectTimeout(8000); c.setReadTimeout(8000);
+            if (c.getResponseCode() != 200) return null;
+            try (InputStream in = c.getInputStream()) { return new String(leerTodo(in), "UTF-8").trim(); }
+        } catch (Exception e) { return null; }
+    }
+
+    // al cargar la cabina se anota su huella, para saber después si se publicó algo nuevo
+    private void anotarWebCargada() {
+        new Thread(() -> { String h = leerTexto("cabina-version.txt"); if (h != null && !h.isEmpty()) webCargada = h; }).start();
+    }
+
     private void revisarActualizacion() {
-        if (revisando || !hayInternet()) return;
+        if (revisando || !hayInternet() || isFinishing()) return;
         revisando = true;
         new Thread(() -> {
             try {
-                HttpURLConnection c = (HttpURLConnection) new URL(BASE + "descargas/version.txt?v=" + System.currentTimeMillis()).openConnection();
-                c.setUseCaches(false); c.setConnectTimeout(8000); c.setReadTimeout(8000);
-                String pub;
-                try (InputStream in = c.getInputStream()) { pub = new String(leerTodo(in), "UTF-8").trim(); }
-                if (!esMasNueva(pub, VERSION_APP)) { revisando = false; return; }
-                runOnUiThread(() -> Toast.makeText(this, "Actualizando la app a la versión " + pub + "…", Toast.LENGTH_LONG).show());
+                String pub = leerTexto("version.txt");
+                if (pub != null && esMasNueva(pub, VERSION_APP) && !pub.equals(pospuestoApk)) {
+                    String notas = leerTexto("novedades.txt");
+                    runOnUiThread(() -> avisoApk(pub, notas));
+                    return;
+                }
+                String web = leerTexto("cabina-version.txt");
+                boolean vieja = webCargada != null ? !web.equals(webCargada) : cargadaSinRed;
+                if (web != null && !web.isEmpty() && vieja && !web.equals(pospuestoWeb)) {
+                    runOnUiThread(() -> avisoWeb(web));
+                }
+            } finally { revisando = false; }
+        }).start();
+    }
+
+    private boolean hayAvisoAbierto() { return aviso != null && aviso.isShowing(); }
+
+    private void avisoApk(String pub, String notas) {
+        if (isFinishing() || hayAvisoAbierto()) return;
+        String texto = "Hay una versión nueva de la app Cabina 360.\n\nTienes: " + VERSION_APP + "\nNueva: " + pub
+                + (notas != null && !notas.isEmpty() ? "\n\nNovedades: " + notas : "")
+                + "\n\nAl terminar la descarga, Android te pedirá confirmar con \"Actualizar\".";
+        aviso = new android.app.AlertDialog.Builder(this, android.app.AlertDialog.THEME_DEVICE_DEFAULT_DARK)
+                .setTitle("⬆ Actualización disponible")
+                .setMessage(texto)
+                .setCancelable(false)
+                .setPositiveButton("ACTUALIZAR", (d, w) -> descargarApk(pub))
+                .setNegativeButton("Más tarde", (d, w) -> pospuestoApk = pub)
+                .create();
+        aviso.show();
+    }
+
+    private void avisoWeb(String web) {
+        if (isFinishing() || hayAvisoAbierto()) return;
+        aviso = new android.app.AlertDialog.Builder(this, android.app.AlertDialog.THEME_DEVICE_DEFAULT_DARK)
+                .setTitle("⬆ Cambios nuevos en la cabina")
+                .setMessage("Se publicaron mejoras en la Cabina 360.\n\nToca ACTUALIZAR para cargarlas ahora (tarda unos segundos).")
+                .setCancelable(false)
+                .setPositiveButton("ACTUALIZAR", (d, w) -> { webCargada = web; cargarFresca(destino(null)); })
+                .setNegativeButton("Más tarde", (d, w) -> pospuestoWeb = web)
+                .create();
+        aviso.show();
+    }
+
+    private void descargarApk(String pub) {
+        final android.widget.ProgressBar barra = new android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        barra.setMax(100);
+        barra.setIndeterminate(true);
+        int m = (int) (24 * getResources().getDisplayMetrics().density);
+        barra.setPadding(m, m / 2, m, m / 2);
+        aviso = new android.app.AlertDialog.Builder(this, android.app.AlertDialog.THEME_DEVICE_DEFAULT_DARK)
+                .setTitle("Descargando versión " + pub + "…")
+                .setView(barra)
+                .setCancelable(false)
+                .create();
+        aviso.show();
+        new Thread(() -> {
+            try {
                 File dir = new File(getCacheDir(), "compartir"); dir.mkdirs();
                 File apk = new File(dir, "CabinaAMM360-" + pub + ".apk");
                 HttpURLConnection d = (HttpURLConnection) new URL(BASE + "descargas/CabinaAMM360.apk?v=" + pub + "-" + System.currentTimeMillis()).openConnection();
                 d.setUseCaches(false); d.setConnectTimeout(15000); d.setReadTimeout(60000);
+                final int total = d.getContentLength();
                 try (InputStream in = d.getInputStream(); OutputStream out = new FileOutputStream(apk)) {
-                    byte[] buf = new byte[65536]; int n; while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                    byte[] buf = new byte[65536]; int n; long llevo = 0; int ultimo = -1;
+                    while ((n = in.read(buf)) > 0) {
+                        out.write(buf, 0, n); llevo += n;
+                        if (total > 0) {
+                            final int pct = (int) (llevo * 100 / total);
+                            if (pct != ultimo) { ultimo = pct; runOnUiThread(() -> { barra.setIndeterminate(false); barra.setProgress(pct); }); }
+                        }
+                    }
                 }
                 apkNuevo = apk;
-                runOnUiThread(this::instalarNuevo);
-            } catch (Exception e) { revisando = false; }
+                runOnUiThread(() -> { if (aviso != null) aviso.dismiss(); instalarNuevo(); });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    if (aviso != null) aviso.dismiss();
+                    Toast.makeText(this, "No se pudo descargar la actualización. Revisa el internet y vuelve a entrar.", Toast.LENGTH_LONG).show();
+                });
+            }
         }).start();
     }
 
@@ -501,7 +588,7 @@ public class MainActivity extends Activity {
         if (apkNuevo == null || !apkNuevo.exists()) return;
         if (!getPackageManager().canRequestPackageInstalls()) {
             // una sola vez: Android pide permitir que esta app instale sus actualizaciones
-            Toast.makeText(this, "Activa \"Permitir de esta fuente\" y regresa: la actualización se instala sola", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "Activa \"Permitir de esta fuente\" y regresa: la actualización sigue sola", Toast.LENGTH_LONG).show();
             try { startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()))); } catch (Exception ignored) { }
             return;   // al regresar (onResume) se vuelve a intentar
         }
@@ -510,6 +597,7 @@ public class MainActivity extends Activity {
             Intent i = new Intent(Intent.ACTION_VIEW).setDataAndType(u, "application/vnd.android.package-archive")
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(i);
+            apkNuevo = null;
         } catch (Exception e) { Toast.makeText(this, "No se pudo abrir la actualización", Toast.LENGTH_LONG).show(); }
     }
 
@@ -573,18 +661,25 @@ public class MainActivity extends Activity {
         // con internet: nada de caché (siempre la versión nueva); sin internet: abre la última que se guardó
         boolean red = hayInternet();
         if (red) sinRed = false;
+        cargadaSinRed = !red;
+        webCargada = null;
         web.getSettings().setCacheMode(red ? WebSettings.LOAD_NO_CACHE : WebSettings.LOAD_CACHE_ELSE_NETWORK);
         web.loadUrl(fresca(url));
+        if (red) anotarWebCargada();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         web.onResume();
-        // si la app estuvo en segundo plano más de 2 minutos (por ejemplo, se cerró y se vuelve a tocar el ícono),
-        // se recarga con lo último publicado; al volver rápido de WhatsApp no se recarga
-        if (apkNuevo != null && getPackageManager().canRequestPackageInstalls()) { instalarNuevo(); apkNuevo = null; }
-        else if (enPausaDesde > 0 && System.currentTimeMillis() - enPausaDesde > 120000) { cargarFresca(destino(null)); revisando = false; revisarActualizacion(); }
+        if (apkNuevo != null && getPackageManager().canRequestPackageInstalls()) { instalarNuevo(); }
+        else if (enPausaDesde > 0 && System.currentTimeMillis() - enPausaDesde > 120000) {
+            // volviste a entrar después de 2 minutos o más: se vuelve a preguntar aunque antes dijeras "Más tarde"
+            pospuestoApk = null; pospuestoWeb = null;
+            revisarActualizacion();
+        } else if (enPausaDesde > 0 && System.currentTimeMillis() - enPausaDesde > 15000) {
+            revisarActualizacion();   // entrada corta (no al volver al instante de WhatsApp): solo revisa, respeta "Más tarde"
+        }
         enPausaDesde = 0;
     }
 

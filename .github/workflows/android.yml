@@ -66,6 +66,10 @@ jobs:
           cp "$T/package/wasm/"*.js "$T/package/wasm/"*.wasm "$A/ia/wasm/"
           curl -fsSL -o "$A/ia/face_landmarker.task" https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task
           du -sh "$A"/*; ls -la "$A/sitio" "$A/ia" "$A/ia/wasm"
+      - name: Número de versión nuevo en cada compilación
+        run: |
+          echo "APP_VERSION_CODE=$((100 + ${{ github.run_number }}))" >> "$GITHUB_ENV"
+          echo "APP_VERSION_NAME=3.${{ github.run_number }}" >> "$GITHUB_ENV"
       - name: Compilar la app
         id: build
         continue-on-error: true
@@ -82,8 +86,9 @@ jobs:
           if [ "${{ steps.build.outcome }}" = "success" ]; then
             cp android/app/build/outputs/apk/release/app-release.apk descargas/CabinaAMM360.apk
             echo "OK $(date -u +%Y-%m-%dT%H:%M:%SZ) ${GITHUB_SHA}" > android/estado.txt
-            grep -oP "versionName '\K[^']+" android/app/build.gradle > descargas/version.txt
-            git add descargas/CabinaAMM360.apk android/estado.txt descargas/version.txt
+            echo "$APP_VERSION_NAME" > descargas/version.txt
+            git log -1 --format=%s "$GITHUB_SHA" | sed -E 's/^(AM Medinas|Claude) //' | cut -c1-300 > descargas/novedades.txt
+            git add descargas/CabinaAMM360.apk android/estado.txt descargas/version.txt descargas/novedades.txt
           else
             { echo "ERROR $(date -u +%Y-%m-%dT%H:%M:%SZ) ${GITHUB_SHA}"; grep -n -E "error:|FAILURE|What went wrong|Could not|e: " /tmp/compilacion.log | head -80; echo '-----'; tail -c 30000 /tmp/compilacion.log; } > android/estado.txt
             git add android/estado.txt

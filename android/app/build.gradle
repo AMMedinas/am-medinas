@@ -7,8 +7,9 @@ android {
         applicationId 'mx.ammedinas.cabina'
         minSdk 29
         targetSdk 34
-        versionCode 12
-        versionName '2.1'
+        // La versión sube sola en cada compilación (la pone GitHub): así el celular detecta que hay una nueva
+        versionCode((System.getenv('APP_VERSION_CODE') ?: '12') as int)
+        versionName(System.getenv('APP_VERSION_NAME') ?: '2.1')
     }
 
     // --- Firma real (opcional): se usa solo si existe el keystore y una contraseña.
