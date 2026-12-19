@@ -1,1 +1,1 @@
-La cabina abre siempre al instante desde el celular (nunca en blanco por falta de señal); los cambios nuevos se descargan con el botón ACTUALIZAR
+Botón Finalizar evento y pantalla para configurar el nuevo con stickers; el invitado elige sticker y marco en cada toma; 2 fotos y video de 20 s con marco; la app se revisa sola al abrir para estar siempre lista
