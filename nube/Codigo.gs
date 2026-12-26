@@ -52,7 +52,7 @@ const resp0_ = () => ({ sel: null, visitas: 0, eventos: [], invitados: [], resen
 function anota_(id, fn) { return turno_(() => { const T = leer_('respuestas', {}), r = Object.assign(resp0_(), T[id] || {}); const x = fn(r); r.eventos = r.eventos.slice(-200); T[id] = r; poner_('respuestas', T); return x; }); }
 function avisa_(g, llave, asunto, texto) {
   const c = CacheService.getScriptCache(), k = 'av_' + llave + g.id; if (llave && c.get(k)) return; if (llave) c.put(k, '1', 21600);
-  try { MailApp.sendEmail(Session.getEffectiveUser().getEmail(), asunto, texto + '\n\nGalería: ' + g.titulo + '\nAM Medinas Estudio'); } catch (x) {}
+  try { MailApp.sendEmail(raiz_().getOwner().getEmail(), asunto, texto + '\n\nGalería: ' + g.titulo + '\nAM Medinas Estudio'); } catch (x) {}
 }
 const ahora_ = () => new Date().toISOString();
 
