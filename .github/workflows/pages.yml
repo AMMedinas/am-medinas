@@ -31,7 +31,7 @@ jobs:
           rm -rf _src _site
           rsync -a \
             --exclude='.git' --exclude='.github' --exclude='node_modules' \
-            --exclude='_src' --exclude='_site' --exclude='android' \
+            --exclude='_src' --exclude='_site' --exclude='android' --exclude='nube' \
             --exclude='package.json' --exclude='package-lock.json' --exclude='.gitignore' \
             ./ _src/
           cp -a _src/. _site/
