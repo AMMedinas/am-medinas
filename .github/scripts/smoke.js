@@ -9,7 +9,7 @@ const { chromium } = require('playwright');
 
 const PAGINAS = [
   'index.html', 'foraneo.html', 'tienda.html', 'firmar-am.html', 'activar-cabina.html',
-  'cabina.html', 'app.html', 'carisma/index.html', 'papel/index.html',
+  'cabina.html', 'app.html', 'carisma/index.html', 'papel/index.html', 'estudio/index.html',
 ];
 
 const MIME = { '.html':'text/html', '.js':'text/javascript', '.json':'application/json',

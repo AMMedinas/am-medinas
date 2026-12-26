@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10184f">
+<meta name="referrer" content="no-referrer">
+<title>AM Medinas Estudio</title>
+<meta name="description" content="Fotografía y video profesional para XV años, bodas y fiestas en San Juan del Río, y ventas por catálogo.">
+<link rel="icon" type="image/png" href="../iconos/icono-192.png">
+<link rel="apple-touch-icon" href="../iconos/icono-180.png">
+<link rel="manifest" href="app.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<script src="../config.js"></script>
+<script src="qrcode.js"></script>
+<style>
+:root{--navy:#10184f;--navy2:#1d2875;--gold:#e8b94a;--gold-d:#7a5600;--ink:#171c3d;--muted:#565d80;--line:#d3d8ea;--bg:#f3f5fb;--card:#fff;--rosa:#a43c50;--ok:#17734a;--bad:#b3261e;--film:#0b0e24;color-scheme:light}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 Archivo,system-ui,sans-serif;overflow-wrap:normal;word-break:normal;hyphens:none}
+h1,h2,h3{font-stretch:112%;line-height:1.12;margin:0;text-wrap:balance}
+h1{font-size:clamp(1.9rem,7vw,3.1rem);font-weight:800}h2{font-size:1.5rem;font-weight:750}h3{font-size:1.08rem;font-weight:700}
+p{margin:0}a{color:var(--navy2)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+[hidden]{display:none!important}
+.w{max-width:1040px;margin:auto;padding-inline:16px}
+.m{color:var(--muted)}.s{font-size:.9rem}.n{font-variant-numeric:tabular-nums}
+.b{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:9px 18px;border:1.5px solid var(--navy);border-radius:8px;background:transparent;color:var(--navy);font-weight:700;text-decoration:none;text-align:center;cursor:pointer;line-height:1.2}
+.b.p{background:var(--navy);color:#fff}.b.g{background:var(--gold);border-color:var(--gold);color:#1c1500}.b.wa{background:#17734a;border-color:#17734a;color:#fff}
+.b.c{min-height:40px;padding:6px 12px;font-size:.92rem}.b.x{border-color:transparent;color:var(--bad)}.b:disabled{opacity:.5;cursor:wait}
+.f{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.sp{justify-content:space-between}
+.stack{display:grid;gap:14px}.stack>*{min-width:0}
+/* público */
+.top{background:var(--navy);color:#fff;padding-top:env(safe-area-inset-top)}
+.top .w{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:10px}
+.top img{width:48px;height:48px;object-fit:contain}
+.ant{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ant canvas{width:100%;height:auto;display:block;background:#dfe3f1}
+.qr{background:#fff;padding:14px;width:min(260px,100%);justify-self:center}.qr svg{display:block;width:100%;height:auto}
+.marca{display:flex;gap:10px;align-items:center;font-weight:800;font-stretch:112%;font-size:1.1rem;color:#fff;text-decoration:none}
+.top a.s{color:#fff}
+.hero{background:var(--navy);color:#fff;padding:22px 0 34px;overflow:hidden}
+.hero p{color:#d5daf5;max-width:52ch;margin:12px 0 18px}
+.hero .b:not(.g){color:#fff;border-color:#8f99d8}
+.tira{margin:26px 0 0;background:var(--film);padding:22px 0;position:relative}
+.tira::before,.tira::after{content:"";position:absolute;left:0;right:0;height:9px;background:repeating-linear-gradient(90deg,transparent 0 9px,#fff 9px 22px,transparent 22px 27px);opacity:.88}
+.tira::before{top:6px}.tira::after{bottom:6px}
+.cuadros{display:flex;gap:8px;overflow-x:auto;padding:0 16px;scrollbar-width:none;justify-content:safe center}
+.cuadros figure{margin:0;position:relative;flex:none}
+.cuadros img{height:clamp(170px,42vw,270px);width:auto;display:block}
+.cuadros figcaption{color:var(--gold);font-size:.8rem;font-weight:700;padding-top:3px}
+.elegida::after{content:"";position:absolute;inset:-6px -5px 16px;border:5px solid var(--gold);border-radius:47% 53% 50% 50%/52% 46% 54% 48%;transform:rotate(-3deg);pointer-events:none}
+.neg{display:grid;grid-template-columns:1fr 1fr;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.neg button{border:0;background:none;padding:14px 8px;font-weight:700;border-bottom:4px solid transparent;cursor:pointer;color:var(--muted);line-height:1.2}
+.neg [aria-selected=true]{color:var(--navy);border-color:var(--gold)}.neg button:last-child[aria-selected=true]{color:var(--rosa);border-color:var(--rosa)}
+.sec{padding-block:30px}
+.paq{background:#fff;border-top:5px solid var(--navy);padding:18px;display:grid;gap:10px;align-content:start}
+.paq.top2{border-color:var(--gold)}
+.precio{font-size:2rem;font-weight:800;font-stretch:112%;font-variant-numeric:tabular-nums;line-height:1}
+.paq ul{margin:0;padding-left:19px}.paq .b{justify-self:start}
+.rej{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr))}
+.prods{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(155px,1fr))}
+.prod{background:#fff;border-radius:8px;overflow:hidden;display:flex;flex-direction:column}
+.prod img{width:100%;aspect-ratio:1;object-fit:contain;background:#fff;display:block}
+.prod>div{padding:10px;display:grid;gap:4px;align-content:start;flex:1}
+.prod h3{font-size:.95rem;font-stretch:100%}.prod b{color:var(--rosa);font-size:1.15rem}
+.pie{padding:26px 0 calc(30px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+/* galería */
+.gal{background:var(--film);color:#fff;min-height:100vh;min-height:100dvh}
+.gal .m{color:#b9c0e6}.gal .b{border-color:#8f99d8;color:#fff}.gal .b.g{color:#1c1500;border-color:var(--gold)}.gal a:not(.b){color:var(--gold)}
+.gal iframe{width:100%;height:62vh;border:0;background:#fff;display:block}
+.hoja{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:6px}
+.cd{position:relative;aspect-ratio:3/2;border:0;background:#20264f;color:#e6e9fb;font-weight:700;cursor:pointer;font-variant-numeric:tabular-nums;padding:0}
+.cd[aria-pressed=true]{background:#38407c;color:#fff}
+.cd[aria-pressed=true]::after{content:"";position:absolute;inset:3px 5px;border:3px solid var(--gold);border-radius:47% 53% 50% 50%/55% 45%;transform:rotate(-5deg)}
+.barra{position:sticky;bottom:0;background:var(--navy);padding:12px 0 calc(12px + env(safe-area-inset-bottom));margin-top:24px}
+.gal textarea,.gal input,.gal select{background:#fff;color:var(--ink)}
+/* panel */
+.panel{padding-block:18px calc(100px + env(safe-area-inset-bottom))}
+.nav{position:fixed;bottom:0;left:0;right:0;background:var(--navy);display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:9}
+.nav button{border:0;background:none;color:#c5ccf2;padding:13px 2px 12px;font-size:.84rem;font-weight:650;cursor:pointer;border-top:4px solid transparent}
+.nav [aria-current=page]{color:#fff;border-color:var(--gold)}
+.card{background:var(--card);border-radius:8px;padding:16px;display:grid;gap:10px}.card>*{min-width:0}
+.fila{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
+.fila:first-of-type{border-top:0}.fila>div{min-width:0}
+button.fila{width:100%;background:none;border-width:1px 0 0;text-align:left;cursor:pointer}
+.cifras{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:1px;background:var(--line);border-radius:8px;overflow:hidden}
+.cifras:has(>:nth-child(4)){grid-template-columns:1fr 1fr}
+@media(min-width:700px){.cifras:has(>:nth-child(4)){grid-template-columns:repeat(4,1fr)}}
+.cifras>div{background:#fff;padding:14px}.cifras b{display:block;font-size:1.4rem;font-variant-numeric:tabular-nums}
+.et{display:inline-block;padding:2px 9px;border-radius:4px;font-size:.84rem;font-weight:700;background:#e3e7f6;white-space:nowrap}.et.ok{background:#d5eee1;color:#0d5534}.et.no{background:#fbdedb;color:#8c1d18}.et.av{background:#fbedc9;color:var(--gold-d)}
+.prog{height:9px;background:#dfe3f1;border-radius:5px;overflow:hidden}.prog i{display:block;height:100%;background:var(--ok)}
+.mes{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
+.mes button{border:0;background:#fff;min-height:44px;border-radius:5px;cursor:pointer;padding:0}.mes .hoy{outline:2px solid var(--navy)}.mes .oc{background:var(--gold);font-weight:800}
+label{display:grid;gap:4px;font-weight:650;font-size:.94rem}
+input,select,textarea{width:100%;min-height:46px;padding:9px 11px;border:1.5px solid #8b92b3;border-radius:7px;background:#fff;font-weight:400;font-size:16px}
+input[type=checkbox]{width:22px;min-height:22px;height:22px}
+textarea{min-height:88px;resize:vertical}
+dialog{border:0;border-radius:12px;padding:0;width:min(560px,calc(100vw - 20px));max-height:92dvh;color:var(--ink)}
+dialog::backdrop{background:rgba(8,11,36,.62)}
+dialog form{padding:20px;display:grid;gap:14px}.dos{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.err{color:var(--bad);font-weight:650}
+#aviso{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:8px;width:max-content;max-width:calc(100vw - 32px);z-index:99;font-weight:600}
+@media(max-width:380px){.nav button{font-size:.76rem}}
+@media(min-width:900px){.dosc{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}}
+@media print{.nav,.no,.top{display:none!important}.panel{padding-block:0}body{background:#fff}.card,.cifras{border:1px solid #ccc}}
+@media(prefers-reduced-motion:no-preference){.prog i{transition:width .3s}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="aviso" role="status" hidden></div>
+<dialog id="dlg"></dialog>
+<script>
+'use strict';
+/* ===== utilidades ===== */
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const WA = '524272777193';
+const din = (n) => '$' + Number(n || 0).toLocaleString('es-MX', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+const nid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const pad = (n, k = 2) => String(n).padStart(k, '0');
+const iso = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const hoy = () => iso(new Date());
+const deIso = (s) => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(s || ''); return m ? new Date(+m[1], m[2] - 1, +m[3]) : null; };
+const fechaL = (s) => { const d = deIso(s); return d ? d.toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }) : 'Sin fecha'; };
+const dias = (s) => Math.round((deIso(s) - deIso(hoy())) / 864e5);
+function normFecha(s) { s = String(s || '').trim(); let m; if (/^\d{4}-\d\d-\d\d/.test(s)) return s.slice(0, 10); if ((m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s))) return m[3] + '-' + pad(m[2]) + '-' + pad(m[1]); return ''; }
+function masHabiles(s, n) { const d = deIso(s); if (!d) return ''; while (n > 0) { d.setDate(d.getDate() + 1); if (d.getDay() % 6) n--; } return iso(d); }
+const telWa = (t) => { t = String(t || '').replace(/\D/g, ''); return t.length === 10 ? '52' + t : t; };
+const linkWa = (t, m) => 'https://wa.me/' + telWa(t) + '?text=' + encodeURIComponent(m);
+const nombre1 = (s) => String(s || '').trim().split(/\s+/)[0] || '';
+let tA; function aviso(t) { const a = $('#aviso'); a.textContent = t; a.hidden = false; clearTimeout(tA); tA = setTimeout(() => { a.hidden = true; }, 3800); }
+function bajar(blob, nom) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nom; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); }
+async function compartir(blob, nom, texto) {
+  const f = new File([blob], nom, { type: blob.type });
+  if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], text: texto || '' }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  bajar(blob, nom); aviso('Imagen descargada. Ya la puedes enviar.');
+}
+async function copiar(t) { try { await navigator.clipboard.writeText(t); aviso('Copiado.'); } catch (e) { const x = document.createElement('textarea'); x.value = t; document.body.append(x); x.select(); document.execCommand('copy'); x.remove(); aviso('Copiado.'); } }
+
+/* ===== datos del negocio (los mismos de la página y el contrato) ===== */
+const PAQ = [
+  { id: 'fbacol', n: 'Fotobook y Video, portada acolchonada', p: 15000, top: 1, i: ['Fotobook 12×12″ editado a tu gusto', '250 fotografías, con caja de resguardo', '2 ampliaciones 11×14″ con marco', '1 ampliación 20×24″ con marco', 'Video clip musical y video del evento', '3 memorias con fotos y video'], plan: [5000, 5000, 5000], q: ['a', 'e', 'f'] },
+  { id: 'fblisa', n: 'Fotobook y Video, portada lisa', p: 13500, i: ['Fotobook 12×12″ editado según tu temática', '250 fotografías, con caja de resguardo', '2 ampliaciones 11×14″', '1 ampliación 16×20″ con marco', 'Video clip musical y video del evento', 'Memoria con fotos y video'], plan: [5000, 5000, 3500], q: ['a', 'e', 'f'] },
+  { id: 'fyv', n: 'Fotografía y Video', p: 9000, top: 1, i: ['Hasta 300 fotos impresas 4×6″', '2 ampliaciones 11×14″', '1 ampliación 16×20″ con marco', 'Video clip musical', 'Video desde la salida de casa hasta el baile', 'Memoria con fotos y video'], plan: [2500, 2500, 2000, 2000], q: ['a', 'e', 'd', 'f'] },
+  { id: 'mini', n: 'Paquete Mini', p: 7000, i: ['Cobertura fotográfica del evento', 'Archivos digitales', 'La opción más accesible para eventos pequeños'], plan: [], q: [] },
+];
+const FORANEO = { id: 'foraneo', n: 'Foráneo, Fotobook y Video acolchonada', p: 16000, plan: [5500, 5500, 5000], q: ['a', 'e', 'f'] };
+const TODOS = [...PAQ, FORANEO];
+const PASO = { a: 'Anticipo para apartar la fecha', e: 'Día del evento', d: '10 días hábiles después del evento', f: 'Al entregar el material' };
+
+/* ===== catálogo: se lee de tu tienda, siempre al día ===== */
+let CAT = null, catP = null;
+function catalogo() {
+  return catP || (catP = (async () => {
+    const r = await fetch('../tienda.html', { cache: 'no-cache' }); if (!r.ok) throw new Error('tienda');
+    const doc = new DOMParser().parseFromString(await r.text(), 'text/html');
+    const s = JSON.parse(doc.getElementById('estado').textContent);
+    CAT = s.productos.filter((p) => !p.oculto).map((p) => {
+      const vs = (p.variantes || []).filter((v) => !v.oculto), libres = vs.reduce((t, v) => t + Math.max(0, (+v.existencia || 0) - (+v.apartado || 0)), 0);
+      const f = (p.fotos || [])[0] || '';
+      return { id: p.id, n: p.nombre, marca: p.marca, cat: p.categoria, d: p.descripcion, p: +p.precio || Math.min(...vs.map((v) => +v.precio || 0)), q: libres, f: /^data:image\/|^https:\/\//.test(f) ? f : '' };
+    });
+    return CAT;
+  })().catch((e) => { catP = null; throw e; }));
+}
+
+/* ===== página pública ===== */
+let negocio = 'foto', marcaSel = '';
+function vPublica() {
+  document.title = 'AM Medinas Estudio';
+  $('#app').innerHTML = `
+  <header class="top"><div class="w"><a class="marca" href="#"><img src="../iconos/logo-am-medinas.webp" alt="">AM Medinas</a><a class="s" href="#panel">Entrar al estudio</a></div></header>
+  <nav class="neg" role="tablist"><button role="tab" data-a="neg" data-v="foto" aria-selected="${negocio === 'foto'}">Fotografía y video</button><button role="tab" data-a="neg" data-v="cat" aria-selected="${negocio === 'cat'}">Ventas por catálogo</button></nav>
+  <main>${negocio === 'foto' ? pubFoto() : pubCat()}</main>
+  <footer class="pie"><div class="w stack s"><p>Calzada de Guadalupe 60, Quintas de Guadalupe, San Juan del Río, Querétaro.</p><div class="f"><a href="https://wa.me/${WA}">WhatsApp 427 277 7193</a><a href="https://www.instagram.com/socialesalan">Instagram</a><a href="https://www.facebook.com/profile.php?id=61554447504933">Facebook</a><a href="#tarjeta">Tarjeta digital</a><a href="../index.html">Página completa</a></div></div></footer>`;
+  if (negocio === 'cat') cargarCat();
+}
+function pubFoto() {
+  const F = [['robot2.webp', 'Robot LED en la pista'], ['p-documental.jpg', 'Toma de documental al atardecer'], ['robot1.webp', 'Robot LED con los invitados', 1], ['cabezones.webp', 'Cabezones en la fiesta'], ['p-corrido.jpg', 'Video musical']];
+  return `<section class="hero"><div class="w"><h1>Tu fiesta, foto por foto, hasta tus manos</h1><p>XV años, bodas, bautizos y graduaciones en San Juan del Río. Apartas tu fecha en línea, eliges tus fotos favoritas desde el celular y recibes tu material.</p><div class="f"><a class="b g" href="${linkWa(WA, 'Hola AM Medinas, quiero cotizar mi evento')}" target="_blank" rel="noopener">Cotizar por WhatsApp</a><a class="b" href="../index.html#contratar">Contratar en línea</a></div></div>
+  <div class="tira"><div class="cuadros" tabindex="0" role="group" aria-label="Fotos de eventos">${F.map((f, i) => `<figure class="${f[2] ? 'elegida' : ''}"><img src="../media/${f[0]}" alt="${f[1]}"><figcaption>${i + 21}</figcaption></figure>`).join('')}</div></div></section>
+  <section class="sec w stack"><h2>Paquetes con precios 2026</h2><p class="m">Todos incluyen una cámara de fotos y una de video con su operador. Cada equipo extra cuesta $2,500.</p>
+  <div class="rej">${PAQ.map((p) => `<article class="paq ${p.top ? 'top2' : ''}"><div class="f sp"><h3>${p.n}</h3>${p.top ? '<span class="et av">Más solicitado</span>' : ''}</div><div class="precio">${din(p.p)}</div><ul>${p.i.map((x) => `<li>${x}</li>`).join('')}</ul>${p.plan.length ? `<p class="s m">${p.plan.length} pagos: ${p.plan.map(din).join(', ')}.</p>` : ''}<a class="b ${p.top ? 'g' : ''}" target="_blank" rel="noopener" href="${linkWa(WA, 'Hola AM Medinas, me interesa el paquete ' + p.n + ' de ' + din(p.p) + '. ¿Tienen libre mi fecha?')}">Preguntar por mi fecha</a></article>`).join('')}</div>
+  <form class="card" id="fcot"><h2>¿Tenemos libre tu fecha?</h2><div class="dos"><label>Tu nombre<input name="n" required autocomplete="name"></label><label>Tipo de evento<select name="t"><option>XV años</option><option>Boda</option><option>Bautizo</option><option>Graduación</option><option>Cumpleaños</option><option>Videoclip musical</option><option>Otro</option></select></label><label>Fecha<input name="f" type="date" required min="${hoy()}"></label><label>Lugar<input name="l" required></label></div><div><button class="b wa">Preguntar por WhatsApp</button></div></form>
+  <p>¿Tu evento es a más de 60 km de San Juan del Río? <a href="../foraneo.html">Ver el paquete foráneo</a>. También hay <a href="../index.html#extras">cabina 360, robot LED, batucada y más extras</a>.</p></section>`;
+}
+function pubCat() { return `<section class="sec w stack"><h1 style="color:var(--rosa)">Belleza y perfumes por catálogo</h1><p class="m">Productos originales de Cyzone, Ésika y L’Bel. Precios y existencias de la tienda.</p><div class="f"><a class="b p" style="background:var(--rosa);border-color:var(--rosa)" href="../tienda.html">Hacer un pedido en la tienda</a><a class="b" target="_blank" rel="noopener" href="${linkWa(WA, 'Hola AM Medinas, busco un producto de catálogo')}">Encargar algo que no veo</a></div><div class="f" id="marcas"></div><div class="prods" id="prods"><p class="m">Cargando productos…</p></div></section>`; }
+async function cargarCat() {
+  try { await catalogo(); } catch (e) { const h = $('#prods'); if (h) h.innerHTML = '<p>No se pudo cargar el catálogo. Revisa tu internet o <a href="../tienda.html">abre la tienda</a>.</p>'; return; }
+  const h = $('#prods'); if (!h) return;
+  const L = CAT.filter((p) => p.q > 0 && (!marcaSel || p.marca === marcaSel));
+  $('#marcas').innerHTML = ['', ...new Set(CAT.map((p) => p.marca).filter(Boolean))].map((x) => `<button class="b c ${x === marcaSel ? 'p' : ''}" data-a="marca" data-v="${esc(x)}">${esc(x || 'Todas')}</button>`).join('');
+  h.innerHTML = L.map((p) => `<article class="prod">${p.f ? `<img loading="lazy" src="${esc(p.f)}" alt="">` : ''}<div><h3>${esc(p.n)}</h3><span class="s m">${esc(p.marca)}. Quedan ${p.q}</span><b class="n">${din(p.p)}</b></div>${PIN ? `<div class="f" style="flex:none"><button class="b c" data-a="prodimg" data-v="${esc(p.id)}">Imagen</button><button class="b c" data-a="prodmsg" data-v="${esc(p.id)}">Copiar mensaje</button></div>` : `<div style="flex:none"><a class="b c" target="_blank" rel="noopener" href="${linkWa(WA, 'Hola AM Medinas, me interesa ' + p.n + ' de ' + din(p.p))}">Lo quiero</a></div>`}</article>`).join('') || '<p>No hay productos con existencia en esta marca.</p>';
+}
+
+/* ===== tarjeta digital ===== */
+const urlBase = () => location.origin + location.pathname;
+function vTarjeta() {
+  document.title = 'Tarjeta | AM Medinas'; const q = qrcode(0, 'M'); q.addData(urlBase() + '#tarjeta'); q.make();
+  $('#app').innerHTML = `<div class="gal"><main class="w sec stack" style="max-width:480px;text-align:center"><img src="../iconos/logo-am-medinas.webp" alt="AM Medinas" style="width:190px;justify-self:center"><h1>AM Medinas</h1><p class="m">Fotografía y video profesional, y ventas por catálogo. San Juan del Río, Querétaro.</p><button class="b g" data-a="vcard">Guardar contacto</button><a class="b" href="https://wa.me/${WA}">WhatsApp 427 277 7193</a><a class="b" href="#">Ver paquetes</a><a class="b" href="../tienda.html">Ver catálogo</a><a class="b" href="https://www.instagram.com/socialesalan">Instagram</a><a class="b" href="https://www.facebook.com/profile.php?id=61554447504933">Facebook</a><div class="qr" role="img" aria-label="Código QR de esta tarjeta">${q.createSvgTag({ cellSize: 6, margin: 0, scalable: true })}</div><p class="m">Escanea el código para abrir esta tarjeta.</p></main></div>`;
+}
+
+/* ===== galería del cliente ===== */
+const HOSTS = ['drive.google.com', 'docs.google.com', 'photos.app.goo.gl', 'photos.google.com', 'youtu.be', 'www.youtube.com', 'youtube.com', '1drv.ms', 'onedrive.live.com', 'www.dropbox.com', 'wetransfer.com', 'we.tl'];
+const urlOk = (u) => { try { const x = new URL(u); return x.protocol === 'https:' && HOSTS.includes(x.hostname) ? x.href : ''; } catch (e) { return ''; } };
+const carpetaId = (u) => { const m = /\/folders\/([\w-]{15,})/.exec(u || '') || /[?&]id=([\w-]{15,})/.exec(u || '') || /^([\w-]{25,})$/.exec((u || '').trim()); return m ? m[1] : ''; };
+const esDrive = (u) => /^https:\/\/drive\.google\.com\//.test(u || '');
+const cod = (o) => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const deco = (s) => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))));
+let G = null, sel = new Set(), nota = '';
+function vGaleria(c) {
+  try { const o = deco(c); G = { i: String(o.i), t: String(o.t || 'Tu galería'), n: Math.min(2000, Math.max(0, parseInt(o.n) || 0)), m: Math.max(0, parseInt(o.m) || 0), c: carpetaId(o.c), o: urlOk(o.o), f: urlOk(o.f), v: urlOk(o.v), h: normFecha(o.h) }; }
+  catch (e) { $('#app').innerHTML = `<main class="w sec stack"><h1>Este enlace está incompleto</h1><p>Pide a AM Medinas que te lo envíe de nuevo y ábrelo completo desde WhatsApp.</p><a class="b wa" href="https://wa.me/${WA}">Escribir a AM Medinas</a></main>`; return; }
+  document.title = G.t + ' | AM Medinas';
+  sel = new Set(); nota = ''; try { const s = JSON.parse(localStorage.getItem('amm_sel_' + G.i) || '{}'); sel = new Set((s.s || []).filter((x) => x >= 1 && x <= G.n)); nota = s.nota || ''; } catch (e) {}
+  $('#app').innerHTML = `<div class="gal"><header class="w f" style="padding-block:16px"><span class="marca"><img src="../iconos/logo-am-medinas.webp" alt="" width="44" height="44"  style="object-fit:contain">AM Medinas</span></header>
+  <main class="stack" style="gap:26px"><div class="w stack"><h1>${esc(G.t)}</h1>${G.h ? `<p class="m">Disponible hasta el ${fechaL(G.h)}. Descarga tus archivos antes de esa fecha.</p>` : ''}<div class="f">${G.f ? `<a class="b g" target="_blank" rel="noopener" href="${esc(G.f)}">Descargar mis fotos finales</a>` : ''}${G.v ? `<a class="b" target="_blank" rel="noopener" href="${esc(G.v)}">Ver mi video</a>` : ''}</div></div>
+  ${G.c ? `<section class="stack"><div class="w stack"><h2>Mira tus fotos</h2><p class="m">Toca una foto para verla en grande. Abajo de cada una está su número.</p></div><iframe title="Fotos de ${esc(G.t)}" src="https://drive.google.com/embeddedfolderview?id=${G.c}#grid"></iframe><div class="w"><a class="b" target="_blank" rel="noopener" href="https://drive.google.com/drive/folders/${G.c}">Abrir en pantalla completa</a></div></section>` : ''}
+  ${G.o ? `<section class="w stack"><h2>Mira tus fotos</h2><p class="m">Se abren en otra ventana. Fíjate en el número de cada foto y regresa aquí para marcar tus favoritas.</p><div><a class="b g" target="_blank" rel="noopener" href="${esc(G.o)}">Ver mis fotos</a></div></section>` : ''}
+  ${G.n ? `<section class="w stack"><h2>Marca tus favoritas</h2><p class="m">Toca el número de cada foto que te guste.${G.m ? ` Tu paquete incluye ${G.m}.` : ''} Lo que marques se guarda en este teléfono.</p><div class="hoja">${Array.from({ length: G.n }, (_, i) => `<button class="cd" data-a="marcar" data-v="${i + 1}" aria-pressed="${sel.has(i + 1)}" aria-label="Foto ${i + 1}">${pad(i + 1, 3)}</button>`).join('')}</div><label>Notas para el fotógrafo<textarea id="gnota" placeholder="Ejemplo: la 012 para la ampliación grande">${esc(nota)}</textarea></label></section>` : ''}
+  <section class="w stack"><h2>¿Cómo te fue con nosotros?</h2><label>Calificación<select id="gest"><option value="5">5 estrellas, excelente</option><option value="4">4 estrellas, muy bien</option><option value="3">3 estrellas, bien</option><option value="2">2 estrellas, regular</option><option value="1">1 estrella, mal</option></select></label><label>Tu reseña<textarea id="gres"></textarea></label><div><button class="b" data-a="resena">Enviar reseña por WhatsApp</button></div></section></main>
+  ${G.n ? `<div class="barra"><div class="w f sp"><b id="cta"></b><button class="b g" data-a="enviarsel">Enviar mi selección</button></div></div>` : '<div style="height:30px"></div>'}</div>`;
+  cuenta();
+}
+function cuenta() { const c = $('#cta'); if (c) c.textContent = sel.size + (G.m ? ' de ' + G.m : '') + (sel.size === 1 ? ' foto marcada' : ' fotos marcadas'); }
+function guardaSel() { try { localStorage.setItem('amm_sel_' + G.i, JSON.stringify({ s: [...sel], nota })); } catch (e) {} }
+
+/* ===== panel del estudio ===== */
+const LLAVE = 'amm_estudio_v1';
+let PIN = '', sinRed = false, tab = 'hoy', D = null, mesV = hoy().slice(0, 7), mesF = hoy().slice(0, 7), abierto = '', busca = '';
+const vacio = () => ({ v: 1, eventos: [], citas: [], movs: [], galerias: [], resenas: [], ocultos: [], sync: '' });
+function cargar() { try { D = { ...vacio(), ...JSON.parse(localStorage.getItem(LLAVE) || '{}') }; } catch (e) { D = vacio(); } }
+function guardar() { try { localStorage.setItem(LLAVE, JSON.stringify(D)); } catch (e) { aviso('No se pudo guardar: el teléfono no tiene espacio.'); } }
+async function huella(pin, sal) { const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveBits']); const b = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode(sal), iterations: 200000 }, k, 256); return [...new Uint8Array(b)].map((x) => pad(x.toString(16))).join(''); }
+async function pedirLista(pin) { const r = await fetch(window.AMM_URL + '?' + new URLSearchParams({ accion: 'lista', pin })); return r.json(); }
+function vPin() {
+  document.title = 'Entrar | AM Medinas Estudio';
+  $('#app').innerHTML = `<header class="top"><div class="w"><a class="marca" href="#"><img src="../iconos/logo-am-medinas.webp" alt="">AM Medinas</a></div></header><main class="w sec" style="max-width:440px"><form class="stack" id="fpin"><h1>Entrar al estudio</h1><p class="m">Usa el mismo PIN con el que firmas tus contratos.</p><label>PIN<input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="12" required></label><p class="err" id="epin" role="alert" hidden></p><button class="b p">Entrar</button></form></main>`;
+  $('#fpin').onsubmit = async (ev) => {
+    ev.preventDefault(); const b = $('#fpin button'), e = $('#epin'), p = $('#pin').value.trim(); if (!p) return; b.disabled = true; b.textContent = 'Verificando…'; e.hidden = true;
+    let r = null; try { r = await pedirLista(p); } catch (x) {}
+    try {
+      if (r && r.ok) { const sal = nid(); localStorage.setItem('amm_estudio_pin', JSON.stringify({ sal, h: await huella(p, sal) })); PIN = p; sinRed = false; cargar(); fusionar(r); return vPanel(); }
+      if (r) throw new Error(/pin/i.test(r.error || '') ? 'Ese PIN no es correcto. Vuelve a escribirlo.' : 'Google Drive respondió: ' + (r.error || 'error'));
+      const g = JSON.parse(localStorage.getItem('amm_estudio_pin') || 'null');
+      if (!g) throw new Error('Sin conexión con tu Google Drive. La primera entrada necesita internet.');
+      if (await huella(p, g.sal) !== g.h) throw new Error('Ese PIN no es correcto. Vuelve a escribirlo.');
+      PIN = p; sinRed = true; cargar(); vPanel(); aviso('Entraste sin conexión. Los contratos se actualizan al volver el internet.');
+    } catch (x) { e.textContent = x.message; e.hidden = false; b.disabled = false; b.textContent = 'Entrar'; }
+  };
+  $('#pin').focus();
+}
+function fusionar(r) {
+  let nuevos = 0;
+  for (const c of r.firmados || []) {
+    const fol = String(c.folio || c.id || ''); if (!fol || D.ocultos.includes(fol)) continue;
+    const tot = Number(String(c.total || '').replace(/[^\d.]/g, '')) || 0;
+    const base = { cliente: String(c.cliente || c.nombre || ''), tel: String(c.telefono || ''), tipo: String(c.evento || 'Evento'), fecha: normFecha(c.fecha), lugar: String(c.lugar || ''), pdf: /^https:\/\/(drive|docs)\.google\.com\//.test(c.url || '') ? c.url : '' };
+    const e = D.eventos.find((x) => x.folio === fol);
+    if (e) { if (!e.editado) Object.assign(e, base, tot ? { total: tot } : {}); else e.pdf = base.pdf || e.pdf; }
+    else { D.eventos.push({ id: nid(), folio: fol, ...base, total: tot, paq: '', pagos: [], notas: '' }); nuevos++; }
+  }
+  D.pend = (r.pendientes || []).length; D.sync = new Date().toISOString(); guardar(); return nuevos;
+}
+const pagado = (e) => e.pagos.reduce((t, p) => t + (+p.monto || 0), 0), saldo = (e) => Math.max(0, (+e.total || 0) - pagado(e));
+function plan(e) {
+  const p = TODOS.find((x) => x.id === e.paq); if (!p || !p.plan.length) return [];
+  let pg = pagado(e); const L = p.plan.map((m, i) => ({ q: p.q[i], n: PASO[p.q[i]], m }));
+  const extra = (+e.total || 0) - p.p; if (extra > 0) L.find((x) => x.q === 'e').m += extra; else if (extra < 0) { let d = -extra; for (let i = L.length - 1; i >= 0 && d > 0; i--) { const q = Math.min(d, L[i].m); L[i].m -= q; d -= q; } }
+  return L.filter((x) => x.m > 0).map((x) => { const ab = Math.min(pg, x.m); pg -= ab; return { ...x, f: x.q === 'e' ? e.fecha : x.q === 'd' ? masHabiles(e.fecha, 10) : '', falta: x.m - ab }; });
+}
+const prox = (e) => plan(e).find((x) => x.falta > 0) || (saldo(e) > 0 ? { n: 'Saldo pendiente', falta: saldo(e), f: '' } : null);
+const ord = (a, b) => (a.fecha || '9999').localeCompare(b.fecha || '9999');
+const TABS = [['hoy', 'Hoy'], ['agenda', 'Agenda'], ['eventos', 'Eventos'], ['galerias', 'Galerías'], ['mas', 'Más']];
+function vPanel() {
+  document.title = 'Estudio | AM Medinas';
+  const V = { hoy: pHoy, agenda: pAgenda, eventos: pEventos, galerias: pGalerias, mas: pMas, dinero: pDinero, paquetes: pPaquetes, resenas: pResenas, catalogo: pCatalogo, fotos: pFotos, respaldo: pRespaldo, clientes: pClientes, collage: pCollage };
+  const act = TABS.some((t) => t[0] === tab) ? tab : 'mas';
+  $('#app').innerHTML = `<header class="top"><div class="w"><span class="marca"><img src="../iconos/logo-am-medinas.webp" alt="">Estudio</span><button class="b c" style="color:#fff;border-color:#8f99d8" data-a="salir">Salir</button></div></header><main class="w panel stack">${V[tab]()}</main><nav class="nav" aria-label="Secciones">${TABS.map((t) => `<button data-a="tab" data-v="${t[0]}" ${t[0] === act ? 'aria-current="page"' : ''}>${t[1]}</button>`).join('')}</nav>`;
+  if (tab === 'catalogo') cargarCat();
+}
+const tit = (t, b = '') => `<div class="f sp"><h2>${t}</h2><div class="f no">${b}</div></div>`;
+const etSaldo = (e) => !e.total ? '<span class="et">Falta el total</span>' : saldo(e) ? `<span class="et av">Debe ${din(saldo(e))}</span>` : '<span class="et ok">Liquidado</span>';
+const cuando = (f) => { if (!f) return 'Sin fecha'; const d = dias(f); return d === 0 ? 'Hoy' : d === 1 ? 'Mañana' : d > 1 ? 'En ' + d + ' días' : d === -1 ? 'Ayer' : 'Hace ' + -d + ' días'; };
+const filaEv = (e) => `<button class="fila" data-a="ver" data-v="${e.id}"><div><b>${esc(e.cliente || 'Sin nombre')}</b><br><span class="s m">${esc(e.tipo)}, ${fechaL(e.fecha)}</span></div>${etSaldo(e)}</button>`;
+function pHoy() {
+  const h = hoy(), fut = D.eventos.filter((e) => e.fecha >= h).sort(ord), cobrar = D.eventos.filter((e) => { const p = prox(e); return p && ((p.f && dias(p.f) <= 7) || (p.q === 'f' && e.fecha < h) || (p.q === 'a')); }).sort(ord);
+  const citas = D.citas.filter((c) => c.fecha >= h && dias(c.fecha) <= 7).sort(ord), sig = fut[0], m = resumen(h.slice(0, 7));
+  return `${tit('Hoy', `<button class="b c" data-a="sync">Actualizar contratos</button>`)}
+  ${D.pend ? `<div class="card"><div class="f sp"><b>${D.pend === 1 ? 'Un contrato espera tu firma' : D.pend + ' contratos esperan tu firma'}</b><a class="b c g" href="../firmar-am.html">Revisar y firmar</a></div></div>` : ''}
+  ${sig ? `<section class="card" style="background:var(--navy);color:#fff"><p>Tu próximo evento: ${cuando(sig.fecha).toLowerCase()}</p><h2>${esc(sig.cliente)}</h2><p>${esc(sig.tipo)}, ${fechaL(sig.fecha)}. ${esc(sig.lugar)}</p><div><button class="b g c" data-a="ver" data-v="${sig.id}">Abrir evento</button></div></section>` : `<section class="card"><h3>No tienes eventos próximos</h3><p class="m">Los contratos firmados aparecen solos. También puedes agregar uno a mano.</p><div><button class="b p c" data-a="evento">Agregar evento</button></div></section>`}
+  <div class="cifras"><div><span class="s m">Eventos por venir</span><b>${fut.length}</b></div><div><span class="s m">Por cobrar</span><b>${din(D.eventos.reduce((t, e) => t + saldo(e), 0))}</b></div><div><span class="s m">Ingresos del mes</span><b>${din(m.ing)}</b></div><div><span class="s m">Ganancia del mes</span><b>${din(m.ing - m.gas)}</b></div></div>
+  <div class="dosc stack"><section class="card"><h3>Pagos por pedir</h3>${cobrar.map((e) => { const p = prox(e); return `<div class="fila"><div><b>${esc(e.cliente)}</b><br><span class="s m">${p.n}: ${din(p.falta)}${p.f && p.f < h ? '. Vencido' : ''}</span></div><a class="b c wa" target="_blank" rel="noopener" href="${esc(linkWa(e.tel, msgPago(e)))}">Recordar</a></div>`; }).join('') || '<p class="m">Nadie tiene pagos para esta semana.</p>'}</section>
+  <section class="card"><h3>Citas de la semana</h3>${citas.map(filaCita).join('') || '<p class="m">Sin citas en los próximos 7 días.</p>'}</section></div>`;
+}
+const msgPago = (e) => { const p = prox(e); return `¡Hola ${nombre1(e.cliente)}! Te saluda AM Medinas. Te recuerdo tu pago de *${din(p.falta)}* (${p.n.toLowerCase()})${p.f ? ', con fecha ' + fechaL(p.f) : ''}. Llevas pagado ${din(pagado(e))} de ${din(e.total)}. ¡Gracias por tu confianza!`; };
+const filaCita = (c) => `<div class="fila"><div><b>${esc(c.tipo)}: ${esc(c.cliente)}</b><br><span class="s m">${fechaL(c.fecha)}${c.hora ? ', ' + esc(c.hora) : ''}${c.lugar ? ', ' + esc(c.lugar) : ''}</span></div><button class="b c" data-a="cita" data-v="${c.id}">Editar</button></div>`;
+function pAgenda() {
+  const [y, m] = mesV.split('-').map(Number), ini = new Date(y, m - 1, 1), n = new Date(y, m, 0).getDate(), hu = (ini.getDay() + 6) % 7, todo = [...D.eventos, ...D.citas];
+  let g = ''; for (let i = 0; i < hu; i++) g += '<span></span>';
+  for (let d = 1; d <= n; d++) { const f = mesV + '-' + pad(d), k = todo.filter((x) => x.fecha === f).length; g += `<button data-a="dia" data-v="${f}" class="${k ? 'oc' : ''} ${f === hoy() ? 'hoy' : ''}" aria-label="${d}${k ? ', ' + k + ' en agenda' : ', libre'}">${d}</button>`; }
+  const ev = D.eventos.filter((e) => (e.fecha || '').startsWith(mesV)).sort(ord), ci = D.citas.filter((e) => e.fecha.startsWith(mesV)).sort(ord);
+  return `${tit('Agenda', '<button class="b c" data-a="cita">Nueva cita</button><button class="b c p" data-a="evento">Nuevo evento</button>')}<section class="card"><div class="f sp"><button class="b c" data-a="mes" data-v="-1">Anterior</button><h3>${ini.toLocaleDateString('es-MX', { month: 'long', year: 'numeric' })}</h3><button class="b c" data-a="mes" data-v="1">Siguiente</button></div><div class="mes">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((x) => `<b class="s m">${x}</b>`).join('')}${g}</div><p class="s m">Los días dorados están ocupados. Toca un día libre para agendar.</p></section><section class="card"><h3>Eventos del mes</h3>${ev.map(filaEv).join('') || '<p class="m">Ninguno.</p>'}</section><section class="card"><h3>Citas del mes</h3>${ci.map(filaCita).join('') || '<p class="m">Ninguna.</p>'}</section>`;
+}
+function pEventos() {
+  if (abierto) { const e = D.eventos.find((x) => x.id === abierto); if (e) return detalle(e); abierto = ''; }
+  return `${tit('Eventos y cobros', '<button class="b c p" data-a="evento">Nuevo evento</button>')}<label>Buscar<input id="busca" type="search" value="${esc(busca)}" placeholder="Cliente, folio o lugar"></label><div id="lev" class="stack">${listaEv()}</div>`;
+}
+function listaEv() {
+  const q = busca.toLowerCase(), L = D.eventos.filter((e) => !q || [e.cliente, e.folio, e.lugar, e.tipo, e.tel].join(' ').toLowerCase().includes(q)), h = hoy();
+  const a = L.filter((e) => !e.fecha || e.fecha >= h).sort(ord), b = L.filter((e) => e.fecha && e.fecha < h).sort((x, y) => ord(y, x));
+  return `<section class="card"><h3>Por venir</h3>${a.map(filaEv).join('') || '<p class="m">Ninguno.</p>'}</section><section class="card"><h3>Realizados</h3>${b.map(filaEv).join('') || '<p class="m">Ninguno.</p>'}</section>`;
+}
+function detalle(e) {
+  const pl = plan(e), pg = pagado(e), pr = prox(e);
+  return `<div class="no"><button class="b c" data-a="cerrar">Volver a eventos</button></div><section class="card"><div class="f sp"><h2>${esc(e.cliente)}</h2>${etSaldo(e)}</div><p>${esc(e.tipo)}, ${fechaL(e.fecha)}${e.hora ? ', ' + esc(e.hora) : ''}<br>${esc(e.lugar)}</p>${e.folio ? `<p class="s m">Folio ${esc(e.folio)}</p>` : ''}${e.notas ? `<p>${esc(e.notas)}</p>` : ''}
+  <div class="f">${e.tel ? `<a class="b c wa" target="_blank" rel="noopener" href="${esc(linkWa(e.tel, 'Hola ' + nombre1(e.cliente) + ', te saluda AM Medinas.'))}">WhatsApp</a>` : ''}${e.pdf ? `<a class="b c" target="_blank" rel="noopener" href="${esc(e.pdf)}">Ver contrato</a>` : ''}<button class="b c" data-a="ics" data-v="${e.id}">Al calendario</button><button class="b c" data-a="evento" data-v="${e.id}">Editar</button><button class="b c" data-a="galeria" data-e="${e.id}">Crear galería</button><button class="b c x" data-a="borraev" data-v="${e.id}">Quitar</button></div></section>
+  <section class="card">${tit('Pagos', `<button class="b c p" data-a="pago" data-v="${e.id}">Registrar pago</button>`)}<div class="prog"><i style="width:${e.total ? Math.min(100, pg / e.total * 100) : 0}%"></i></div><p class="n">Pagado ${din(pg)} de ${din(e.total)}. Falta ${din(saldo(e))}.</p>
+  ${pl.map((x) => `<div class="fila"><div>${x.n}${x.f ? `<br><span class="s m">${fechaL(x.f)}</span>` : ''}</div><span class="et ${x.falta ? (x.f && x.f < hoy() ? 'no' : 'av') : 'ok'}">${x.falta ? 'Falta ' + din(x.falta) : 'Pagado'}</span></div>`).join('') || '<p class="s m">Edita el evento y elige su paquete para ver el calendario de pagos.</p>'}
+  ${pr && e.tel ? `<div><a class="b c wa" target="_blank" rel="noopener" href="${esc(linkWa(e.tel, msgPago(e)))}">Recordar pago por WhatsApp</a></div>` : ''}</section>
+  <section class="card"><h3>Pagos recibidos</h3>${e.pagos.map((p) => `<div class="fila"><div><b class="n">${din(p.monto)}</b><br><span class="s m">${fechaL(p.fecha)}, ${esc(p.forma)}</span></div><div class="f"><button class="b c" data-a="recibo" data-e="${e.id}" data-v="${p.id}">Recibo</button><button class="b c x" data-a="borrapago" data-e="${e.id}" data-v="${p.id}">Borrar</button></div></div>`).join('') || '<p class="m">Aún no registras pagos.</p>'}</section>`;
+}
+function pGalerias() {
+  return `${tit('Galerías', '<button class="b c" data-a="tab" data-v="fotos">Preparar fotos</button><button class="b c p" data-a="galeria">Nueva galería</button>')}${D.galerias.length ? '' : `<section class="card"><h3>Entrega tu primera galería</h3><ol style="margin:0;padding-left:22px"><li>En Preparar fotos, numera tus fotos y ponles tu marca de agua.</li><li>Súbelas a una carpeta de OneDrive o Google Drive y compártela con “Cualquier persona con el enlace”, solo para ver.</li><li>Crea la galería, pega el enlace y mándala por WhatsApp.</li></ol></section>`}
+  ${[...D.galerias].reverse().map((g) => `<section class="card"><div class="f sp"><h3>${esc(g.titulo)}</h3>${g.sel && g.sel.length ? `<span class="et ok">Eligió ${g.sel.length}</span>` : '<span class="et">Sin selección</span>'}</div>${g.vence ? `<p class="s m">Fecha límite: ${fechaL(g.vence)}</p>${dias(g.vence) >= 0 && dias(g.vence) <= 10 ? `<div><a class="b c g" target="_blank" rel="noopener" href="${esc(linkWa(g.tel, `¡Hola${g.cliente ? ' ' + nombre1(g.cliente) : ''}! Tu galería *${g.titulo}* estará disponible hasta el ${fechaL(g.vence)}. Descarga y guarda tus archivos antes de esa fecha:\n${urlGal(g)}`))}">Recordar que descargue</a></div>` : ''}` : ''}${g.sel && g.sel.length ? `<p class="n" style="overflow-wrap:anywhere">${g.sel.map((x) => pad(x, 3)).join(', ')}</p>${g.nota ? `<p>Notas: ${esc(g.nota)}</p>` : ''}` : ''}<div class="f"><a class="b c wa" target="_blank" rel="noopener" href="${esc(linkWa(g.tel, msgGal(g)))}">Enviar al cliente</a><button class="b c" data-a="copgal" data-v="${g.id}">Copiar enlace</button><a class="b c" target="_blank" rel="noopener" href="${esc(urlGal(g))}">Ver como cliente</a><button class="b c" data-a="recsel" data-v="${g.id}">Pegar selección</button><button class="b c" data-a="galeria" data-v="${g.id}">Editar</button><button class="b c x" data-a="borragal" data-v="${g.id}">Quitar</button></div></section>`).join('')}`;
+}
+const urlGal = (g) => location.origin + location.pathname + '#g=' + cod({ i: g.id, t: g.titulo, c: esDrive(g.carpeta) ? carpetaId(g.carpeta) : '', o: esDrive(g.carpeta) ? '' : g.carpeta, n: g.n, m: g.max, f: g.finales, v: g.video, h: g.vence });
+const msgGal = (g) => `¡Hola${g.cliente ? ' ' + nombre1(g.cliente) : ''}! Ya están listas tus fotos de *${g.titulo}*. ${g.finales ? 'Aquí las puedes ver y descargar' : 'Aquí las puedes ver y marcar tus favoritas'}:\n${urlGal(g)}\n¡Gracias por elegir a AM Medinas!`;
+function pMas() {
+  const L = [['dinero', 'Ingresos y gastos', 'Reporte del mes de foto y catálogo, listo para PDF'], ['catalogo', 'Ventas por catálogo', 'Productos, imágenes para estados y tu tienda'], ['paquetes', 'Promocionar paquetes', 'Imagen y mensaje de cada paquete'], ['clientes', 'Clientes frecuentes', 'Quién te ha contratado y cuántas veces'], ['fotos', 'Editar y preparar fotos', 'Mejorar luz y color, numerar y poner marca de agua'], ['collage', 'Collage para redes', 'Une de 2 a 4 fotos con tu marca'], ['resenas', 'Reseñas', 'Guárdalas y conviértelas en imagen'], ['respaldo', 'Respaldo', 'Guardar o pasar tus datos a otro equipo']];
+  return `${tit('Más')}<section class="card">${L.map((x) => `<button class="fila" data-a="tab" data-v="${x[0]}"><div><b>${x[1]}</b><br><span class="s m">${x[2]}</span></div></button>`).join('')}</section><section class="card"><h3>Tus otras páginas</h3><div class="f"><a class="b c" href="#tarjeta">Tarjeta con QR</a><a class="b c" href="../firmar-am.html">Firmar contratos</a><a class="b c" href="../app.html">Cabina 360</a><a class="b c" href="../convertidor/">Convertidor de video</a><a class="b c" href="../tienda.html">Tienda</a><a class="b c" href="../index.html">Página del negocio</a></div></section>`;
+}
+function resumen(m) {
+  const r = { ing: 0, gas: 0, foto: 0, cat: 0, gfoto: 0, gcat: 0, L: [] };
+  for (const e of D.eventos) for (const p of e.pagos) if (p.fecha.startsWith(m)) { r.ing += +p.monto; r.foto += +p.monto; r.L.push({ fecha: p.fecha, t: 'Pago de ' + e.cliente, neg: 'Foto y video', m: +p.monto }); }
+  for (const x of D.movs) if (x.fecha.startsWith(m)) { const c = x.neg === 'Catálogo', v = +x.monto; if (x.tipo === 'Ingreso') { r.ing += v; c ? r.cat += v : r.foto += v; } else { r.gas += v; c ? r.gcat += v : r.gfoto += v; } r.L.push({ fecha: x.fecha, t: x.concepto, neg: x.neg, m: x.tipo === 'Ingreso' ? v : -v, id: x.id }); }
+  r.L.sort((a, b) => b.fecha.localeCompare(a.fecha)); return r;
+}
+function pDinero() {
+  const r = resumen(mesF);
+  return `${tit('Ingresos y gastos', '<button class="b c" data-a="imprimir">Guardar PDF</button><button class="b c p" data-a="mov">Registrar</button>')}<label class="no">Mes<input type="month" id="mesf" value="${mesF}"></label><p>Reporte de ${deIso(mesF + '-01').toLocaleDateString('es-MX', { month: 'long', year: 'numeric' })}</p><div class="cifras"><div><span class="s m">Ingresos</span><b>${din(r.ing)}</b></div><div><span class="s m">Gastos</span><b>${din(r.gas)}</b></div><div><span class="s m">Ganancia</span><b>${din(r.ing - r.gas)}</b></div></div>
+  <section class="card"><h3>Por negocio</h3><div class="fila"><span>Fotografía y video</span><b class="n">${din(r.foto - r.gfoto)}</b></div><div class="fila"><span>Ventas por catálogo</span><b class="n">${din(r.cat - r.gcat)}</b></div><p class="s m">Los pagos de eventos entran solos. Las ventas del catálogo se registran aquí con el botón Registrar.</p></section>
+  <section class="card"><h3>Movimientos</h3>${r.L.map((x) => `<div class="fila"><div><b>${esc(x.t)}</b><br><span class="s m">${fechaL(x.fecha)}, ${esc(x.neg)}</span></div><div class="f"><b class="n" style="color:var(${x.m < 0 ? '--bad' : '--ok'})">${x.m < 0 ? 'Gasto ' : ''}${din(Math.abs(x.m))}</b>${x.id ? `<button class="b c x no" data-a="borramov" data-v="${x.id}">Borrar</button>` : ''}</div></div>`).join('') || '<p class="m">Sin movimientos este mes.</p>'}</section>`;
+}
+function pPaquetes() { return `${tit('Promocionar paquetes')}<p class="m">La imagen sale en tamaño vertical para estados e historias.</p>${PAQ.map((p) => `<section class="card"><div class="f sp"><h3>${p.n}</h3><b class="n">${din(p.p)}</b></div><div class="f"><button class="b c p" data-a="paqimg" data-v="${p.id}">Compartir imagen</button><button class="b c" data-a="paqmsg" data-v="${p.id}">Copiar mensaje</button></div></section>`).join('')}`; }
+function pResenas() { return `${tit('Reseñas', '<button class="b c p" data-a="nresena">Agregar reseña</button>')}<p class="m">Tus clientes la escriben al ver su galería y te llega por WhatsApp. Agrégala aquí para hacer una imagen. Pide permiso antes de publicarla.</p>${D.resenas.map((r) => `<section class="card"><div class="f sp"><h3>${esc(r.cliente)}</h3><span class="et av">${+r.est} de 5 estrellas</span></div><p>${esc(r.texto)}</p><div class="f"><button class="b c p" data-a="resimg" data-v="${r.id}">Compartir imagen</button><button class="b c x" data-a="borrares" data-v="${r.id}">Borrar</button></div></section>`).join('') || '<section class="card"><p>Aún no tienes reseñas guardadas.</p></section>'}`; }
+function pCatalogo() { return `${tit('Ventas por catálogo', '<a class="b c" href="../tienda.html">Abrir tienda</a><button class="b c p" data-a="mov" data-n="Catálogo">Registrar venta o gasto</button>')}<p class="m">Productos con existencia en tu tienda. Comparte su imagen en estados o copia el mensaje.</p><div class="f" id="marcas"></div><div class="prods" id="prods"><p class="m">Cargando productos…</p></div>`; }
+function pFotos() { return `${tit('Editar y preparar fotos')}<section class="card"><p>Elige las fotos del evento. Salen numeradas (001, 002…) en un archivo ZIP que descomprimes y subes a tu nube. Tus originales no cambian y nada sale de este equipo. Si editas en Luminar, exporta en JPG y aquí elige Sin edición.</p><label>Fotos JPG o PNG<input type="file" id="pf" accept="image/jpeg,image/png,image/webp" multiple></label><div class="dos"><label>Tamaño<select id="ptam"><option value="1600">Para elegir, 1600 px</option><option value="2560">Grande, 2560 px</option><option value="9999">Original, para entregar</option></select></label><label>Marca de agua<select id="pmar"><option value="1">Con marca AM Medinas</option><option value="0">Sin marca</option></select></label><label>Edición<select id="ped">${Object.entries(ESTILOS).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('')}</select></label></div><div class="ant" id="ant" hidden><div><b class="s">Antes</b><canvas id="c0"></canvas></div><div><b class="s">Después</b><canvas id="c1"></canvas></div></div><button class="b p" data-a="preparar">Crear ZIP</button><div class="prog"><i id="pb" style="width:0"></i></div><p id="pt" role="status"></p></section>`; }
+function pClientes() {
+  const M = new Map(); for (const e of D.eventos) { const k = telWa(e.tel) || e.cliente.toLowerCase(); if (!M.has(k)) M.set(k, { n: e.cliente, tel: e.tel, L: [] }); M.get(k).L.push(e); }
+  return `${tit('Clientes frecuentes')}<p class="m">Se juntan por número de WhatsApp. Desde el segundo evento aparecen como frecuentes.</p><section class="card">${[...M.values()].sort((a, b) => b.L.length - a.L.length || a.n.localeCompare(b.n)).map((c) => `<div class="fila"><div><b>${esc(c.n)}</b> ${c.L.length > 1 ? '<span class="et av">Frecuente</span>' : ''}<br><span class="s m">${c.L.length === 1 ? '1 evento' : c.L.length + ' eventos'}, ${din(c.L.reduce((t, e) => t + pagado(e), 0))} pagados</span></div>${c.tel ? `<a class="b c wa" target="_blank" rel="noopener" href="${esc(linkWa(c.tel, `¡Hola ${nombre1(c.n)}! Gracias por confiar en AM Medinas. ¿Se acerca otra celebración? Con gusto te aparto la fecha.`))}">Saludar</a>` : ''}</div>`).join('') || '<p>Aquí aparecerán los clientes de tus eventos.</p>'}</section>`;
+}
+function pCollage() { return `${tit('Collage para redes')}<section class="card"><p>Elige de 2 a 4 fotos. Pide permiso al cliente antes de publicarlas.</p><label>Fotos<input type="file" id="cf" accept="image/jpeg,image/png,image/webp" multiple></label><label>Texto<input id="ct" maxlength="60" placeholder="XV años de Ana"></label><button class="b p" data-a="collage">Compartir collage</button></section>`; }
+function pRespaldo() { return `${tit('Respaldo')}<section class="card"><p>Tus pagos, citas, gastos y galerías se guardan solo en este equipo. Haz un respaldo cada semana y antes de cambiar de teléfono.</p><div class="f"><button class="b p" data-a="respaldar">Guardar respaldo</button><label class="b" for="rest">Abrir un respaldo</label><input type="file" id="rest" accept=".json,application/json" hidden></div><p class="s m">Abrir un respaldo reemplaza los datos de este equipo.${D.respaldo ? ' Último respaldo: ' + fechaL(D.respaldo) + '.' : ''}</p></section>`; }
+
+/* ===== formularios ===== */
+function form(t, campos, val = {}, ok = 'Guardar') {
+  return new Promise((res) => {
+    const d = $('#dlg');
+    d.innerHTML = `<form method="dialog"><h2>${esc(t)}</h2><div class="dos">${campos.map((c) => { const v = val[c.k] ?? c.v ?? '', a = `name="${c.k}" ${c.r ? 'required' : ''}`; return `<label ${c.t === 'textarea' ? 'style="grid-column:1/-1"' : ''}>${c.l}${c.o ? `<select ${a}>${c.o.map((o) => { const [k, n] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(k)}" ${String(k) === String(v) ? 'selected' : ''}>${esc(n)}</option>`; }).join('')}</select>` : c.t === 'textarea' ? `<textarea ${a}>${esc(v)}</textarea>` : `<input type="${c.t || 'text'}" ${a} ${c.t === 'number' ? 'min="0" step="any" inputmode="decimal"' : ''} value="${esc(v)}">`}</label>`; }).join('')}</div><p class="err" role="alert" hidden></p><div class="f" style="justify-content:flex-end"><button type="button" class="b" data-c>Cancelar</button><button class="b p">${esc(ok)}</button></div></form>`;
+    let r = null; const f = $('form', d);
+    f.onsubmit = (e) => { e.preventDefault(); const o = Object.fromEntries(new FormData(f)); for (const c of campos) { if (typeof o[c.k] === 'string') o[c.k] = o[c.k].trim(); if (c.t === 'number') o[c.k] = +o[c.k] || 0; const m = c.val && c.val(o[c.k], o); if (m) { const p = $('.err', f); p.textContent = m; p.hidden = false; return; } } r = o; d.close(); };
+    $('[data-c]', f).onclick = () => d.close(); d.onclose = () => res(r); d.showModal();
+  });
+}
+const pregunta = (t, ok) => form(t, [], {}, ok);
+const cadena = (l, k, x = {}) => ({ l, k, ...x });
+
+/* ===== imágenes ===== */
+const imgDe = (src) => new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = src; });
+const aBlob = (c, t = 'image/png', q) => new Promise((ok) => c.toBlob(ok, t, q));
+function parrafo(x, t, X, Y, w, lh) { let l = ''; for (const p of String(t).split(/\s+/)) { if (x.measureText(l + p).width > w && l) { x.fillText(l.trim(), X, Y); Y += lh; l = ''; } l += p + ' '; } x.fillText(l.trim(), X, Y); return Y + lh; }
+async function lienzo(h, fondo) { const c = document.createElement('canvas'); c.width = 1080; c.height = h; const x = c.getContext('2d'); x.fillStyle = fondo; x.fillRect(0, 0, 1080, h); x.textBaseline = 'top'; try { await document.fonts.ready; const l = await imgDe('../iconos/logo-am-medinas.webp'); const k = Math.min(150 / l.width, 150 / l.height); x.drawImage(l, 150 - l.width * k / 2, 160 - l.height * k / 2, l.width * k, l.height * k); } catch (e) {} return [c, x]; }
+const fu = (p, t) => `${p} ${t}px Archivo, system-ui, sans-serif`;
+async function imgPaquete(p) {
+  const [c, x] = await lienzo(1920, '#10184f'); x.fillStyle = '#fff'; x.font = fu(800, 54); x.fillText('AM Medinas', 250, 105); x.font = fu(500, 36); x.fillStyle = '#d5daf5'; x.fillText('Fotografía y video profesional', 250, 172);
+  try { const f = await imgDe('../media/robot1.webp'); x.fillStyle = '#0b0e24'; x.fillRect(0, 290, 1080, 560); x.fillStyle = '#fff'; for (let i = 8; i < 1080; i += 46) { x.fillRect(i, 303, 26, 18); x.fillRect(i, 819, 26, 18); } const w = 470 * f.width / f.height; x.drawImage(f, (1080 - w) / 2, 335, w, 470); } catch (e) {}
+  x.fillStyle = '#fff'; x.font = fu(800, 68); let y = parrafo(x, p.n, 80, 910, 920, 78); x.fillStyle = '#e8b94a'; x.font = fu(800, 130); x.fillText(din(p.p), 80, y + 10); y += 175; x.fillStyle = '#fff'; x.font = fu(500, 39);
+  for (const i of p.i) { x.fillStyle = '#e8b94a'; x.fillRect(80, y + 12, 16, 16); x.fillStyle = '#fff'; y = parrafo(x, i, 118, y, 880, 50) + 10; }
+  x.fillStyle = '#e8b94a'; x.fillRect(0, 1760, 1080, 160); x.fillStyle = '#1c1500'; x.font = fu(800, 46); x.fillText('Aparta tu fecha: 427 277 7193', 80, 1812); return aBlob(c, 'image/jpeg', .92);
+}
+async function imgProducto(p) {
+  const [c, x] = await lienzo(1920, '#fff'); x.fillStyle = '#a43c50'; x.font = fu(800, 54); x.fillText('AM Medinas', 250, 105); x.font = fu(500, 36); x.fillText('Ventas por catálogo', 250, 172);
+  if (p.f) try { const f = await imgDe(p.f), k = Math.min(920 / f.width, 920 / f.height); x.drawImage(f, (1080 - f.width * k) / 2, 300 + (920 - f.height * k) / 2, f.width * k, f.height * k); } catch (e) {}
+  x.fillStyle = '#171c3d'; x.font = fu(800, 58); let y = parrafo(x, p.n, 80, 1270, 920, 66); x.font = fu(500, 38); x.fillStyle = '#565d80'; x.fillText(p.marca + ', producto original', 80, y + 6); x.fillStyle = '#a43c50'; x.font = fu(800, 120); x.fillText(din(p.p), 80, y + 70);
+  x.fillRect(0, 1760, 1080, 160); x.fillStyle = '#fff'; x.font = fu(800, 46); x.fillText('Pídelo por WhatsApp: 427 277 7193', 80, 1812); return aBlob(c, 'image/jpeg', .92);
+}
+async function imgResena(r) {
+  const [c, x] = await lienzo(1080, '#10184f'); x.fillStyle = '#fff'; x.font = fu(800, 50); x.fillText('AM Medinas', 250, 130); x.fillStyle = '#e8b94a'; x.font = '64px system-ui,sans-serif'; x.fillText('★'.repeat(+r.est), 80, 290);
+  x.fillStyle = '#fff'; let t = r.texto.length > 420 ? 30 : r.texto.length > 220 ? 38 : 50; x.font = fu(600, t); parrafo(x, '“' + r.texto.slice(0, 700) + '”', 80, 400, 920, t * 1.35); x.fillStyle = '#d5daf5'; x.font = fu(700, 40); x.fillText(r.cliente, 80, 970); return aBlob(c, 'image/jpeg', .92);
+}
+async function imgRecibo(e, p) {
+  const [c, x] = await lienzo(1300, '#fff'); x.fillStyle = '#10184f'; x.font = fu(800, 54); x.fillText('Recibo de pago', 250, 105); x.font = fu(500, 34); x.fillText('AM Medinas, San Juan del Río, Querétaro', 250, 172);
+  x.fillRect(80, 280, 920, 6); x.font = fu(800, 120); x.fillText(din(p.monto), 80, 330); let y = 500; const i = e.pagos.indexOf(p), ac = e.pagos.slice(0, i + 1).reduce((t, q) => t + +q.monto, 0);
+  for (const [a, b] of [['Recibimos de', e.cliente], ['Evento', e.tipo + ', ' + fechaL(e.fecha)], ['Fecha de pago', fechaL(p.fecha)], ['Forma de pago', p.forma], ['Concepto', p.nota || 'Pago del evento'], ['Total del contrato', din(e.total)], ['Pagado hasta este recibo', din(ac)], ['Saldo pendiente', din(Math.max(0, e.total - ac))]]) { x.fillStyle = '#565d80'; x.font = fu(500, 32); x.fillText(a, 80, y); x.fillStyle = '#171c3d'; x.font = fu(700, 34); y = Math.max(y + 42, parrafo(x, b, 500, y, 500, 42)) + 26; }
+  x.fillStyle = '#565d80'; x.font = fu(500, 28); x.fillText('Recibo ' + p.id.toUpperCase() + (e.folio ? '. Folio ' + e.folio : '') + '. No es factura fiscal.', 80, 1225); return aBlob(c);
+}
+/* edición: [nombre, fuerza de luz, contraste, color, calidez] */
+const ESTILOS = { nada: ['Sin edición', 0, 0, 0, 0], auto: ['Mejora automática', 1, .1, .16, 0], noche: ['Fiesta de noche', 1.5, .08, .14, -4], calido: ['Cálido, XV y bodas', .9, .08, .12, 8], bn: ['Blanco y negro', 1, .18, -1, 0] };
+function editar(x, w, h, k) {
+  const [, luz, con, col, cal] = ESTILOS[k]; if (k === 'nada') return; const I = x.getImageData(0, 0, w, h), d = I.data, H = new Uint32Array(256); let n = 0, suma = 0;
+  for (let i = 0; i < d.length; i += 16) { const y = (d[i] * 54 + d[i + 1] * 183 + d[i + 2] * 19) >> 8; H[y]++; n++; suma += y; }
+  let a = 0, b = 255, t = 0; while (a < 60 && (t += H[a]) < n * .004) a++; t = 0; while (b > 170 && (t += H[b]) < n * .003) b--;
+  const med = Math.min(.95, Math.max(.05, (suma / n - a) / (b - a))), g = Math.max(.62, Math.min(1.12, 1 + (Math.log(.44) / Math.log(med) - 1) * .5 * luz)), T = new Float32Array(256);
+  for (let i = 0; i < 256; i++) { let v = Math.min(1, Math.max(0, (i - a * .8) / (b - a * .8))); v = Math.pow(v, g); T[i] = 255 * (v + con * (v * v * (3 - 2 * v) - v) * 2); }
+  for (let i = 0; i < d.length; i += 4) { const R = T[d[i]] + cal, G = T[d[i + 1]] + cal * .25, B = T[d[i + 2]] - cal, y = R * .21 + G * .72 + B * .07, sat = (Math.max(R, G, B) - Math.min(R, G, B)) / 255, f = col < 0 ? 0 : 1 + col * (1 - sat); d[i] = y + (R - y) * f; d[i + 1] = y + (G - y) * f; d[i + 2] = y + (B - y) * f; }
+  x.putImageData(I, 0, 0);
+}
+async function vistaPrevia() {
+  const f = $('#pf') && $('#pf').files[0]; if (!f) return; try { const m = await createImageBitmap(f, { imageOrientation: 'from-image' }), k = Math.min(1, 700 / Math.max(m.width, m.height)); for (const c of [$('#c0'), $('#c1')]) { c.width = Math.round(m.width * k); c.height = Math.round(m.height * k); c.getContext('2d').drawImage(m, 0, 0, c.width, c.height); } m.close(); const c = $('#c1'); editar(c.getContext('2d'), c.width, c.height, $('#ped').value); $('#ant').hidden = false; } catch (e) { $('#pt').textContent = 'No se pudo abrir la primera foto. Usa archivos JPG o PNG.'; }
+}
+async function preparar(b) {
+  const L = [...$('#pf').files].sort((p, q) => p.name.localeCompare(q.name, 'es', { numeric: true })), T = $('#pt'); if (!L.length) { T.textContent = 'Elige primero las fotos.'; return; }
+  b.disabled = true; const tam = +$('#ptam').value, mar = $('#pmar').value === '1', est = $('#ped').value, malas = [];
+  try {
+    if (!window.JSZip) await new Promise((ok, mal) => { const s = document.createElement('script'); s.src = '../papel/jszip.min.js'; s.onload = ok; s.onerror = () => mal(new Error('No se pudo cargar la herramienta ZIP. Revisa tu internet.')); document.head.append(s); });
+    const z = new JSZip(), c = document.createElement('canvas'), x = c.getContext('2d'); let n = 0;
+    for (const [i, f] of L.entries()) {
+      try {
+        const m = await createImageBitmap(f, { imageOrientation: 'from-image' }), k = Math.min(1, tam / Math.max(m.width, m.height)); c.width = Math.round(m.width * k); c.height = Math.round(m.height * k); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(m, 0, 0, c.width, c.height); m.close(); editar(x, c.width, c.height, est);
+        if (mar) { const s = Math.max(c.width, c.height) / 16; x.save(); x.font = fu(800, s); x.textAlign = 'center'; x.textBaseline = 'middle'; x.translate(c.width / 2, c.height / 2); x.rotate(-.45); x.lineWidth = s / 24; for (const o of [-1, 0, 1]) { x.fillStyle = 'rgba(255,255,255,.38)'; x.strokeStyle = 'rgba(16,24,79,.3)'; x.strokeText('AM MEDINAS', 0, o * s * 4); x.fillText('AM MEDINAS', 0, o * s * 4); } x.restore(); }
+        n++; z.file(pad(n, 3) + '.jpg', await aBlob(c, 'image/jpeg', tam > 5000 ? .95 : .84), { compression: 'STORE' });
+      } catch (e) { malas.push(f.name); }
+      if (!$('#pb')) return; $('#pb').style.width = (i + 1) / L.length * 100 + '%'; T.textContent = `Preparando ${i + 1} de ${L.length}…`;
+    }
+    if (!n) throw new Error('Ninguna foto se pudo abrir. Usa archivos JPG o PNG.');
+    bajar(await z.generateAsync({ type: 'blob' }), 'Fotos numeradas.zip'); T.textContent = `Listo: ${n} fotos numeradas.` + (malas.length ? ' No se pudieron abrir: ' + malas.join(', ') : '') + ' Descomprime el archivo y sube las fotos a tu nube.';
+  } catch (e) { T.textContent = e.message; } finally { b.disabled = false; }
+}
+function ics(e) { const f = (e.fecha || hoy()).replace(/-/g, ''), t = (s) => String(s || '').replace(/([\\,;])/g, '\\$1').replace(/\n/g, '\\n'), sg = deIso(e.fecha || hoy()); sg.setDate(sg.getDate() + 1); const h = /^\d\d:\d\d$/.test(e.hora || '') ? e.hora.replace(':', '') + '00' : ''; bajar(new Blob([['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//AM Medinas//Estudio//ES', 'BEGIN:VEVENT', 'UID:' + e.id + '@ammedinas', 'DTSTAMP:' + new Date().toISOString().replace(/[-:]|\.\d+/g, ''), h ? `DTSTART:${f}T${h}` : 'DTSTART;VALUE=DATE:' + f, h ? 'DURATION:PT6H' : 'DTEND;VALUE=DATE:' + iso(sg).replace(/-/g, ''), 'SUMMARY:' + t(e.tipo + ' de ' + e.cliente), 'LOCATION:' + t(e.lugar), 'BEGIN:VALARM', 'TRIGGER:-P1D', 'ACTION:DISPLAY', 'DESCRIPTION:Evento mañana', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n')], { type: 'text/calendar' }), 'Evento ' + e.cliente + '.ics'); }
+
+/* ===== acciones ===== */
+const quita = (L, id) => { const i = L.findIndex((x) => x.id === id); if (i >= 0) L.splice(i, 1); };
+const guardaV = (t) => { guardar(); vPanel(); aviso(t); };
+const A = {
+  neg(v) { negocio = v; vPublica(); }, marca(v) { marcaSel = v; cargarCat(); },
+  vcard() { bajar(new Blob([['BEGIN:VCARD', 'VERSION:3.0', 'N:Medinas;AM;;;', 'FN:AM Medinas Fotografía y Video', 'ORG:AM Medinas', 'TEL;TYPE=CELL:+' + WA, 'ADR;TYPE=WORK:;;Calzada de Guadalupe 60;San Juan del Río;Querétaro;;México', 'URL:' + urlBase(), 'END:VCARD'].join('\r\n')], { type: 'text/vcard' }), 'AM Medinas.vcf'); },
+  marcar(v, b) { const n = +v; sel.has(n) ? sel.delete(n) : sel.add(n); b.setAttribute('aria-pressed', sel.has(n)); guardaSel(); cuenta(); },
+  enviarsel() { if (!sel.size) return aviso('Marca al menos una foto.'); const n = [...sel].sort((a, b) => a - b); open(linkWa(WA, `Mi selección de *${G.t}*\nFotos: ${n.map((x) => pad(x, 3)).join(', ')}\nTotal: ${n.length}${nota ? '\nNotas: ' + nota : ''}`), '_blank', 'noopener'); },
+  resena() { const t = $('#gres').value.trim(); if (!t) return aviso('Escribe tu reseña primero.'); open(linkWa(WA, `Mi reseña de *${G.t}*\nEstrellas: ${$('#gest').value} de 5\n${t}`), '_blank', 'noopener'); },
+  tab(v) { tab = v; abierto = ''; vPanel(); scrollTo(0, 0); }, salir() { PIN = ''; D = null; tab = 'hoy'; abierto = ''; location.hash = ''; },
+  ver(v) { tab = 'eventos'; abierto = v; vPanel(); scrollTo(0, 0); }, cerrar() { abierto = ''; vPanel(); },
+  async sync(v, b) { b.disabled = true; b.textContent = 'Actualizando…'; try { const r = await pedirLista(PIN); if (!r.ok) throw 0; sinRed = false; const n = fusionar(r); vPanel(); aviso(n ? n + ' contrato(s) nuevo(s).' : 'Contratos al día.'); } catch (e) { vPanel(); aviso('No se pudo conectar con tu Google Drive. Revisa tu internet.'); } },
+  mes(v) { const d = deIso(mesV + '-01'); d.setMonth(d.getMonth() + +v); mesV = iso(d).slice(0, 7); vPanel(); },
+  dia(v) { const e = D.eventos.find((x) => x.fecha === v); if (e) return A.ver(e.id); const c = D.citas.find((x) => x.fecha === v); if (c) return A.cita(c.id); A.evento('', null, v); },
+  async evento(v, b, f) {
+    const e = D.eventos.find((x) => x.id === v), r = await form(e ? 'Editar evento' : 'Nuevo evento', [cadena('Cliente', 'cliente', { r: 1 }), cadena('WhatsApp', 'tel', { t: 'tel' }), cadena('Tipo de evento', 'tipo', { r: 1, v: 'XV años' }), cadena('Fecha', 'fecha', { t: 'date', r: 1, v: f || '' }), cadena('Hora', 'hora', { t: 'time' }), cadena('Lugar', 'lugar'), cadena('Paquete', 'paq', { o: [['', 'Otro o sin paquete'], ...TODOS.map((p) => [p.id, p.n + ' ' + din(p.p)])] }), cadena('Total (vacío usa el precio del paquete)', 'total', { t: 'number' }), cadena('Notas', 'notas', { t: 'textarea' })], e ? { ...e, total: e.total || '' } : {});
+    if (!r) return; if (!r.total) r.total = (TODOS.find((p) => p.id === r.paq) || {}).p || 0;
+    const otro = D.eventos.find((x) => x.fecha === r.fecha && x.id !== v); if (e) Object.assign(e, r, { editado: 1 }); else { const n = { id: nid(), folio: '', pagos: [], pdf: '', ...r }; D.eventos.push(n); abierto = n.id; tab = 'eventos'; }
+    guardaV(otro ? 'Guardado. Ojo: ese día también tienes a ' + otro.cliente + '.' : 'Evento guardado.');
+  },
+  async borraev(v) { const e = D.eventos.find((x) => x.id === v); if (await pregunta(`¿Quitar el evento de ${e.cliente} con sus pagos?`, 'Quitar evento')) { if (e.folio) D.ocultos.push(e.folio); quita(D.eventos, v); abierto = ''; guardaV('Evento quitado. El contrato sigue en tu Drive.'); } },
+  async pago(v) { const e = D.eventos.find((x) => x.id === v), p = prox(e), r = await form('Registrar pago', [cadena('Monto', 'monto', { t: 'number', r: 1, v: p ? p.falta : '', val: (m) => m > 0 ? '' : 'Escribe un monto mayor a cero.' }), cadena('Fecha', 'fecha', { t: 'date', r: 1, v: hoy() }), cadena('Forma de pago', 'forma', { o: ['Efectivo', 'Transferencia', 'Depósito'] }), cadena('Concepto', 'nota', { v: p ? p.n : '' })]); if (r) { e.pagos.push({ id: nid(), ...r }); guardaV('Pago registrado. Ya puedes enviar el recibo.'); } },
+  async borrapago(v, b) { const e = D.eventos.find((x) => x.id === b.dataset.e); if (await pregunta('¿Borrar este pago?', 'Borrar pago')) { quita(e.pagos, v); guardaV('Pago borrado.'); } },
+  async recibo(v, b) { const e = D.eventos.find((x) => x.id === b.dataset.e), p = e.pagos.find((x) => x.id === v); compartir(await imgRecibo(e, p), 'Recibo ' + e.cliente + '.png', 'Recibo de tu pago de ' + din(p.monto)); },
+  ics(v) { ics(D.eventos.find((x) => x.id === v)); },
+  async cita(v) { const c = D.citas.find((x) => x.id === v), r = await form(c ? 'Editar cita' : 'Nueva cita', [cadena('Tipo', 'tipo', { o: ['Sesión de fotos', 'Videoclip', 'Entrega de material', 'Reunión con cliente', 'Entrega de catálogo', 'Otro'] }), cadena('Cliente', 'cliente', { r: 1 }), cadena('Fecha', 'fecha', { t: 'date', r: 1, v: hoy() }), cadena('Hora', 'hora', { t: 'time' }), cadena('Lugar', 'lugar'), ...(c ? [cadena('Estado', 'est', { o: ['Pendiente', 'Quitar de la agenda'] })] : [])], c || {}); if (!r) return; if (r.est && r.est !== 'Pendiente') quita(D.citas, v); else if (c) Object.assign(c, r); else D.citas.push({ id: nid(), ...r }); guardaV('Agenda actualizada.'); },
+  async galeria(v, b) {
+    const g = D.galerias.find((x) => x.id === v), e = b && D.eventos.find((x) => x.id === b.dataset.e), en = (t) => !t || urlOk(t) ? '' : 'Pega un enlace completo de Google Drive, Google Fotos, YouTube, OneDrive, Dropbox o WeTransfer.';
+    const r = await form(g ? 'Editar galería' : 'Nueva galería', [cadena('Título', 'titulo', { r: 1, v: e ? e.tipo + ' de ' + nombre1(e.cliente) : '' }), cadena('Cliente', 'cliente', { v: e ? e.cliente : '' }), cadena('WhatsApp', 'tel', { t: 'tel', v: e ? e.tel : '' }), cadena('Carpeta de OneDrive o Google Drive', 'carpeta', { val: (t) => !t || (esDrive(t) ? carpetaId(t) : urlOk(t)) ? '' : 'Pega el enlace para compartir de tu carpeta de OneDrive o Google Drive.' }), cadena('¿Cuántas fotos hay?', 'n', { t: 'number' }), cadena('¿Cuántas puede elegir?', 'max', { t: 'number' }), cadena('Enlace de fotos finales', 'finales', { val: en }), cadena('Enlace del video', 'video', { val: en }), cadena('Disponible hasta', 'vence', { t: 'date' })], g || {});
+    if (!r) return; if (!r.carpeta && !r.finales && !r.video) return aviso('Falta al menos un enlace: fotos, finales o video.'); r.n = Math.round(r.n); if (g) Object.assign(g, r); else D.galerias.push({ id: nid(), sel: [], nota: '', ...r }); tab = 'galerias'; abierto = ''; guardaV('Galería lista. Envíala por WhatsApp.');
+  },
+  copgal(v) { copiar(urlGal(D.galerias.find((x) => x.id === v))); },
+  async recsel(v) { const g = D.galerias.find((x) => x.id === v), r = await form('Pegar selección', [cadena('Mensaje que te mandó el cliente', 'm', { t: 'textarea', r: 1, val: (t) => /Fotos:\s*\d/i.test(t) ? '' : 'Pega el mensaje completo, con la línea que empieza con Fotos.' })]); if (!r) return; g.sel = [...new Set((/Fotos:\s*([\d,\s]+?)(?=\s*(?:Total|Notas|$))/i.exec(r.m) || [])[1].match(/\d+/g).map(Number))]; g.nota = (/Notas:\s*([\s\S]+)/i.exec(r.m) || [])[1] || ''; guardaV('Selección guardada: ' + g.sel.length + ' fotos.'); },
+  async borragal(v) { if (await pregunta('¿Quitar esta galería de tu lista? El enlace enviado y la carpeta en la nube seguirán abiertos.', 'Quitar galería')) { quita(D.galerias, v); guardaV('Galería quitada. Para cerrar el acceso, deja de compartir la carpeta en tu nube.'); } },
+  async mov(v, b) { const r = await form('Registrar ingreso o gasto', [cadena('Tipo', 'tipo', { o: ['Gasto', 'Ingreso'], v: b.dataset.n ? 'Ingreso' : 'Gasto' }), cadena('Negocio', 'neg', { o: ['Foto y video', 'Catálogo'], v: b.dataset.n || 'Foto y video' }), cadena('Concepto', 'concepto', { r: 1 }), cadena('Monto', 'monto', { t: 'number', r: 1, val: (m) => m > 0 ? '' : 'Escribe un monto mayor a cero.' }), cadena('Fecha', 'fecha', { t: 'date', r: 1, v: hoy() })]); if (r) { D.movs.push({ id: nid(), ...r }); guardaV('Movimiento guardado.'); } },
+  async borramov(v) { if (await pregunta('¿Borrar este movimiento?', 'Borrar')) { quita(D.movs, v); guardaV('Movimiento borrado.'); } },
+  imprimir() { print(); },
+  async paqimg(v, b) { b.disabled = true; const p = PAQ.find((x) => x.id === v); try { await compartir(await imgPaquete(p), p.n + '.jpg', ''); } finally { b.disabled = false; } },
+  paqmsg(v) { const p = PAQ.find((x) => x.id === v); copiar(`*${p.n}: ${din(p.p)}*\n${p.i.map((x) => '✓ ' + x).join('\n')}${p.plan.length ? '\nEn ' + p.plan.length + ' pagos: ' + p.plan.map(din).join(', ') : ''}\nAparta tu fecha con AM Medinas: 427 277 7193`); },
+  async prodimg(v, b) { b.disabled = true; const p = CAT.find((x) => x.id === v); try { await compartir(await imgProducto(p), p.n + '.jpg', ''); } finally { b.disabled = false; } },
+  prodmsg(v) { const p = CAT.find((x) => x.id === v); copiar(`*${p.n}* (${p.marca})\n${p.d || ''}\nPrecio: *${din(p.p)}*\nPide aquí: ${new URL('../tienda.html', location.href.split('#')[0]).href}`); },
+  async nresena() { const r = await form('Agregar reseña', [cadena('Cliente', 'cliente', { r: 1 }), cadena('Estrellas', 'est', { o: ['5', '4', '3', '2', '1'] }), cadena('Reseña', 'texto', { t: 'textarea', r: 1 })]); if (r) { D.resenas.unshift({ id: nid(), ...r }); guardaV('Reseña guardada.'); } },
+  async resimg(v) { const r = D.resenas.find((x) => x.id === v); compartir(await imgResena(r), 'Reseña ' + r.cliente + '.jpg', ''); },
+  async borrares(v) { if (await pregunta('¿Borrar esta reseña?', 'Borrar')) { quita(D.resenas, v); guardaV('Reseña borrada.'); } },
+  preparar(v, b) { preparar(b); },
+  async collage(v, b) {
+    const F = [...$('#cf').files]; if (F.length < 2 || F.length > 4) return aviso('Elige de 2 a 4 fotos.'); b.disabled = true;
+    try {
+      const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 1080; c.height = 1350; x.fillStyle = '#10184f'; x.fillRect(0, 0, 1080, 1350);
+      const R = { 2: [[0, 0, 536, 1190], [544, 0, 536, 1190]], 3: [[0, 0, 1080, 700], [0, 708, 536, 482], [544, 708, 536, 482]], 4: [[0, 0, 536, 591], [544, 0, 536, 591], [0, 599, 536, 591], [544, 599, 536, 591]] }[F.length];
+      for (const [i, f] of F.entries()) { const m = await createImageBitmap(f, { imageOrientation: 'from-image' }), [X, Y, W, H] = R[i], k = Math.max(W / m.width, H / m.height), w = W / k, h = H / k; x.drawImage(m, (m.width - w) / 2, (m.height - h) * .3, w, h, X, Y, W, H); }
+      x.textBaseline = 'middle'; x.fillStyle = '#fff'; const t = $('#ct').value.trim() || 'AM Medinas'; let z = 54; do { x.font = fu(800, z--); } while (x.measureText(t).width > 1000 && z > 20); x.fillText(t, 40, 1245); x.fillStyle = '#e8b94a'; x.font = fu(600, 32); x.fillText('AM Medinas, 427 277 7193', 40, 1306);
+      await compartir(await aBlob(c, 'image/jpeg', .92), 'Collage AM Medinas.jpg', '');
+    } catch (e) { aviso('No se pudo abrir una foto. Usa archivos JPG o PNG.'); } finally { b.disabled = false; }
+  },
+  respaldar() { D.respaldo = hoy(); guardar(); bajar(new Blob([JSON.stringify(D)], { type: 'application/json' }), 'Respaldo AM Medinas ' + hoy() + '.json'); vPanel(); },
+};
+document.addEventListener('click', (ev) => { const b = ev.target.closest('[data-a]'); if (b && A[b.dataset.a]) A[b.dataset.a](b.dataset.v, b); });
+document.addEventListener('submit', (ev) => { if (ev.target.id !== 'fcot') return; ev.preventDefault(); const o = Object.fromEntries(new FormData(ev.target)); open(linkWa(WA, `Hola AM Medinas, soy ${o.n}. Quiero cotizar: ${o.t}\nFecha: ${fechaL(o.f)}\nLugar: ${o.l}\n¿Tienen libre esa fecha?`), '_blank', 'noopener'); });
+document.addEventListener('input', (ev) => { const t = ev.target; if (t.id === 'busca') { busca = t.value; $('#lev').innerHTML = listaEv(); } if (t.id === 'gnota') { nota = t.value; guardaSel(); } });
+document.addEventListener('change', async (ev) => {
+  const t = ev.target; if (t.id === 'pf' || t.id === 'ped') vistaPrevia(); if (t.id === 'mesf' && t.value) { mesF = t.value; vPanel(); }
+  if (t.id === 'rest' && t.files[0]) { try { const o = JSON.parse(await t.files[0].text()); if (o.v !== 1 || !['eventos', 'citas', 'movs', 'galerias', 'resenas', 'ocultos'].every((k) => Array.isArray(o[k]))) throw 0; if (await pregunta(`Este respaldo tiene ${o.eventos.length} eventos. ¿Reemplazar los datos de este equipo?`, 'Reemplazar datos')) { D = o; guardaV('Respaldo abierto.'); } } catch (e) { aviso('Ese archivo no es un respaldo de esta app.'); } t.value = ''; }
+});
+function ruta() { const h = location.hash; if (h.startsWith('#g=')) return vGaleria(h.slice(3)); if (h === '#tarjeta') return vTarjeta(); if (h === '#panel') return PIN ? vPanel() : vPin(); vPublica(); }
+addEventListener('hashchange', () => { ruta(); scrollTo(0, 0); }); ruta();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(() => {});
+</script>
+</body>
+</html>
