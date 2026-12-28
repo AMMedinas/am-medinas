@@ -303,6 +303,7 @@
   <div class="userbadge" id="userBadge"></div>
   <nav id="tabs">
     <button data-tab="resumen" class="active">Resumen</button>
+    <button data-tab="pareto" data-roles="administrador,supervisor,auditor">Casos por atacar</button>
     <button data-tab="captura" data-roles="administrador,supervisor,auditor">Captura de auditoría</button>
     <button data-tab="rca" data-roles="administrador,auditor">RCA</button>
     <button data-tab="calendario" data-roles="administrador,supervisor">Calendario</button>
@@ -433,6 +434,33 @@
         </div>
       </div>
     </div>
+  </section>
+
+  <!-- ===================== PARETO DIARIO ===================== -->
+  <section class="tab" id="tab-pareto">
+    <h2 class="section">🎯 Exceso de papel en kg por tipo de desperdicio y casos por atacar</h2>
+    <div class="card">
+      <div class="desp-ctrl">
+        <div><label for="pdVista">Vista</label><select id="pdVista"><option value="1">Un día</option><option value="7">Acumulado de 7 días</option></select></div>
+        <div><label for="pdDia" id="pdDiaLbl">Día</label><input type="date" id="pdDia"></div>
+        <div><label for="pdRot">Rotativa</label><select id="pdRot"></select></div>
+        <div style="flex:0 0 auto;display:flex;gap:6px"><button class="btn small" type="button" id="pdAnt">‹ Día anterior</button><button class="btn small" type="button" id="pdSig">Día siguiente ›</button><button class="btn small" type="button" id="pdUlt">Último día</button></div>
+      </div>
+      <p class="note" id="pdInfo" style="margin-top:8px"></p>
+    </div>
+    <div id="pdAviso"></div>
+    <div id="pdContenido">
+      <div class="desp-kpis" id="pdKpis"></div>
+      <div class="chart-wrap"><h3>Pareto por rotativa y tipo de desperdicio</h3><p class="note" id="pdParetoTxt" style="margin:0 0 6px"></p><div id="pdPareto"></div>
+        <p class="note">Suma solo lo que cada pliego gastó arriba de lo autorizado en cada tipo; los ahorros no se restan, por eso es mayor que el sobreconsumo neto.</p></div>
+      <div class="chart-wrap"><h3 id="pdCasosTit">Casos por atacar</h3><div class="tablewrap"><table id="pdCasos"></table></div></div>
+    </div>
+    <h2 class="section">Causas que se repiten (7 días)</h2>
+    <p class="note" id="pdRepInfo" style="margin:0 0 6px"></p>
+    <div class="tablewrap"><table id="pdRepite"></table></div>
+    <h2 class="section">Seguimiento de casos</h2>
+    <div class="tablewrap"><table id="pdSeguimiento"></table></div>
+    <div class="flexend"><button class="btn secondary" type="button" id="pdExport">⬇ Exportar casos (.xlsx)</button></div>
   </section>
 
   <!-- ===================== CAPTURA ===================== -->
@@ -876,6 +904,7 @@ function enterApp(acc){
   document.getElementById('exportBlock').style.display = (acc.role==='administrador') ? 'block' : 'none';
   document.getElementById('despCargaCard').style.display = (acc.role==='administrador' || acc.role==='auditor') ? 'block' : 'none';
   renderDesperdicio();
+  renderPareto();
   renderBibliotecaOp();
   const fo = document.getElementById('fo_operador'); if(fo && !fo.value && acc.role==='operador') fo.value = acc.label;
   const af = document.getElementById('af_auditor'); if(af && !af.value) af.value = acc.label;
@@ -977,6 +1006,7 @@ async function init(){
   setupBackup();
   setupDesperdicio();
   setupCV();
+  setupPareto();
   setupFallasOp();
 
   try{
@@ -1033,6 +1063,7 @@ function fillSelect(id, arr){
 function subscribeAll(){
   subscribeDesperdicio();
   subscribeCV();
+  subscribePareto();
   subscribeFallasOp();
   db.collection('auditorias').onSnapshot(snap=>{
     auditorias = snap.docs.map(d=>({id:d.id, ...d.data()}));
@@ -1041,7 +1072,7 @@ function subscribeAll(){
 
   db.collection('rca').onSnapshot(snap=>{
     rcaCases = snap.docs.map(d=>({id:d.id, ...d.data()}));
-    renderAll();
+    renderAll(); renderPareto();
   }, err=>{ console.error(err); });
 
   db.doc('calendario/plan').onSnapshot(snap=>{
@@ -1146,7 +1177,7 @@ async function onAddRca(e){
     folio: val('rf_folio') || siguienteFolio(), fecha: val('rf_fecha'), maquina: val('rf_maquina'), origen: val('rf_origen'),
     categoria: val('rf_categoria'), problema: val('rf_problema'), causa: val('rf_causa'), accion: val('rf_accion'),
     responsable: val('rf_responsable'), ejecutor: val('rf_ejecutor'), compromiso: val('rf_compromiso'), cierre: val('rf_cierre'),
-    evidencia: val('rf_evidencia'), auditoriaId: form.dataset.auditoria || '', createdAt: form.dataset.creado || new Date().toISOString(),
+    evidencia: val('rf_evidencia'), auditoriaId: form.dataset.auditoria || '', casos: form.dataset.casos ? form.dataset.casos.split(',') : [], createdAt: form.dataset.creado || new Date().toISOString(),
   };
   if(!rec.problema){ alert('Escribe el problema.'); return; }
   if(rec.cierre && !rec.evidencia){ alert('Para cerrar el caso escribe la evidencia de cierre.'); return; }
@@ -1154,6 +1185,7 @@ async function onAddRca(e){
     if(db){
       await db.collection('rca').doc(rec.folio.replace(/[^a-zA-Z0-9_\-.]/g,'_')).set(rec);
       if(rec.auditoriaId){ await db.doc('auditorias/'+rec.auditoriaId).update({rcaFolio: rec.folio}); }
+      for(const id of rec.casos){ if(casosPareto.some(c=>c.id===id)) await db.doc('casos_pareto/'+id).update({rcaFolio: rec.folio}); }
     } else {
       rec.id = rec.folio; rcaCases = rcaCases.filter(r=>r.id!==rec.id); rcaCases.push(rec);
       const a = auditorias.find(x=>x.id===rec.auditoriaId); if(a) a.rcaFolio = rec.folio;
@@ -1168,7 +1200,7 @@ function siguienteFolio(){
   return 'RCA-'+y+'-'+String(n).padStart(3,'0');
 }
 function limpiarFormRca(){
-  const f = document.getElementById('formRca'); f.reset(); delete f.dataset.auditoria; delete f.dataset.creado;
+  const f = document.getElementById('formRca'); f.reset(); delete f.dataset.auditoria; delete f.dataset.creado; delete f.dataset.casos;
   document.getElementById('rf_folio').readOnly = false;
   document.getElementById('rf_vinculo').style.display='none';
   document.getElementById('rf_guardar').textContent = 'Agregar caso RCA';
@@ -1193,7 +1225,7 @@ function abrirRcaDesdeAud(id){
 function editarRca(id){
   const r = rcaCases.find(x=>x.id===id); if(!r) return;
   limpiarFormRca();
-  const f = document.getElementById('formRca'); if(r.auditoriaId) f.dataset.auditoria = r.auditoriaId; if(r.createdAt) f.dataset.creado = r.createdAt;
+  const f = document.getElementById('formRca'); if(r.auditoriaId) f.dataset.auditoria = r.auditoriaId; if(r.createdAt) f.dataset.creado = r.createdAt; if((r.casos||[]).length) f.dataset.casos = r.casos.join(',');
   const set = (k,v)=>{ document.getElementById(k).value = v || ''; };
   set('rf_folio', r.folio); set('rf_fecha', r.fecha); set('rf_maquina', r.maquina); set('rf_origen', r.origen); set('rf_categoria', r.categoria);
   set('rf_problema', r.problema); set('rf_causa', r.causa); set('rf_accion', r.accion); set('rf_responsable', r.responsable);
@@ -1506,6 +1538,16 @@ function horaDeSerial(serial){ const p=serialToParts(serial); return pad2(p.h)+'
 function mapRot(cod){ const c=String(cod||'').trim().toUpperCase(); return MAQ_MAP[c] || String(cod||'').trim(); }
 function num(v){ if(v==null||v==='') return 0; const n = typeof v==='number'? v : parseFloat(String(v).replace(/,/g,'')); return isFinite(n)? n : 0; }
 
+// Hay archivos con hojas que declaran miles de columnas vacías y congelan la carga: se ajusta el rango a las celdas con datos
+function recortarHojas(wb){
+  wb.SheetNames.forEach(n=>{
+    const h = wb.Sheets[n]; if(!h || !h['!ref']) return;
+    const rg = XLSX.utils.decode_range(h['!ref']); let f=rg.s.r, c=rg.s.c;
+    for(const k in h){ if(k[0]==='!') continue; const p=XLSX.utils.decode_cell(k); if(p.r>f) f=p.r; if(p.c>c) c=p.c; }
+    h['!ref'] = XLSX.utils.encode_range({s:rg.s, e:{r:Math.min(rg.e.r,f), c:Math.min(rg.e.c,c)}});
+  });
+}
+
 // Busca en todas las hojas (prioriza "Datos") una fila de encabezado que cumpla el predicado
 function buscarTabla(wb, predicado){
   const nombres = [...wb.SheetNames].sort((a,b)=> (normKey(b)==='datos') - (normKey(a)==='datos'));
@@ -1638,6 +1680,7 @@ async function cargarDesperdicio(){
   try{
     for(const f of files){
       const wb = XLSX.read(await f.arrayBuffer(), {type:'array', cellDates:false});
+      recortarHojas(wb);
       // Histórico de Mejora Continua (hoja Datos) y detalle de bobinas (hoja Bobinas)
       const hist = parseHistorico(wb), bob = parseBobinas(wb);
       if(hist || bob){
@@ -2349,7 +2392,9 @@ function parseBasCV(wb){
           gPrepAuth:num(g(row,'girosm')), gPrepReal:num(g(row,'girosmerma')), gCorrAuth:num(g(row,'girosc')), gCorrReal:num(g(row,'giroscorr')),
           gSobretiro:num(g(row,'girossobretiro')), kgPrep:num(g(row,'mermakilos')), kgCorr:num(g(row,'corrkilos')), kgSobretiro:num(g(row,'sobretirokilos')),
           cerrada: /cerrad/i.test(String(g(row,'otcerrada')||'')), reimp: /reimp/i.test(String(g(row,'reimpresion')||'')),
-          motivo: String(g(row,'motivoreimp')||'').trim()};
+          motivo: String(g(row,'motivoreimp')||'').trim(),
+          pesoTeo:num(g(row,'peso')), gTiroAuth:num(g(row,'girost')), gTiroReal:num(g(row,'girostiro')),
+          kgCapaConoDanos:num(g(row,'kiloscapacv'))+num(g(row,'kilosconocv'))+num(g(row,'kilosdanoenalmacencv'))+num(g(row,'kilosdanodeorigencv'))};
         reg.kgAuth = reg.kgReal - reg.dif; // autorizado según Control de Volumen (igual que el dashboard de Mejora Continua)
         let k=[reg.op,reg.pliego,String(g(row,'idativ')||'')].join('|'); usados[k]=(usados[k]||0)+1; if(usados[k]>1) k+='#'+usados[k];
         reg.k=k; regs.push(reg);
@@ -2391,7 +2436,7 @@ async function guardarBobinas(regs, archivo, progreso){
 }
 function subscribeCV(){
   db.collection('consumo_cv').onSnapshot(snap=>{
-    const m={}; snap.docs.forEach(d=>{ const x=d.data(); if(x && x.registros) m[x.fecha||d.id]=x.registros; }); cvDias=m; renderDesperdicio();
+    const m={}; snap.docs.forEach(d=>{ const x=d.data(); if(x && x.registros) m[x.fecha||d.id]=x.registros; }); cvDias=m; renderDesperdicio(); renderPareto();
   }, err=>console.error(err));
   db.doc('desp_meta/cv').onSnapshot(snap=>{ cvMeta = snap.exists ? snap.data() : null; renderCV(); }, err=>console.error(err));
   db.collection('bobinas').onSnapshot(snap=>{
@@ -2450,6 +2495,213 @@ function renderCV(){
     const tipo = r.reimp ? 'Merma' : (exP>=exC && exP>0 ? 'Arranque' : 'Merma');
     irAuditar(r.rot, `Control de Volumen — OP ${r.op} ${r.pliego} (${r.ramo}), ${fmtDate(r.fecha)}: +${fmtN(r.dif)} kg de sobreconsumo; preparación ${fmtN(r.gPrepReal)}/${fmtN(r.gPrepAuth)} giros, corrida ${fmtN(r.gCorrReal)}/${fmtN(r.gCorrAuth)}`, tipo);
   }));
+}
+
+/* ---------------- Pareto diario en kg: rotativa × tipo de desperdicio, casos y seguimiento ---------------- */
+let casosPareto = [];   // casos registrados desde el Pareto (colección casos_pareto)
+// Mismos tipos que la fase Medir de Six Sigma; "tipo" es la auditoría que corresponde
+const PD_TIPOS = [
+  {k:'arr', l:'Arranque', tipo:'Arranque'},
+  {k:'cor', l:'Corrida', tipo:'Merma'},
+  {k:'tir', l:'Tiro', tipo:'Sobretiro'},
+  {k:'bob', l:'Capa, cono y daño', corto:'Capa/cono daño', tipo:'Registro de giros y bobinas'},
+  {k:'sin', l:'Sin explicar', tipo:'Registro de giros y bobinas'},
+  {k:'nod', l:'Sin desglose', tipo:'Merma'},
+];
+// Mismas causas que el Ishikawa y la matriz X-Y de la fase Analizar
+const PD_CAUSAS = {
+  'Método':['Arranque autorizado sin relación con el real','Arranque sin límite para parar y revisar','Primer pliego bueno sin criterio único'],
+  'Máquina':['Preajuste de tinteros, registro y tensión','Paros o reventones en la corrida','Mantillas, rodillos y plegador'],
+  'Material':['Inicio o fin de bobina en el pliego','Colas de papel que quedan en el cono','Tipo de papel o condición de la bobina'],
+  'Medición':['Consumo que los giros no explican','Corrida capturada como arranque'],
+  'Mano de obra':['Método distinto por turno u operador'],
+};
+const PD_OTRA = 'Otra (descríbela en el detalle)';
+const pdCategoria = (m)=> Object.keys(PD_CAUSAS).find(c=>PD_CAUSAS[c].includes(m)) || '';
+let pdDiaElegido = false, pdLista = [], pdGrupos = [];
+
+const pdValido = (r)=> r.cerrada && !r.reimp;
+// Kg arriba (+) o abajo (−) de lo autorizado por tipo; los giros se convierten con el peso teórico del pliego
+function pdDesglose(r){
+  const x = {arr:0, cor:0, tir:0, bob:0, sin:0, nod:0};
+  if(!r.pesoTeo){ x.nod = r.dif||0; return x; }
+  x.arr = ((r.gPrepReal||0)-(r.gPrepAuth||0))*r.pesoTeo;
+  x.cor = ((r.gCorrReal||0)-(r.gCorrAuth||0))*r.pesoTeo;
+  x.tir = ((r.gTiroReal||0)-(r.gTiroAuth||0))*r.pesoTeo;
+  x.bob = r.kgCapaConoDanos||0;
+  x.sin = (r.dif||0)-x.arr-x.cor-x.tir-x.bob;
+  return x;
+}
+function pdUltimoDia(){
+  return Object.keys(cvDias).filter(d=>(cvDias[d]||[]).some(pdValido)).sort().pop() || '';
+}
+const pdPuedeRca = ()=> !!session && ['administrador','auditor'].includes(session.role);
+const pdRcaDe = (c)=> c.rcaFolio ? rcaCases.find(r=>r.folio===c.rcaFolio) : null;
+// Si el caso pasó a RCA, la acción y el cierre se siguen allá
+function pdEstado(c){ return estadoAvanceRca(pdRcaDe(c) || c); }
+function pdEstadoPill(e){
+  const cls = {'Vencida':'abierta','Cerrado a tiempo':'cerrada'}[e] || 'sin';
+  const amar = e==='Por vencer' || e==='Cerrado con atraso';
+  return `<span class="pill ${cls}" style="${amar?'background:#fff0c2;color:#6b5314':''}">${e}</span>`;
+}
+
+function setupPareto(){
+  const $ = (id)=>document.getElementById(id);
+  $('pdRot').innerHTML = '<option value="">Todas</option>' + ROTATIVAS.map(r=>`<option>${escapeHtml(r)}</option>`).join('');
+  ['pdVista','pdRot'].forEach(id=>$(id).addEventListener('change', renderPareto));
+  $('pdDia').addEventListener('change', ()=>{ pdDiaElegido = !!$('pdDia').value; renderPareto(); });
+  const mover = (n)=>{ if(!$('pdDia').value) return; $('pdDia').value = addDays($('pdDia').value, n); pdDiaElegido = true; renderPareto(); };
+  $('pdAnt').addEventListener('click', ()=>mover(-1));
+  $('pdSig').addEventListener('click', ()=>mover(1));
+  $('pdUlt').addEventListener('click', ()=>{ pdDiaElegido = false; renderPareto(); });
+  $('pdExport').addEventListener('click', exportCasosPareto);
+}
+function subscribePareto(){
+  db.collection('casos_pareto').onSnapshot(snap=>{
+    casosPareto = snap.docs.map(d=>({id:d.id, ...d.data()})); renderPareto();
+  }, err=>console.error(err));
+}
+
+function renderPareto(){
+  const $ = (id)=>document.getElementById(id);
+  if(!$('pdContenido')) return;
+  if(!pdDiaElegido) $('pdDia').value = pdUltimoDia();
+  const a = $('pdDia').value, n = +$('pdVista').value, rot = $('pdRot').value;
+  $('pdDiaLbl').textContent = n>1 ? 'Termina el día' : 'Día';
+  renderCasosPareto(a);
+  if(!a){
+    $('pdInfo').textContent = ''; $('pdContenido').style.display='none';
+    $('pdAviso').innerHTML = '<div class="desp-warn">Todavía no hay OT cerradas. Carga el archivo de Mejora Continua en <b>Resumen</b>.</div>';
+    return;
+  }
+  const de = addDays(a, 1-n);
+  const todos = [];
+  for(let d=de; d<=a; d=addDays(d,1)) (cvDias[d]||[]).forEach(r=>{ if(!rot || r.rot===rot) todos.push({...r, fecha:d}); });
+  const regs = todos.filter(pdValido), abiertos = todos.filter(r=>!r.cerrada).length, reimp = todos.filter(r=>r.cerrada && r.reimp);
+  $('pdInfo').textContent = (n>1 ? `Del ${fmtDate(de)} al ${fmtDate(a)}` : fmtDate(a)) + `${rot?' · '+rot:' · Todas las rotativas'} · ${regs.length} pliegos de OT cerradas` +
+    (reimp.length?` · Fuera del Pareto: ${reimp.length} pliego(s) de reimpresión, ${fmtN(reimp.reduce((s,r)=>s+r.kgReal,0))} kg consumidos`:'');
+  const avisos = [];
+  if(abiertos) avisos.push(`<b>${abiertos} pliego(s) de este periodo siguen con la OT sin cerrar.</b> Entrarán cuando cierre la OT y vuelvas a cargar el archivo; el orden puede cambiar.`);
+  if(regs.some(r=>!r.pesoTeo)) avisos.push('Hay pliegos cargados antes de esta mejora, sin el peso para separar el tipo de desperdicio (<b>Sin desglose</b>). Vuelve a cargar el archivo de Mejora Continua de ese mes; no se duplica nada.');
+  if(!regs.length) avisos.push('Sin pliegos de OT cerradas en este periodo.');
+  $('pdAviso').innerHTML = avisos.map(t=>`<div class="desp-warn">${t}</div>`).join('');
+  $('pdContenido').style.display = regs.length ? '' : 'none';
+  if(!regs.length) return;
+
+  const cruz = {}, casos = [];
+  regs.forEach(r=>{
+    const x = pdDesglose(r);
+    PD_TIPOS.forEach(t=>{ if(x[t.k]>0){ const k=r.rot+'|'+t.k; (cruz[k]=cruz[k]||{rot:r.rot, t, kg:0, n:0}).kg += x[t.k]; cruz[k].n++; } });
+    const t = PD_TIPOS.reduce((m,q)=> x[q.k]>x[m.k] ? q : m);
+    if(x[t.k]>0) casos.push({r, t, kg:x[t.k]});
+  });
+  const barras = Object.values(cruz).sort((p,q)=>q.kg-p.kg), total = barras.reduce((s,b)=>s+b.kg,0);
+  const auth = regs.reduce((s,r)=>s+r.kgAuth,0), neto = regs.reduce((s,r)=>s+r.dif,0), conEx = regs.filter(r=>r.dif>0).length;
+  const kpi=(l,v,c)=>`<div class="desp-kpi"><div class="v" style="${c?'color:'+c:''}">${v}</div><div class="l">${l}</div></div>`;
+  const cn = neto>0 ? '#BF1F1F' : '#2E7D46', sg = neto>0 ? '+' : '';
+  $('pdKpis').innerHTML = kpi('Exceso por atacar', fmtN(total)+' kg') + kpi('Sobreconsumo neto', `${sg}${fmtN(neto)} kg`, cn) +
+    kpi('% neto contra lo autorizado, sin reimpresiones', auth ? sg+(neto/auth*100).toFixed(2)+'%' : '—', cn) + kpi('Pliegos con sobreconsumo', `${conEx} de ${regs.length}`);
+  let ac=0, n80=0; for(const b of barras){ ac+=b.kg; n80++; if(ac>=total*0.8) break; }
+  $('pdParetoTxt').innerHTML = barras.length ? `Empieza por <b>${escapeHtml(barras[0].rot)}, ${barras[0].t.l.toLowerCase()}</b>: ${fmtN(barras[0].kg)} kg en ${barras[0].n} pliego(s), ${(barras[0].kg/total*100).toFixed(0)}% del exceso. ${n80} de ${barras.length} barras suman el 80%.` : 'Ningún pliego rebasó lo autorizado.';
+  const top = barras.slice(0,10).map(b=>({label:(/^Sunday/.test(b.rot)?b.rot:b.rot+' ·')+' '+(b.t.corto||b.t.l), count:b.kg}));
+  const resto = barras.slice(10).reduce((s,b)=>s+b.kg,0);
+  if(resto>0) top.push({label:'Otras '+(barras.length-10), count:resto});
+  $('pdPareto').innerHTML = paretoSVGn(top);
+
+  // un caso por pliego, ordenado por su tipo de desperdicio mayor
+  pdLista = casos.sort((p,q)=>q.kg-p.kg).slice(0, n>1?10:5).map(c=>({...c, id:normKey([c.r.fecha,c.r.maq,c.r.op,c.r.pliego,c.t.k].join('|'))}));
+  $('pdCasosTit').textContent = `Casos por atacar: ${n>1?'los 10 mayores de 7 días':'los 3 mayores del día y los 2 que siguen'}`;
+  $('pdCasos').innerHTML = `<thead><tr><th>#</th><th>Fecha</th><th>OP</th><th>Pliego</th><th>Cliente</th><th>Rotativa</th><th>Tipo</th><th>Exceso kg</th><th>Giros real / autorizado</th><th></th></tr></thead><tbody>` +
+    pdLista.map((c,i)=>{ const r=c.r, g={arr:[r.gPrepReal,r.gPrepAuth], cor:[r.gCorrReal,r.gCorrAuth], tir:[r.gTiroReal,r.gTiroAuth]}[c.t.k]; const ya = casosPareto.find(x=>x.id===c.id);
+      return `<tr${i<3?' style="font-weight:bold"':''}><td>${i+1}</td><td>${fmtDate(r.fecha)}</td><td>${escapeHtml(r.op)}</td><td>${escapeHtml(r.pliego)}</td><td>${escapeHtml(r.ramo||r.cliente||'')}</td><td>${escapeHtml(r.rot)}</td><td>${c.t.l}</td><td style="color:#BF1F1F">+${fmtN(c.kg)}</td><td>${g?`${fmtN(g[0])} / ${fmtN(g[1])}${g[1]>0?` (${(g[0]/g[1]).toFixed(1)} veces)`:''}`:'—'}</td><td>${ya?`${pdEstadoPill(pdEstado(ya))} <button class="btn secondary small" data-pdver="${escapeHtml(ya.id)}">Ver</button>`:`<button class="btn small" data-pdcaso="${i}">Registrar caso</button>`}</td></tr>`; }).join('') + '</tbody>';
+  $('pdCasos').querySelectorAll('[data-pdcaso]').forEach(b=>b.addEventListener('click', ()=>{
+    const c = pdLista[+b.dataset.pdcaso], r = c.r;
+    formCasoPareto({id:c.id, fecha:r.fecha, op:r.op, pliego:r.pliego, cliente:r.ramo||r.cliente||'', rotativa:r.rot, tipo:c.t.l, kg:Math.round(c.kg)});
+  }));
+  $('pdCasos').querySelectorAll('[data-pdver]').forEach(b=>b.addEventListener('click', ()=>formCasoPareto(casosPareto.find(x=>x.id===b.dataset.pdver))));
+}
+
+function renderCasosPareto(a){
+  const $ = (id)=>document.getElementById(id);
+  const fin = a || ymdLocal(new Date()), ini = addDays(fin,-6), g = {};
+  casosPareto.filter(c=>c.fecha>=ini && c.fecha<=fin).forEach(c=>{ const k=c.motivo+'|'+c.rotativa; (g[k]=g[k]||{motivo:c.motivo, rot:c.rotativa, kg:0, casos:[]}).casos.push(c); g[k].kg+=c.kg; });
+  pdGrupos = Object.values(g).sort((x,y)=>y.kg-x.kg);
+  $('pdRepInfo').textContent = `Casos del ${fmtDate(ini)} al ${fmtDate(fin)}. Una causa con 2 casos o más en la misma rotativa pasa a RCA formal.`;
+  $('pdRepite').innerHTML = `<thead><tr><th>Causa</th><th>Rotativa</th><th>Casos</th><th>Exceso kg</th><th></th></tr></thead><tbody>` + (pdGrupos.map((x,i)=>{
+    const pend = x.casos.filter(c=>!pdRcaDe(c)), rep = x.casos.length>1, folios = [...new Set(x.casos.filter(c=>pdRcaDe(c)).map(c=>c.rcaFolio))];
+    return `<tr${rep?' style="font-weight:bold"':''}><td>${escapeHtml(x.motivo)}</td><td>${escapeHtml(x.rot)}</td><td>${x.casos.length}</td><td>${fmtN(x.kg)}</td><td>${escapeHtml(folios.join(', '))} ${rep && pend.length ? (pdPuedeRca()?`<button class="btn small" data-pdrep="${i}">Abrir RCA</button>`:'Requiere RCA') : ''}</td></tr>`; }).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--muted)">Sin casos en estos 7 días</td></tr>') + '</tbody>';
+  $('pdRepite').querySelectorAll('[data-pdrep]').forEach(b=>b.addEventListener('click', ()=>rcaDesdeCasos(pdGrupos[+b.dataset.pdrep].casos.filter(c=>!pdRcaDe(c)))));
+
+  const orden = {'Vencida':0,'Por vencer':1,'Abierta en tiempo':2,'Abierta sin compromiso':2};
+  const filas = casosPareto.map(c=>({c, e:pdEstado(c), r:pdRcaDe(c)})).sort((x,y)=>(orden[x.e]??3)-(orden[y.e]??3) || String(y.c.fecha).localeCompare(x.c.fecha));
+  $('pdSeguimiento').innerHTML = `<thead><tr><th>Fecha</th><th>Caso</th><th>Exceso kg</th><th>Turno / operador</th><th>Causa</th><th>Acción</th><th>Responsable</th><th>Compromiso</th><th>Avance</th><th></th></tr></thead><tbody>` + (filas.map(({c,e,r})=>{ const f=r||c;
+    return `<tr><td>${fmtDate(c.fecha)}</td><td><b>${escapeHtml(c.rotativa)}</b> · ${escapeHtml(c.tipo)}<br><span class="note">OP ${escapeHtml(c.op)} ${escapeHtml(c.pliego)}</span></td><td>${fmtN(c.kg)}</td><td>${escapeHtml(c.turno)} / ${escapeHtml(c.operador)}</td><td>${escapeHtml(c.motivo)}${c.detalle?'<br><span class="note">'+escapeHtml(c.detalle)+'</span>':''}</td><td>${escapeHtml(f.accion)}</td><td>${escapeHtml(f.responsable)}</td><td>${fmtDate(f.compromiso)}</td><td>${pdEstadoPill(e)}${r?'<br><span class="note">'+escapeHtml(r.folio)+'</span>':''}</td><td style="white-space:nowrap"><button class="btn secondary small" data-pded="${escapeHtml(c.id)}">Editar / cerrar</button> ${!r && !c.cierre && pdPuedeRca()?`<button class="btn small" data-pdrca="${escapeHtml(c.id)}">Abrir RCA</button>`:''}</td></tr>`; }).join('') || '<tr><td colspan="10" style="text-align:center;color:var(--muted)">Sin casos todavía</td></tr>') + '</tbody>';
+  const caso = (id)=>casosPareto.find(x=>x.id===id);
+  $('pdSeguimiento').querySelectorAll('[data-pded]').forEach(b=>b.addEventListener('click', ()=>formCasoPareto(caso(b.dataset.pded))));
+  $('pdSeguimiento').querySelectorAll('[data-pdrca]').forEach(b=>b.addEventListener('click', ()=>rcaDesdeCasos([caso(b.dataset.pdrca)])));
+}
+
+function formCasoPareto(c){
+  if(!c) return;
+  const rca = pdRcaDe(c), existe = casosPareto.some(x=>x.id===c.id);
+  const op = (v,sel)=>`<option value="${escapeHtml(v)}"${v===sel?' selected':''}>${escapeHtml(v)}</option>`;
+  const resp = c.responsable && !RESPONSABLES.includes(c.responsable) ? [...RESPONSABLES, c.responsable] : RESPONSABLES;
+  document.getElementById('modalBody').innerHTML = `<h3>${escapeHtml(c.rotativa)} · ${escapeHtml(c.tipo)}: +${fmtN(c.kg)} kg</h3>
+    <p class="note">${fmtDate(c.fecha)} · OP ${escapeHtml(c.op)} ${escapeHtml(c.pliego)} · ${escapeHtml(c.cliente||'')}</p>
+    <form id="formCaso">
+      <div class="grid cols-2"><div><label for="pc_turno">Turno</label><select id="pc_turno" required><option value="">Selecciona…</option>${['1','2','3'].map(t=>op(t,c.turno)).join('')}</select></div>
+      <div><label for="pc_operador">Operador</label><input type="text" id="pc_operador" required value="${escapeHtml(c.operador||'')}"></div></div>
+      <label for="pc_motivo">Causa (misma lista que Six Sigma)</label><select id="pc_motivo" required><option value="">Selecciona…</option>${Object.entries(PD_CAUSAS).map(([k,v])=>`<optgroup label="${k}">${v.map(m=>op(m,c.motivo)).join('')}</optgroup>`).join('')}${op(PD_OTRA,c.motivo)}</select>
+      <label for="pc_detalle">Detalle: qué se vio en máquina</label><textarea id="pc_detalle">${escapeHtml(c.detalle||'')}</textarea>
+      ${rca ? `<div class="desp-ok">La acción, el responsable y el cierre se siguen en <b>${escapeHtml(rca.folio)}</b>.</div>` : `
+      <label for="pc_accion">Acción</label><input type="text" id="pc_accion" required value="${escapeHtml(c.accion||'')}">
+      <div class="grid cols-2"><div><label for="pc_responsable">Responsable</label><select id="pc_responsable" required><option value="">Selecciona…</option>${resp.map(x=>op(x,c.responsable)).join('')}</select></div>
+      <div><label for="pc_compromiso">Fecha compromiso</label><input type="date" id="pc_compromiso" required value="${escapeHtml(c.compromiso||'')}"></div></div>
+      ${existe?`<div class="grid cols-2"><div><label for="pc_cierre">Fecha real de cierre (vacío si sigue abierto)</label><input type="date" id="pc_cierre" value="${escapeHtml(c.cierre||'')}"></div><div><label for="pc_evidencia">Evidencia de cierre</label><input type="text" id="pc_evidencia" value="${escapeHtml(c.evidencia||'')}"></div></div>`:''}`}
+      <div class="flexend">${existe?'<button type="button" class="btn danger" id="pc_borrar">Eliminar</button>':''}<button type="submit" class="btn">Guardar caso</button></div>
+    </form>`;
+  const $ = (id)=>document.getElementById(id), cerrar = ()=>$('modalBg').classList.remove('open');
+  $('pc_motivo').addEventListener('change', e=>{ const r=respPorCategoria(pdCategoria(e.target.value)); if(r && $('pc_responsable')) $('pc_responsable').value=r; });
+  if($('pc_borrar')) $('pc_borrar').addEventListener('click', async()=>{ if(!confirm('¿Eliminar este caso?')) return; try{ await db.doc('casos_pareto/'+c.id).delete(); cerrar(); }catch(err){ alert('No se pudo eliminar.'); } });
+  $('formCaso').addEventListener('submit', async e=>{
+    e.preventDefault();
+    const {id, ...base} = c, rec = {...base, categoria:pdCategoria(val('pc_motivo')), createdAt:c.createdAt||new Date().toISOString(), por:c.por||(session?session.label:'')};
+    ['turno','operador','motivo','detalle','accion','responsable','compromiso','cierre','evidencia'].forEach(k=>{ rec[k] = $('pc_'+k) ? val('pc_'+k) : (c[k]||''); });
+    if(!rec.operador || (!rca && !rec.accion)){ alert('Escribe el operador y la acción.'); return; }
+    if(rec.motivo===PD_OTRA && !rec.detalle){ alert('Describe la causa en el detalle.'); return; }
+    if(rec.cierre && !rec.evidencia){ alert('Para cerrar el caso escribe la evidencia de cierre.'); return; }
+    if(!db){ alert('Sin base de datos en este dispositivo. Recarga la página.'); return; }
+    try{ await db.doc('casos_pareto/'+id).set(rec); cerrar(); }catch(err){ alert('No se pudo guardar: '+(err && err.message ? err.message : err)); }
+  });
+  $('modalBg').classList.add('open');
+}
+
+// Uno o varios casos con la misma causa pasan a un solo RCA
+function rcaDesdeCasos(cs){
+  if(!cs.length) return;
+  limpiarFormRca();
+  const c = [...cs].sort((a,b)=>b.kg-a.kg)[0], kg = cs.reduce((s,x)=>s+x.kg,0);
+  document.getElementById('formRca').dataset.casos = cs.map(x=>x.id).join(',');
+  const set = (k,v)=>{ document.getElementById(k).value = v || ''; };
+  set('rf_folio', siguienteFolio()); set('rf_fecha', ymdLocal(new Date())); set('rf_maquina', c.rotativa);
+  set('rf_origen', (PD_TIPOS.find(t=>t.l===c.tipo)||{}).tipo); set('rf_categoria', c.categoria);
+  set('rf_problema', cs.length>1 ? `${c.motivo}: ${cs.length} casos en ${c.rotativa}, ${fmtN(kg)} kg de exceso` : `${c.tipo} en ${c.rotativa}, OP ${c.op} ${c.pliego}: ${fmtN(kg)} kg de exceso. ${c.motivo}`);
+  set('rf_causa', cs.map(x=>x.detalle).filter(Boolean).join('\n'));
+  set('rf_accion', c.accion); set('rf_compromiso', c.compromiso);
+  const sel = document.getElementById('rf_responsable');
+  if(c.responsable && ![...sel.options].some(o=>o.value===c.responsable)) sel.add(new Option(c.responsable, c.responsable));
+  set('rf_responsable', c.responsable);
+  const v = document.getElementById('rf_vinculo'); v.style.display='block';
+  v.innerHTML = `🔗 Viene del Pareto diario: ${cs.length} caso(s) de <b>${escapeHtml(c.rotativa)}</b>. Completa los 5 porqués; al guardar, el seguimiento queda solo en este RCA.`;
+  irARca();
+}
+
+async function exportCasosPareto(){
+  const filas = [['Fecha','Rotativa','OP','Pliego','Cliente','Tipo de desperdicio','Exceso kg','Turno','Operador','Categoría','Causa','Detalle','Acción','Responsable','Fecha compromiso','Fecha de cierre','Evidencia','Avance','RCA']];
+  [...casosPareto].sort((a,b)=>String(a.fecha).localeCompare(b.fecha)).forEach(c=>{ const f=pdRcaDe(c)||c;
+    filas.push([c.fecha,c.rotativa,c.op,c.pliego,c.cliente,c.tipo,c.kg,c.turno,c.operador,c.categoria,c.motivo,c.detalle,f.accion,f.responsable,f.compromiso,f.cierre,f.evidencia,pdEstado(c),c.rcaFolio||'']); });
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(filas), 'Casos');
+  await offerDownload('Casos_Pareto_diario.xlsx', new Blob([XLSX.write(wb, {bookType:'xlsx', type:'array'})], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
 }
 
 /* ---------------- histórico de Mejora Continua (Indicadores de Papel) ---------------- */
