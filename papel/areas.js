@@ -71,6 +71,24 @@ function setupAreas(){
     const s = document.createElement('section'); s.className='tab'; s.id='tab-area_'+k;
     const id = (x)=>`id="ar_${k}_${x}"`, lbl = (x,t)=>`<label for="ar_${k}_${x}">${t}</label>`;
     s.innerHTML = `
+    <div class="ar-maquinas"><span ${id('maqLbl')}>Máquina:</span><div role="group" aria-labelledby="ar_${k}_maqLbl" ${id('maquinas')}></div><button type="button" class="btn secondary small" ${id('irCaptura')}>✍ Registrar desperdicio</button></div>
+    <input type="hidden" ${id('filtroEquipo')}>
+    <h2 class="section">📊 ${arNombre(k)}<span ${id('verMaq')}></span>: Pareto y casos por atacar</h2>
+    <div class="card"><div class="desp-ctrl">
+      <div>${lbl('dias','Periodo')}<select ${id('dias')}><option value="1">Un día</option><option value="7" selected>7 días</option><option value="30">30 días</option></select></div>
+      <div>${lbl('dia','Termina el día')}<input type="date" ${id('dia')}></div>
+      <div>${lbl('filtroTurno','Turno')}<select ${id('filtroTurno')}>${arOpciones(['1','2','3'],'','Todos')}</select></div>
+      <div>${lbl('medida','Medir en')}<select ${id('medida')}></select></div>
+    </div></div>
+    <div ${id('aviso')}></div>
+    <div class="desp-kpis" ${id('kpis')}></div>
+    <div class="chart-wrap" ${id('desgloseCaja')}><h3>Desperdicio, ronda y cuadre por pliego</h3><div class="desp-ctrl"><div style="flex:0 1 260px">${lbl('otRonda','OT')}<select ${id('otRonda')}></select></div></div><div class="tablewrap"><table ${id('desglose')}></table></div></div>
+    <div class="chart-wrap"><h3>Pareto por causa</h3><p class="note" ${id('paretoTxt')} style="margin:0 0 6px"></p><div ${id('pareto')}></div></div>
+    <div class="chart-wrap"><h3>Casos por atacar: causa y equipo</h3><div class="tablewrap"><table ${id('casos')}></table></div></div>
+    <h2 class="section">Registros del periodo</h2>
+    <div class="tablewrap"><table ${id('tabla')}></table></div>
+    <div class="flexend"><button type="button" class="btn secondary" ${id('excel')}>⬇ Exportar a Excel</button><button type="button" class="btn" ${id('enviar')}>⬇ Archivo para consolidar</button></div>
+    <p class="note">El archivo para consolidar pasa los registros del área a otra computadora: ábrelo allá con <b>⬆ Cargar respaldo</b> y se suman sin duplicar.</p>
     <h2 class="section">✍ ${arNombre(k)}: registrar desperdicio</h2>
     <p class="note" style="margin:0 0 8px">Captura manual de Ingeniería de Procesos con los resultados de Metrics.</p>
     <form class="card" ${id('form')}>
@@ -94,23 +112,6 @@ function setupAreas(){
       <div class="flexend"><button type="button" class="btn secondary" ${id('cancelar')} style="display:none">Cancelar corrección</button><button type="submit" class="btn" ${id('guardar')}>Guardar registro</button></div>
       <div ${id('msg')} role="status"></div>
     </form>
-    <h2 class="section">📊 ${arNombre(k)}: Pareto y casos por atacar</h2>
-    <div class="card"><div class="desp-ctrl">
-      <div>${lbl('dias','Periodo')}<select ${id('dias')}><option value="1">Un día</option><option value="7" selected>7 días</option><option value="30">30 días</option></select></div>
-      <div>${lbl('dia','Termina el día')}<input type="date" ${id('dia')}></div>
-      <div>${lbl('filtroEquipo','Equipo')}<select ${id('filtroEquipo')}></select></div>
-      <div>${lbl('filtroTurno','Turno')}<select ${id('filtroTurno')}>${arOpciones(['1','2','3'],'','Todos')}</select></div>
-      <div>${lbl('medida','Medir en')}<select ${id('medida')}></select></div>
-    </div></div>
-    <div ${id('aviso')}></div>
-    <div class="desp-kpis" ${id('kpis')}></div>
-    <div class="chart-wrap" ${id('desgloseCaja')}><h3>Desperdicio, ronda y cuadre por pliego</h3><div class="desp-ctrl"><div style="flex:0 1 260px">${lbl('otRonda','OT')}<select ${id('otRonda')}></select></div></div><div class="tablewrap"><table ${id('desglose')}></table></div></div>
-    <div class="chart-wrap"><h3>Pareto por causa</h3><p class="note" ${id('paretoTxt')} style="margin:0 0 6px"></p><div ${id('pareto')}></div></div>
-    <div class="chart-wrap"><h3>Casos por atacar: causa y equipo</h3><div class="tablewrap"><table ${id('casos')}></table></div></div>
-    <h2 class="section">Registros del periodo</h2>
-    <div class="tablewrap"><table ${id('tabla')}></table></div>
-    <div class="flexend"><button type="button" class="btn secondary" ${id('excel')}>⬇ Exportar a Excel</button><button type="button" class="btn" ${id('enviar')}>⬇ Archivo para consolidar</button></div>
-    <p class="note">El archivo para consolidar pasa los registros del área a otra computadora: ábrelo allá con <b>⬆ Cargar respaldo</b> y se suman sin duplicar.</p>
     <details class="card" ${id('cfgCaja')} style="margin-top:12px"><summary style="cursor:pointer;font-weight:bold;color:var(--teal)">⚙ Configurar ${arNombre(k)}</summary>
       <form ${id('cfg')}>
         <div class="grid cols-2">
@@ -129,12 +130,14 @@ function setupAreas(){
     fin.before(s);
     const on = (x, ev, fn)=>arEl(k,x).addEventListener(ev, fn);
     on('form','submit', e=>{ e.preventDefault(); guardarReporteArea(k); });
+    on('maquinas','click', e=>{ const b = e.target.closest('button'); if(b) arElegirMaquina(k, b.dataset.maquina); });
+    on('irCaptura','click', ()=>arEl(k,'form').scrollIntoView({behavior:'smooth', block:'start'}));
     on('mas','click', ()=>arAgregarMerma(k));
     on('pliegosPT','input', ()=>arPintarRonda(k));
     on('mermas','input', ()=>arTotalesRonda(k));
     ['ronda','cierre','medidas'].forEach(x=>on(x,'input', ()=>arTotalesRonda(k)));
     on('cancelar','click', ()=>arLimpiar(k));
-    ['dias','filtroEquipo','filtroTurno','medida','otRonda'].forEach(x=>on(x,'change', ()=>renderArea(k)));
+    ['dias','filtroTurno','medida','otRonda'].forEach(x=>on(x,'change', ()=>renderArea(k)));
     on('dia','change', ()=>{ arDiaElegido[k] = !!arEl(k,'dia').value; renderArea(k); });
     on('excel','click', ()=>exportArea(k));
     on('enviar','click', ()=>arArchivo('reporte_area', 'Reporte_'+k+'_'+ymdLocal(new Date())+'.json', ruta=>ruta.startsWith('areas_reportes/'), d=>d.area===k));
@@ -352,12 +355,30 @@ const arRca = (k, causa, equipo)=>rcaCases.filter(r=>r.areaCaso && r.areaCaso.ar
 const arPuedeRca = ()=>pdPuedeRca() && !session.area;
 
 function renderAreas(){ if(!session) return; Object.keys(AREAS).forEach(renderArea); renderResumenAreas(); renderMaquinas(); }
+// Pestañas de máquina: las configuradas y las que ya tengan reportes; el número son sus registros del periodo
+function arPintarMaquinas(k, c, propios){
+  const lista = [...new Set([...c.equipos, ...propios.map(r=>r.equipo)])], sel = arEl(k,'filtroEquipo');
+  if(sel.value && !lista.includes(sel.value)) sel.value = '';
+  const elegida = sel.value; sel.value = '';
+  const todos = arRegistros(k).regs; sel.value = elegida;
+  const foco = document.activeElement && document.activeElement.closest('#ar_'+k+'_maquinas') ? document.activeElement.dataset.maquina : null;
+  arEl(k,'maquinas').innerHTML = ['', ...lista].map(m=>`<button type="button" class="${m===elegida?'active':''}" aria-pressed="${m===elegida}" data-maquina="${escapeHtml(m)}">${m?escapeHtml(m):'Todas'} <small>${todos.filter(r=>!m || r.equipo===m).length}</small></button>`).join('') +
+    (lista.length ? '' : `<span class="note">Falta la lista de máquinas.${arPuedeConfigurar()?' Agrégala en ⚙ Configurar.':''}</span>`);
+  arEl(k,'verMaq').textContent = elegida ? ' · '+elegida : '';
+  if(foco!=null) [...arEl(k,'maquinas').querySelectorAll('button')].filter(b=>b.dataset.maquina===foco).forEach(b=>b.focus());
+}
+function arElegirMaquina(k, m){
+  arEl(k,'filtroEquipo').value = m;
+  // al registrar, la máquina ya viene elegida
+  if(!arEditando[k] && (!m || arCfg(k).equipos.includes(m))) arEl(k,'equipo').value = m;
+  renderArea(k);
+}
+
 function renderArea(k){
   const c = arCfg(k), propios = arReportes.filter(r=>r.area===k);
   arEl(k,'cfgCaja').style.display = arPuedeConfigurar() ? '' : 'none';
   if(!arDiaElegido[k]) arEl(k,'dia').value = propios.map(r=>r.fecha).sort().pop() || arHoyProduccion();
-  const eqSel = arEl(k,'filtroEquipo').value;
-  arEl(k,'filtroEquipo').innerHTML = arOpciones([...new Set([...c.equipos, ...propios.map(r=>r.equipo)])].sort(), eqSel, 'Todos');
+  arPintarMaquinas(k, c, propios);
   const {de, a, regs} = arRegistros(k), suma = arSuma(k), medida = arEl(k,'medida').value, enKg = medida==='kg', enTotal = medida===AR_TOTAL, u = enTotal ? 'pliegos' : medida, unidades = [...new Set(regs.flatMap(r=>arUnidadesDe(r)))];
   // desperdicio en la medida elegida; en kg entran las dos unidades porque ya son comparables
   const medir = (r, m)=> enKg ? arKg(r, m.unidad, num(m.cant)) : enTotal ? arEnPliegos(r, m) : (m.unidad===u ? num(m.cant) : 0);
@@ -379,7 +400,7 @@ function renderArea(k){
   const meta = c.meta==='' ? null : num(c.meta), eqs = new Set(regs.map(r=>r.equipo));
   const kpi=(l,v,col)=>`<div class="desp-kpi"><div class="v" style="${col?'color:'+col:''}">${v}</div><div class="l">${l}</div></div>`;
   const colorPct = (p)=> p==null||meta==null?'':(p>meta?'#BF1F1F':'#2E7D46'), txtMeta = meta!=null?` · meta ${meta}%`:'';
-  const cant = (x)=>regs.reduce((s,r)=>s+arCant(r,x),0), fin = kpi('Equipos con registro', c.equipos.length?`${c.equipos.filter(e=>eqs.has(e)).length} de ${c.equipos.length}`:eqs.size) + kpi('Registros', regs.length);
+  const cant = (x)=>regs.reduce((s,r)=>s+arCant(r,x),0), fin = (arEl(k,'filtroEquipo').value ? '' : kpi('Equipos con registro', c.equipos.length?`${c.equipos.filter(e=>eqs.has(e)).length} de ${c.equipos.length}`:eqs.size)) + kpi('Registros', regs.length);
   if(suma){
     const total = regs.reduce((s,r)=>s+r.mermas.reduce((x,m)=>x+(arEnPliegos(r,m)||0),0),0), p = arPct(regs,AR_TOTAL);
     arEl(k,'kpis').innerHTML = kpi('Pliegos malos en la corrida', arFmt(cant('pliegos'))) + kpi('Piezas de PT malas', arFmt(cant(AR_PT))) +
