@@ -18,10 +18,10 @@ const arEl = (k, id)=>document.getElementById('ar_'+k+'_'+id);
 const arCfg = (k)=>({equipos:[], responsables:[], meta:'', causas:AREAS[k].causas, unidades:AREAS[k].unidades, ...(arConfigs[k]||{})});
 const arNombre = (k)=>AREAS[k] ? AREAS[k].l : k;
 // Un reporte puede traer pliegos sueltos y producto terminado (PT); cada merma guarda su unidad y su cantidad original.
-// Para sumarlos, un PT malo cuenta como una pieza de cada pliego que lleva (r.pliegosPT):
-// 200 malos del pliego 1 + 50 PT = 250 del pliego 1 y 50 de cada uno de los demás.
+// Ronda: el juego de pliegos que forma un producto (r.pliegosPT dice cuántos son). Cada pliego pierde
+// sus malos de corrida más los PT malos: 200 del pliego 1 + 50 PT = 250 del pliego 1, y así con cada pliego.
 // r.medidas = {unidad: {buenas, gramos}}; buenas '' significa que no se capturó
-const AR_PT = 'producto terminado', AR_TOTAL = 'pliegos en total';
+const AR_PT = 'producto terminado', AR_TOTAL = 'pliegos de la ronda';
 const arSuma = (k)=>{ const u = arCfg(k).unidades; return u.includes('pliegos') && u.includes(AR_PT); };
 // Merma en pliegos; null si es PT y no se sabe cuántos pliegos lleva
 const arEnPliegos = (r, m)=> m.unidad==='pliegos' ? num(m.cant) : (m.unidad===AR_PT && num(r.pliegosPT)>0 ? num(m.cant)*num(r.pliegosPT) : null);
@@ -45,16 +45,15 @@ const arPuedeCorregir = (r)=>!!session && (session.role!=='operador' || r.usuari
 const arOpciones = (lista, sel, vacio)=>(vacio==null?'':`<option value="">${vacio}</option>`)+lista.map(v=>`<option value="${escapeHtml(v)}"${v===sel?' selected':''}>${escapeHtml(v)}</option>`).join('');
 const arFmt = (n)=>(+n).toLocaleString('es-MX',{maximumFractionDigits:n<100?1:0});
 
-// Pérdida por OT y pliego: sueltos de ese pliego + los PT malos de la orden
+// Desglose de la ronda, una fila por pliego de cada OT; las OT más recientes primero
 function arDesglose(regs){
   const g = {};
-  regs.forEach(r=>{ const o = g[r.ot] = g[r.ot]||{ot:r.ot, n:0, pt:0, sueltos:{}}; o.n = Math.max(o.n, num(r.pliegosPT)); o.pt += arCant(r,AR_PT);
+  [...regs].sort((x,y)=>y.fecha.localeCompare(x.fecha) || String(y.actualizado).localeCompare(x.actualizado)).forEach(r=>{
+    const o = g['_'+r.ot] = g['_'+r.ot]||{ot:r.ot, n:0, pt:0, sueltos:{}}; o.n = Math.max(o.n, num(r.pliegosPT)); o.pt += arCant(r,AR_PT);
     r.mermas.filter(m=>m.unidad==='pliegos').forEach(m=>{ const p = m.pliego||'Sin número'; o.sueltos[p] = (o.sueltos[p]||0)+num(m.cant); }); });
-  return Object.values(g).flatMap(o=>{
-    const con = Object.entries(o.sueltos).sort((x,y)=>y[1]-x[1]), demas = o.n-con.length;
-    const filas = con.map(([p,n])=>({ot:o.ot, pliego:p, veces:1, sueltos:n, pt:o.pt}));
-    if(o.pt && demas>0) filas.push({ot:o.ot, pliego:con.length ? `Los otros ${demas}, cada uno` : `Cada uno de los ${demas}`, veces:demas, sueltos:0, pt:o.pt});
-    return filas;
+  return Object.values(g).map(o=>{
+    const nombres = [...new Set([...Array.from({length:o.n},(_,i)=>String(i+1)), ...Object.keys(o.sueltos)])];
+    return {ot:o.ot, pt:o.pt, pliegos:nombres.map(p=>({pliego:p, sueltos:o.sueltos[p]||0, total:(o.sueltos[p]||0)+o.pt}))};
   });
 }
 
@@ -73,11 +72,12 @@ function setupAreas(){
         <div>${lbl('equipo','Equipo')}<span ${id('equipoCaja')}></span></div>
         <div>${lbl('ot','OT / OP')}<input type="text" ${id('ot')} required></div>
         <div ${id('componenteCaja')}>${lbl('componente','Pliego o componente (opcional)')}<input type="text" ${id('componente')}></div>
-        <div ${id('pliegosPTCaja')}>${lbl('pliegosPT','Pliegos que lleva el producto (con forro)')}<input type="number" min="1" step="1" ${id('pliegosPT')}></div>
+        <div ${id('pliegosPTCaja')}>${lbl('pliegosPT','Pliegos de la ronda (con forro)')}<input type="number" min="1" max="99" step="1" ${id('pliegosPT')}></div>
         <div>${lbl('operador','Operador')}<input type="text" ${id('operador')} required></div>
       </div>
       <div class="grid cols-2" ${id('medidas')}></div>
-      <label>Desperdicio por causa</label>
+      <div ${id('rondaCaja')}><label>Pliegos malos en la corrida, por pliego de la ronda (vacío = 0)</label><div ${id('ronda')}></div></div>
+      <label ${id('mermasLbl')}></label>
       <div ${id('mermas')}></div>
       <button type="button" class="btn secondary small" ${id('mas')}>＋ Otra causa</button>
       <p class="note">Si la orden no tuvo desperdicio, guarda el reporte sin causas: también cuenta como registro.</p>
@@ -94,9 +94,9 @@ function setupAreas(){
     </div></div>
     <div ${id('aviso')}></div>
     <div class="desp-kpis" ${id('kpis')}></div>
+    <div class="chart-wrap" ${id('desgloseCaja')}><h3>Desperdicio por pliego de la ronda</h3><div class="desp-ctrl"><div style="flex:0 1 260px">${lbl('otRonda','OT')}<select ${id('otRonda')}></select></div></div><div class="tablewrap"><table ${id('desglose')}></table></div></div>
     <div class="chart-wrap"><h3>Pareto por causa</h3><p class="note" ${id('paretoTxt')} style="margin:0 0 6px"></p><div ${id('pareto')}></div></div>
     <div class="chart-wrap"><h3>Casos por atacar: causa y equipo</h3><div class="tablewrap"><table ${id('casos')}></table></div></div>
-    <div class="chart-wrap" ${id('desgloseCaja')}><h3>Desglose por OT y pliego</h3><p class="note" style="margin:0 0 6px">Cada producto terminado (PT) malo cuenta como una pieza de cada pliego que lleva.</p><div class="tablewrap"><table ${id('desglose')}></table></div></div>
     <h2 class="section">Reportes del periodo</h2>
     <div class="tablewrap"><table ${id('tabla')}></table></div>
     <div class="flexend"><button type="button" class="btn secondary" ${id('excel')}>⬇ Exportar a Excel</button><button type="button" class="btn" ${id('enviar')}>⬇ Archivo para consolidar</button></div>
@@ -120,8 +120,11 @@ function setupAreas(){
     const on = (x, ev, fn)=>arEl(k,x).addEventListener(ev, fn);
     on('form','submit', e=>{ e.preventDefault(); guardarReporteArea(k); });
     on('mas','click', ()=>arAgregarMerma(k));
+    on('pliegosPT','input', ()=>arPintarRonda(k));
+    on('mermas','input', ()=>arTotalesRonda(k));
+    on('ronda','input', ()=>arTotalesRonda(k));
     on('cancelar','click', ()=>arLimpiar(k));
-    ['dias','filtroEquipo','filtroTurno','medida'].forEach(x=>on(x,'change', ()=>renderArea(k)));
+    ['dias','filtroEquipo','filtroTurno','medida','otRonda'].forEach(x=>on(x,'change', ()=>renderArea(k)));
     on('dia','change', ()=>{ arDiaElegido[k] = !!arEl(k,'dia').value; renderArea(k); });
     on('excel','click', ()=>exportArea(k));
     on('enviar','click', ()=>arArchivo('reporte_area', 'Reporte_'+k+'_'+ymdLocal(new Date())+'.json', ruta=>ruta.startsWith('areas_reportes/'), d=>d.area===k));
@@ -154,15 +157,17 @@ function arAplicarConfig(k){
   const m = arEl(k,'medida').value, suma = arSuma(k);
   arEl(k,'medida').innerHTML = arOpciones([...new Set([...(suma?[AR_TOTAL]:[]), ...c.unidades, 'kg'])], m);
   arEl(k,'componenteCaja').style.display = suma ? 'none' : '';
-  arEl(k,'pliegosPTCaja').style.display = arEl(k,'desgloseCaja').style.display = suma ? '' : 'none';
+  arEl(k,'pliegosPTCaja').style.display = arEl(k,'rondaCaja').style.display = arEl(k,'desgloseCaja').style.display = suma ? '' : 'none';
   arEl(k,'pliegosPT').required = suma;
+  arEl(k,'mermasLbl').textContent = suma ? 'Producto terminado (PT) malo: se suma a cada pliego de la ronda' : 'Desperdicio por causa';
   // conserva las causas ya escritas en el formulario
-  const filas = arLeerMermas(k); arEl(k,'mermas').innerHTML=''; (filas.length?filas:[{}]).forEach(f=>arAgregarMerma(k,f));
+  arPintarMermas(k, arLeerMermas(k));
   arEl(k,'cEquipos').value = c.equipos.join('\n'); arEl(k,'cCausas').value = c.causas.join('\n'); arEl(k,'cResp').value = c.responsables.join('\n');
   arEl(k,'cUnidad').value = c.unidades[0]; arEl(k,'cUnidad2').value = c.unidades[1]||''; arEl(k,'cMeta').value = c.meta;
 }
 // Unidades del formulario: las del área y, al corregir, también las del reporte
 function arUnidadesForm(k){ const r = arReportes.find(x=>x.id===arEditando[k]); return [...new Set([...arCfg(k).unidades, ...(r?arUnidadesDe(r):[])])]; }
+const arUnidadesMerma = (k)=>arUnidadesForm(k).filter(u=>!(arSuma(k) && u==='pliegos'));   // los pliegos van en la ronda
 function arPintarMedidas(k, valores){
   const v = valores || arLeerMedidas(k), us = arUnidadesForm(k);
   arEl(k,'medidas').innerHTML = us.map((u,i)=>{ const x = v[u]||{buenas:'',gramos:''}, n = `ar_${k}_`, sinBuenas = u==='pliegos' && us.includes(AR_PT);
@@ -174,19 +179,48 @@ function arLeerMedidas(k){
   const o = {}; arEl(k,'medidas').querySelectorAll('[data-u]').forEach(d=>{ const val = (c)=>{ const e = d.querySelector(`[data-c=${c}]`); return e ? e.value : ''; }; o[d.dataset.u] = {buenas:val('buenas'), gramos:val('gramos')}; });
   return o;
 }
+// Reparte las mermas en el formulario: pliegos de la ronda arriba, lo demás en renglones de causa
+function arPintarMermas(k, mermas){
+  const ronda = arSuma(k) ? mermas.filter(m=>m.unidad==='pliegos') : [], otras = mermas.filter(m=>!ronda.includes(m));
+  arEl(k,'mermas').innerHTML=''; (otras.length?otras:[{}]).forEach(m=>arAgregarMerma(k,m));
+  arEl(k,'ronda').innerHTML=''; arPintarRonda(k, ronda);
+}
+function arPintarRonda(k, mermas){
+  if(!arSuma(k)) return;
+  const caja = arEl(k,'ronda'), n = Math.min(99, Math.floor(num(arEl(k,'pliegosPT').value))), filas = mermas || arLeerRonda(k);
+  caja.innerHTML = n>0 || filas.length ? '' : '<p class="note">Escribe cuántos pliegos lleva la ronda para capturar cada uno.</p>';
+  const nombres = [...new Set([...Array.from({length:n},(_,i)=>String(i+1)), ...filas.map(m=>m.pliego||'Sin número')])];
+  nombres.forEach(p=>{ const suyas = filas.filter(m=>(m.pliego||'Sin número')===p); (suyas.length?suyas:[{}]).forEach((m,i)=>arFilaRonda(k,p,m,i>0)); });
+  arTotalesRonda(k);
+}
+function arFilaRonda(k, p, m, extra, despues){
+  const causas = [...arCfg(k).causas, AR_OTRA]; if(m.causa && !causas.includes(m.causa)) causas.push(m.causa);
+  const d = document.createElement('div'); d.className='ar-ronda'; d.dataset.p = p; const e = escapeHtml(p);
+  d.innerHTML = `<b>${extra?'':'Pliego '+e}</b><input type="number" min="0" step="any" aria-label="Malos del pliego ${e}" placeholder="Malos" value="${escapeHtml(m.cant??'')}"><select aria-label="Causa del pliego ${e}">${arOpciones(causas, m.causa, 'Causa…')}</select><input type="text" aria-label="Detalle del pliego ${e}" placeholder="Detalle (opcional)" value="${escapeHtml(m.detalle||'')}"><span data-t></span><button type="button" class="btn small ${extra?'danger':'secondary'}" title="${extra?'Quitar causa':'Otra causa para este pliego'}" aria-label="${extra?'Quitar causa':'Otra causa para el pliego '+e}">${extra?'✕':'＋'}</button>`;
+  d.querySelector('button').addEventListener('click', ()=>{ if(extra) d.remove(); else arFilaRonda(k, p, {}, true, d); arTotalesRonda(k); });
+  if(despues) despues.after(d); else arEl(k,'ronda').appendChild(d);
+}
+function arLeerRonda(k){
+  return [...arEl(k,'ronda').querySelectorAll('.ar-ronda')].map(d=>{ const [n,t] = d.querySelectorAll('input'); return {causa:d.querySelector('select').value, unidad:'pliegos', cant:n.value, detalle:t.value.trim(), pliego:d.dataset.p}; })
+    .filter(m=>m.causa || num(m.cant) || m.detalle);
+}
+// Total de cada pliego mientras se captura: malos de corrida + PT
+function arTotalesRonda(k){
+  if(!arSuma(k)) return;
+  const pt = arLeerMermas(k).filter(m=>m.unidad===AR_PT).reduce((s,m)=>s+num(m.cant),0), suma = {}, filas = [...arEl(k,'ronda').querySelectorAll('.ar-ronda')];
+  filas.forEach(d=>{ suma[d.dataset.p] = (suma[d.dataset.p]||0)+num(d.querySelector('input').value); });
+  const visto = new Set(); filas.forEach(d=>{ const p = d.dataset.p; d.querySelector('[data-t]').textContent = visto.has(p) ? '' : `+ ${arFmt(pt)} PT = ${arFmt(suma[p]+pt)}`; visto.add(p); });
+}
 function arAgregarMerma(k, m={}){
   const causas = [...arCfg(k).causas, AR_OTRA]; if(m.causa && !causas.includes(m.causa)) causas.push(m.causa);
-  const us = arUnidadesForm(k), d = document.createElement('div'); d.className='ar-merma'+(us.length>1?' dos':'');
-  d.innerHTML = `<select aria-label="Causa">${arOpciones(causas, m.causa, 'Causa…')}</select>${us.length>1?`<select aria-label="Unidad" data-mu>${arOpciones(us, m.unidad, 'Unidad…')}</select><input type="text" aria-label="Número de pliego" placeholder="Pliego núm." data-pl value="${escapeHtml(m.pliego||'')}">`:''}<input type="number" min="0" step="any" aria-label="Cantidad" placeholder="Cantidad" value="${escapeHtml(m.cant??'')}"><input type="text" aria-label="Detalle" placeholder="Detalle: qué se vio (opcional)" value="${escapeHtml(m.detalle||'')}"><button type="button" class="btn danger small" aria-label="Quitar causa">✕</button>`;
-  const mu = d.querySelector('[data-mu]'), pl = d.querySelector('[data-pl]');
-  // el número de pliego solo aplica a pliegos sueltos
-  if(mu){ const ver = ()=>{ pl.disabled = mu.value!=='pliegos'; pl.placeholder = pl.disabled ? 'No aplica' : 'Pliego núm.'; if(pl.disabled) pl.value=''; }; mu.addEventListener('change', ver); ver(); }
-  d.querySelector('button').addEventListener('click', ()=>{ d.remove(); if(!arEl(k,'mermas').children.length) arAgregarMerma(k); });
+  const us = arUnidadesMerma(k), d = document.createElement('div'); d.className='ar-merma'+(us.length>1?' dos':'');
+  d.innerHTML = `<select aria-label="Causa">${arOpciones(causas, m.causa, 'Causa…')}</select>${us.length>1?`<select aria-label="Unidad" data-mu>${arOpciones(us, m.unidad, 'Unidad…')}</select>`:''}<input type="number" min="0" step="any" aria-label="Cantidad" placeholder="Cantidad" value="${escapeHtml(m.cant??'')}"><input type="text" aria-label="Detalle" placeholder="Detalle: qué se vio (opcional)" value="${escapeHtml(m.detalle||'')}"><button type="button" class="btn danger small" aria-label="Quitar causa">✕</button>`;
+  d.querySelector('button').addEventListener('click', ()=>{ d.remove(); if(!arEl(k,'mermas').children.length) arAgregarMerma(k); arTotalesRonda(k); });
   arEl(k,'mermas').appendChild(d);
 }
 function arLeerMermas(k){
-  return [...arEl(k,'mermas').children].map(d=>{ const [n,t]=d.querySelectorAll('input:not([data-pl])'), mu=d.querySelector('[data-mu]'), pl=d.querySelector('[data-pl]'); return {causa:d.querySelector('select').value, unidad:mu?mu.value:arUnidadesForm(k)[0], cant:n.value, detalle:t.value.trim(), ...(pl && pl.value.trim() ? {pliego:pl.value.trim()} : {})}; })
-    .filter(m=>m.causa || m.cant || m.detalle);
+  return arLeerRonda(k).concat([...arEl(k,'mermas').children].map(d=>{ const [n,t]=d.querySelectorAll('input'), mu=d.querySelector('[data-mu]'); return {causa:d.querySelector('select').value, unidad:mu?mu.value:arUnidadesMerma(k)[0], cant:n.value, detalle:t.value.trim()}; })
+    .filter(m=>m.causa || m.cant || m.detalle));
 }
 function arHoyProduccion(){ return ymdLocal(new Date(Date.now()-7*3600000)); }
 function arLimpiar(k, conservar){
@@ -195,7 +229,7 @@ function arLimpiar(k, conservar){
   if(!conservar){ arEl(k,'fecha').value = arHoyProduccion(); arEl(k,'turno').value=''; arEl(k,'equipo').value=''; arEl(k,'operador').value = session && session.role==='operador' ? session.label : ''; }
   ['ot','componente','pliegosPT'].forEach(x=>arEl(k,x).value='');
   arPintarMedidas(k, {});
-  arEl(k,'mermas').innerHTML=''; arAgregarMerma(k);
+  arPintarMermas(k, []);
   arEl(k,'editando').style.display = arEl(k,'cancelar').style.display = 'none';
   arEl(k,'guardar').textContent = 'Guardar reporte';
   arEl(k,'msg').innerHTML='';
@@ -206,13 +240,11 @@ async function guardarReporteArea(k){
   const v = (x)=>arEl(k,x).value.trim(), previo = arReportes.find(r=>r.id===arEditando[k]);
   if(!db){ msg('Sin base de datos en este dispositivo. Recarga la página.'); return; }
   const mermas = arLeerMermas(k);
-  if(mermas.some(m=>!m.causa || !(num(m.cant)>0))){ msg('Cada renglón de desperdicio necesita causa y cantidad mayor a cero.'); return; }
+  if(mermas.some(m=>!m.causa || !(num(m.cant)>0))){ msg('Cada cantidad mala necesita su causa, y cada causa su cantidad.'); return; }
   if(mermas.some(m=>!m.unidad)){ msg('Indica la unidad de cada renglón de desperdicio.'); return; }
   if(arSuma(k)){
-    const sueltos = mermas.filter(m=>m.unidad==='pliegos');
-    if(!(num(v('pliegosPT'))>0)){ msg('Indica cuántos pliegos lleva el producto.'); return; }
-    if(sueltos.some(m=>!m.pliego)){ msg('Indica el número de pliego en cada renglón de pliegos.'); return; }
-    if(new Set(sueltos.map(m=>m.pliego)).size > num(v('pliegosPT'))){ msg('Hay más pliegos distintos que los que lleva el producto. Revisa los números.'); return; }
+    if(!(num(v('pliegosPT'))>0)){ msg('Indica cuántos pliegos lleva la ronda.'); return; }
+    if(mermas.some(m=>m.unidad==='pliegos' && !(num(m.pliego)<=num(v('pliegosPT'))))){ msg('Hay malos en un pliego que no está en la ronda. Revisa cuántos pliegos lleva.'); return; }
   }
   if(mermas.some(m=>m.causa===AR_OTRA && !m.detalle)){ msg('Describe en el detalle la causa marcada como Otra.'); return; }
   if(!v('equipo') || !v('ot') || !v('operador')){ msg('Escribe equipo, OT y operador.'); return; }
@@ -227,7 +259,7 @@ async function guardarReporteArea(k){
     await db.doc('areas_reportes/'+id).set(rec);
     if(previo && previo.id!==id) await arBorrar(previo);
     arLimpiar(k, true);
-    msg(`✓ OT ${escapeHtml(rec.ot)} guardada: ${arTexto(rec)}${arSuma(k) && mermas.length ? `. Total: ${arFmt(rec.mermas.reduce((s,m)=>s+(arEnPliegos(rec,m)||0),0))} pliegos` : ''}.`, 'desp-ok');
+    msg(`✓ OT ${escapeHtml(rec.ot)} guardada: ${arTexto(rec)}${arSuma(k) && mermas.length ? `. ${arDesglose([rec])[0].pliegos.slice(0,3).map(p=>`Pliego ${escapeHtml(p.pliego)}: ${arFmt(p.total)}`).join(', ')}${num(rec.pliegosPT)>3?'…':''}` : ''}.`, 'desp-ok');
   }catch(err){ msg('No se pudo guardar: '+escapeHtml(err && err.message ? err.message : err)); }
 }
 // Se marca como eliminado, no se borra, para que también se quite al consolidar en otro equipo
@@ -237,7 +269,7 @@ function arEditar(id){
   arLimpiar(k); arEditando[k] = id; arPintarMedidas(k, r.medidas);
   if(arEl(k,'equipo').tagName==='SELECT' && ![...arEl(k,'equipo').options].some(o=>o.value===r.equipo)) arEl(k,'equipo').add(new Option(r.equipo, r.equipo));
   ['fecha','turno','equipo','ot','componente','pliegosPT','operador'].forEach(x=>{ arEl(k,x).value = r[x]??''; });
-  arEl(k,'mermas').innerHTML=''; (r.mermas.length?r.mermas:[{}]).forEach(m=>arAgregarMerma(k,m));
+  arPintarMermas(k, r.mermas);
   arEl(k,'editando').textContent = `Corrigiendo la OT ${r.ot} del ${fmtDate(r.fecha)}.`;
   arEl(k,'editando').style.display = arEl(k,'cancelar').style.display = '';
   arEl(k,'guardar').textContent = 'Guardar corrección';
@@ -281,7 +313,7 @@ function renderArea(k){
   const avisos = [];
   if(!arConfigs[k]) avisos.push('Las causas son una <b>propuesta por validar</b> y falta la lista de equipos.'+(arPuedeConfigurar()?' Ajústalas en <b>⚙ Configurar</b>, al final de esta pestaña.':''));
   if(sinPeso) avisos.push(`<b>${sinPeso} reporte(s) con desperdicio sin peso por pieza</b> no se suman completos en kg.`);
-  if(sinN) avisos.push(`<b>${sinN} reporte(s) con PT malo no dicen cuántos pliegos lleva el producto</b> y su PT no entra en el total. Agrégalo con Corregir.`);
+  if(sinN) avisos.push(`<b>${sinN} reporte(s) con PT malo no dicen cuántos pliegos lleva la ronda</b> y su PT no entra en el total. Agrégalo con Corregir.`);
   if(otras.length) avisos.push(`Hay reportes capturados en ${escapeHtml(otras.join(' y '))}, que ya no es unidad del área y no se suma aquí.`);
   arEl(k,'aviso').innerHTML = avisos.map(t=>`<div class="desp-warn">${t}</div>`).join('');
 
@@ -296,12 +328,16 @@ function renderArea(k){
   const cant = (x)=>regs.reduce((s,r)=>s+arCant(r,x),0), fin = kpi(c.equipos.length?'Equipos que reportaron':'Equipos con reporte', c.equipos.length?`${c.equipos.filter(e=>eqs.has(e)).length} de ${c.equipos.length}`:eqs.size) + kpi('Reportes', regs.length);
   if(suma){
     const total = regs.reduce((s,r)=>s+r.mermas.reduce((x,m)=>x+(arEnPliegos(r,m)||0),0),0), p = arPct(regs,AR_TOTAL);
-    arEl(k,'kpis').innerHTML = kpi('Desperdicio total en pliegos (sueltos + PT)', arFmt(total)) + kpi('% de desperdicio en pliegos (malos ÷ buenos + malos)'+txtMeta, p==null?'—':p.toFixed(2)+'%', colorPct(p)) +
-      kpi('Pliegos sueltos malos', arFmt(cant('pliegos'))) + kpi('Piezas de PT malas', arFmt(cant(AR_PT))) + fin;
+    arEl(k,'kpis').innerHTML = kpi('Pliegos malos en la corrida', arFmt(cant('pliegos'))) + kpi('Piezas de PT malas', arFmt(cant(AR_PT))) +
+      kpi('Suma de todos los pliegos de la ronda', arFmt(total)) + kpi('% de desperdicio en pliegos (malos ÷ buenos + malos)'+txtMeta, p==null?'—':p.toFixed(2)+'%', colorPct(p)) + fin;
   } else arEl(k,'kpis').innerHTML = c.unidades.map(x=>{ const p = arPct(regs,x);
     return kpi('Desperdicio en '+escapeHtml(x), arFmt(cant(x))) + kpi(`% en ${escapeHtml(x)} (malas ÷ buenas + malas)`+txtMeta, p==null?'—':p.toFixed(2)+'%', colorPct(p)); }).join('') + fin;
-  const filas = suma ? arDesglose(regs).sort((x,y)=>(y.sueltos+y.pt)-(x.sueltos+x.pt)) : [];
-  arEl(k,'desglose').innerHTML = `<thead><tr><th>OT</th><th>Pliego</th><th>Sueltos malos</th><th>Por PT malo</th><th>Total del pliego</th></tr></thead><tbody>` + (filas.slice(0,15).map(f=>`<tr><td>${escapeHtml(f.ot)}</td><td>${escapeHtml(f.pliego)}</td><td>${arFmt(f.sueltos)}</td><td>${arFmt(f.pt)}</td><td><b>${arFmt(f.sueltos+f.pt)}</b></td></tr>`).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--muted)">Sin desperdicio en este periodo</td></tr>') + '</tbody>' + (filas.length>15?`<tfoot><tr><td colspan="5">Se muestran los 15 mayores de ${filas.length}; el Excel los trae todos.</td></tr></tfoot>`:'');
+  if(suma){
+    const ots = arDesglose(regs), previa = arEl(k,'otRonda').value, o = ots.find(x=>x.ot===previa) || ots[0];
+    arEl(k,'otRonda').innerHTML = o ? arOpciones(ots.map(x=>x.ot), o.ot) : '<option value="">Sin reportes</option>';
+    arEl(k,'desglose').innerHTML = `<thead><tr><th>Pliego</th><th>Malos en la corrida</th><th>+ PT malo</th><th>= Desperdicio del pliego</th></tr></thead><tbody>` + (o ? o.pliegos.map(f=>`<tr><td>Pliego ${escapeHtml(f.pliego)}</td><td>${arFmt(f.sueltos)}</td><td>${arFmt(o.pt)}</td><td><b>${arFmt(f.total)}</b></td></tr>`).join('') : '<tr><td colspan="4" style="text-align:center;color:var(--muted)">Sin reportes en este periodo</td></tr>') + '</tbody>' +
+      (o ? `<tfoot><tr><td colspan="3" class="note">Suma de los pliegos de la ronda</td><td class="note">${arFmt(o.pliegos.reduce((s,f)=>s+f.total,0))}</td></tr></tfoot>` : '');
+  }
   const otraCon = !mal && !enTotal && c.unidades.find(x=>x!==u && regs.some(r=>arCant(r,x)>0));
   const barras = Object.entries(porCausa).map(([label,count])=>({label:label===AR_OTRA?'Otra':label, count})).sort((x,y)=>y.count-x.count);
   arEl(k,'paretoTxt').textContent = (de===a ? fmtDate(a) : `Del ${fmtDate(de)} al ${fmtDate(a)}`) + (mal ? `. Empieza por ${barras[0].label.toLowerCase()}: ${arFmt(barras[0].count)} ${u}, ${(barras[0].count/mal*100).toFixed(0)}% del desperdicio.` : otraCon ? `. Sin desperdicio en ${u}, pero sí en ${otraCon}: cámbialo en Medir en.` : '. Sin desperdicio reportado.');
@@ -361,7 +397,7 @@ async function arPreparar(k){
 async function exportArea(k){
   const {de, a, regs} = arRegistros(k), suma = arSuma(k);
   if(!regs.length){ alert('No hay reportes en este periodo.'); return; }
-  const det = [['Día de producción','Turno','Equipo','OT','Componente','Operador','Causa','Detalle','Desperdicio','Unidad','Peso por pieza (g)','Desperdicio kg','Pliego','Pliegos por PT','Total en pliegos']];
+  const det = [['Día de producción','Turno','Equipo','OT','Componente','Operador','Causa','Detalle','Desperdicio','Unidad','Peso por pieza (g)','Desperdicio kg','Pliego','Pliegos de la ronda','Total en pliegos']];
   const rep = [['Día de producción','Turno','Equipo','OT','Componente','Operador','Unidad','Buenas','Desperdicio','% desperdicio','Capturó']];
   const ord = [...regs].sort((x,y)=>x.fecha.localeCompare(y.fecha)); let fila = 1;
   ord.forEach(r=>{
@@ -377,8 +413,9 @@ async function exportArea(k){
   if(suma){
     const t = {}; ord.forEach(r=>r.mermas.forEach(m=>{ t[m.causa]=(t[m.causa]||0)+(arEnPliegos(r,m)||0); }));
     const l = Object.entries(t).sort((x,y)=>y[1]-x[1]), suman = l.reduce((s,x)=>s+x[1],0);
-    add('Total en pliegos', [['Causa','Pliegos (sueltos + PT)','% del total']].concat(l.map(([c,n],i)=>[c, {t:'n', v:n, f:`SUMIFS(${R('O')},${R('G')},A${i+2})`}, {t:'n', v:suman?n/suman:0, f:`IFERROR(B${i+2}/SUM($B$2:$B$${l.length+1}),0)`, z:'0.0%'}])), [44,24,14]);
-    add('Por OT y pliego', [['OT','Pliego','Sueltos malos','Por PT malo','Total del pliego','Pliegos iguales','Total de la fila']].concat(arDesglose(ord).map((f,i)=>[f.ot, f.pliego, f.sueltos, f.pt, {t:'n', v:f.sueltos+f.pt, f:`C${i+2}+D${i+2}`}, f.veces, {t:'n', v:(f.sueltos+f.pt)*f.veces, f:`E${i+2}*F${i+2}`}])), [16,24,14,14,16,16,16]);
+    add('Pareto de la ronda', [['Causa','Pliegos (corrida + PT)','% del total']].concat(l.map(([c,n],i)=>[c, {t:'n', v:n, f:`SUMIFS(${R('O')},${R('G')},A${i+2})`}, {t:'n', v:suman?n/suman:0, f:`IFERROR(B${i+2}/SUM($B$2:$B$${l.length+1}),0)`, z:'0.0%'}])), [44,24,14]);
+const f = arDesglose(ord).flatMap(o=>o.pliegos.map(x=>[o.ot, x.pliego, x.sueltos, o.pt, x.total]));
+    add('Ronda por pliego', [['OT','Pliego','Malos en la corrida','PT malo','Desperdicio del pliego']].concat(f.map((x,i)=>[...x.slice(0,4), {t:'n', v:x[4], f:`C${i+2}+D${i+2}`}])), [16,12,20,12,24]);
   }
   add(suma ? 'Pareto por unidad' : 'Pareto', par, [44,18,14,22,16]); add('Reportes', rep, [17,8,20,14,16,24,12,12,13,14,24]); add('Detalle', det, [17,8,20,14,16,24,40,40,13,18,18,16,10,14,16]);
   await offerDownload(`Desperdicio_${k}_${de}_a_${a}.xlsx`, new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
