@@ -48,9 +48,10 @@
     try{ return localStorage.getItem('papel_clave'); }catch(e){ return null; }
   }
   async function sembrar(){
-    if(DEMO){ return sembrarEjemplo(); }
+    if(DEMO){ await sembrarEjemplo(); return sembrarEjemploAreas(); }
     if(store.get('_sistema/semilla')) return;
     const clave = claveDelLink();
+    if(!clave && store.get('_sistema/equipo_area')) return;   // equipo de un área: no lleva los datos de rotativas
     if(!clave) throw new Error('sin clave');
     const paquete = await (await fetch('datos.cifrado.json', {cache:'no-store'})).json();
     const docs = await descifrar(paquete, clave);
@@ -98,6 +99,29 @@
     for(const [ruta, datos] of Object.entries(docs)){ store.set(ruta, datos); await persistir(ruta, datos); }
     const marca = {cargada:new Date().toISOString()};
     store.set('_sistema/ejemplo_v1', marca); await persistir('_sistema/ejemplo_v1', marca);
+  }
+
+  // Reportes inventados de las áreas, solo para el link de ejemplo; las fechas son relativas a hoy
+  async function sembrarEjemploAreas(){
+    if(store.get('_sistema/ejemplo_areas')) return;
+    const dia = (n)=>{ const d = new Date(Date.now()-7*3600000-n*86400000); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+    const areas = {
+      prensas_planas:['pliegos', 45, ['Arranque y ajuste de color','Registro fuera','Repinte','Atasco o doble hoja en alimentador']],
+      grapa:['ejemplares', 120, ['Grapa faltante o mal formada','Refine fuera de medida','Arranque y ajuste','Atasco']],
+      encolado_hotmelt:['ejemplares', 310, ['Adhesivo insuficiente o lomo despegado','Arranque y ajuste','Forro fuera de registro','Pliego faltante, repetido o invertido']],
+      embolsadoras:['ejemplares', 180, ['Sello abierto o deficiente','Película rota o desalineada','Arranque y ajuste']],
+      dobladoras:['pliegos', 38, ['Doblez fuera de registro','Arranque y ajuste','Arrugas en el doblez','Atasco']],
+    };
+    for(const [area, [unidad, gramos, causas]] of Object.entries(areas)){
+      for(let i=0; i<9; i++){
+        const r = {area, fecha:dia(i%6), turno:String(i%3+1), equipo:'Equipo ejemplo '+(i%2+1), ot:'EJ-'+(100+i), componente:'', operador:'Operador de ejemplo', unidad,
+          buenas:4000+i*650, gramos:String(gramos), mermas:causas.slice(0, 2+i%3).map((causa,j)=>({causa, cant:Math.round((190+i*13)/(j+1)), detalle:''})),
+          usuario:'ejemplo', por:'Ejemplo', creado:new Date().toISOString(), actualizado:new Date().toISOString(), ejemplo:true};
+        const ruta = 'areas_reportes/'+[r.area,r.fecha,r.turno,r.equipo,r.ot,'0'].map(x=>x.toLowerCase().replace(/[^a-z0-9]/g,'')).join('-');
+        store.set(ruta, r); await persistir(ruta, r);
+      }
+    }
+    store.set('_sistema/ejemplo_areas', true); await persistir('_sistema/ejemplo_areas', true);
   }
 
   // ---------- interfaz tipo base de datos que usa la app ----------
@@ -174,8 +198,16 @@
       if(j.app!=='papel_metrocolor' || !j.docs) throw new Error('no es un respaldo de esta app');
       const n = Object.keys(j.docs).length;
       if(!confirm('Se cargarán '+n+' registros del respaldo (se combinan con los de este dispositivo). ¿Continuar?')) return;
-      for(const [k,v] of Object.entries(j.docs)) await escribir(k, v);
-      alert('Respaldo cargado: '+n+' registros.');
+      let omitidos = 0;
+      for(const [k,v] of Object.entries(j.docs)){
+        const act = store.get(k);
+        // un archivo viejo no pisa un reporte de área corregido después, ni borra la contraseña ya creada en este equipo
+        if(act && ((k.startsWith('areas_reportes/') && String(act.actualizado) > String(v.actualizado)) ||
+                   (j.tipo==='equipo_area' && k.startsWith('cuentas/') && act.estado==='activo' && v.estado!=='activo'))){ omitidos++; continue; }
+        await escribir(k, v);
+      }
+      if(j.tipo==='equipo_area') await escribir('_sistema/equipo_area', {cargado:new Date().toISOString()});
+      alert('Respaldo cargado: '+(n-omitidos)+' registros.'+(omitidos ? ' '+omitidos+' se conservaron como estaban porque aquí son más recientes.' : ''));
     }catch(e){ alert('No se pudo cargar el respaldo: '+e.message); }
   }
   function mostrarAviso(t){
