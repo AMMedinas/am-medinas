@@ -71,7 +71,8 @@ function setupAreas(){
     const s = document.createElement('section'); s.className='tab'; s.id='tab-area_'+k;
     const id = (x)=>`id="ar_${k}_${x}"`, lbl = (x,t)=>`<label for="ar_${k}_${x}">${t}</label>`;
     s.innerHTML = `
-    <h2 class="section">✍ ${arNombre(k)}: reportar desperdicio</h2>
+    <h2 class="section">✍ ${arNombre(k)}: registrar desperdicio</h2>
+    <p class="note" style="margin:0 0 8px">Captura manual de Ingeniería de Procesos con los resultados de Metrics.</p>
     <form class="card" ${id('form')}>
       <div class="desp-ok" ${id('editando')} style="display:none"></div>
       <div class="grid cols-3">
@@ -81,16 +82,16 @@ function setupAreas(){
         <div>${lbl('ot','OT / OP')}<input type="text" ${id('ot')} required></div>
         <div ${id('componenteCaja')}>${lbl('componente','Pliego o componente (opcional)')}<input type="text" ${id('componente')}></div>
         <div ${id('pliegosPTCaja')}>${lbl('pliegosPT','Pliegos que lleva el producto (con forro)')}<input type="number" min="1" max="99" step="1" ${id('pliegosPT')}></div>
-        <div>${lbl('operador','Operador')}<input type="text" ${id('operador')} required></div>
+        <div>${lbl('operador','Operador (opcional)')}<input type="text" ${id('operador')}></div>
       </div>
       <div class="grid cols-2" ${id('medidas')}></div>
       <div ${id('rondaCaja')}><label>Pliegos malos en la corrida (vacío = 0)</label><div ${id('ronda')}></div></div>
       <label ${id('mermasLbl')}></label>
       <div ${id('mermas')}></div>
       <button type="button" class="btn secondary small" ${id('mas')}>＋ Otra causa</button>
-      <div ${id('cierreCaja')}><label>Ronda al terminar: cuántos pliegos quedaron de cada uno (no es desperdicio)</label><div ${id('cierre')}></div><p class="note">Recibidos es opcional y se captura una sola vez por orden; con ese dato la app cuadra cada pliego.</p></div>
-      <p class="note">Si la orden no tuvo desperdicio, guarda el reporte sin causas: también cuenta como registro.</p>
-      <div class="flexend"><button type="button" class="btn secondary" ${id('cancelar')} style="display:none">Cancelar corrección</button><button type="submit" class="btn" ${id('guardar')}>Guardar reporte</button></div>
+      <div ${id('cierreCaja')}><label>Ronda al terminar: cuántos pliegos quedaron de cada uno (no es desperdicio)</label><div ${id('cierre')}></div><p class="note">Lo recibido se captura una sola vez por orden; con ese dato la app cuadra cada pliego.</p></div>
+      <p class="note">Si la orden no tuvo desperdicio, guárdala sin causas: también cuenta como registro.</p>
+      <div class="flexend"><button type="button" class="btn secondary" ${id('cancelar')} style="display:none">Cancelar corrección</button><button type="submit" class="btn" ${id('guardar')}>Guardar registro</button></div>
       <div ${id('msg')} role="status"></div>
     </form>
     <h2 class="section">📊 ${arNombre(k)}: Pareto y casos por atacar</h2>
@@ -106,10 +107,10 @@ function setupAreas(){
     <div class="chart-wrap" ${id('desgloseCaja')}><h3>Desperdicio, ronda y cuadre por pliego</h3><div class="desp-ctrl"><div style="flex:0 1 260px">${lbl('otRonda','OT')}<select ${id('otRonda')}></select></div></div><div class="tablewrap"><table ${id('desglose')}></table></div></div>
     <div class="chart-wrap"><h3>Pareto por causa</h3><p class="note" ${id('paretoTxt')} style="margin:0 0 6px"></p><div ${id('pareto')}></div></div>
     <div class="chart-wrap"><h3>Casos por atacar: causa y equipo</h3><div class="tablewrap"><table ${id('casos')}></table></div></div>
-    <h2 class="section">Reportes del periodo</h2>
+    <h2 class="section">Registros del periodo</h2>
     <div class="tablewrap"><table ${id('tabla')}></table></div>
     <div class="flexend"><button type="button" class="btn secondary" ${id('excel')}>⬇ Exportar a Excel</button><button type="button" class="btn" ${id('enviar')}>⬇ Archivo para consolidar</button></div>
-    <p class="note">El archivo para consolidar trae todos los reportes del área guardados en este equipo. El administrador lo abre con <b>⬆ Cargar respaldo</b> y se suma sin duplicar.</p>
+    <p class="note">El archivo para consolidar pasa los registros del área a otra computadora: ábrelo allá con <b>⬆ Cargar respaldo</b> y se suman sin duplicar.</p>
     <details class="card" ${id('cfgCaja')} style="margin-top:12px"><summary style="cursor:pointer;font-weight:bold;color:var(--teal)">⚙ Configurar ${arNombre(k)}</summary>
       <form ${id('cfg')}>
         <div class="grid cols-2">
@@ -122,7 +123,7 @@ function setupAreas(){
         </div>
         <div class="flexend"><button type="submit" class="btn">Guardar configuración</button></div>
       </form>
-      <p class="note">Para que otra computadora o tableta capture esta área, descarga el archivo y ábrelo allá con <b>⬆ Cargar respaldo</b>. Lleva la configuración y solo los usuarios de ${arNombre(k)}, sin datos de rotativas.</p>
+      <p class="note">Si más adelante captura alguien del área en otro equipo, descarga el archivo y ábrelo allá con <b>⬆ Cargar respaldo</b>. Lleva la configuración y solo los usuarios de ${arNombre(k)}, sin datos de rotativas.</p>
       <button type="button" class="btn secondary small" ${id('preparar')}>⬇ Archivo para preparar otro equipo</button>
     </details>`;
     fin.before(s);
@@ -200,7 +201,7 @@ function arPintarRonda(k, mermas, cierre){
   caja.innerHTML = n>0 || filas.length ? '' : '<p class="note">Escribe cuántos pliegos lleva el producto para capturar cada uno.</p>';
   const nombres = [...new Set([...Array.from({length:n},(_,i)=>String(i+1)), ...filas.map(m=>m.pliego||'Sin número')])];
   nombres.forEach(p=>{ const suyas = filas.filter(m=>(m.pliego||'Sin número')===p); (suyas.length?suyas:[{}]).forEach((m,i)=>arFilaRonda(k,p,m,i>0)); });
-  arEl(k,'cierre').innerHTML = [...new Set([...nombres, ...Object.keys(fin.ronda), ...Object.keys(fin.recibidos)])].map(p=>{ const e = escapeHtml(p);
+  arEl(k,'cierre').innerHTML = (nombres.length ? '<div class="ar-cierre note"><span></span><span>Recibidos (opcional)</span><span>Quedaron</span><span data-t></span></div>' : '') + [...new Set([...nombres, ...Object.keys(fin.ronda), ...Object.keys(fin.recibidos)])].map(p=>{ const e = escapeHtml(p);
     return `<div class="ar-cierre" data-p="${e}"><b>Pliego ${e}</b><input type="number" min="0" step="any" data-r aria-label="Recibidos del pliego ${e}" placeholder="Recibidos" value="${escapeHtml(fin.recibidos[p]??'')}"><input type="number" min="0" step="any" data-s aria-label="Quedaron del pliego ${e}" placeholder="Quedaron" value="${escapeHtml(fin.ronda[p]??'')}"><span data-t></span></div>`; }).join('');
   arTotalesRonda(k);
 }
@@ -213,7 +214,7 @@ function arFilaRonda(k, p, m, extra, despues){
 }
 function arLeerCierre(k){
   const o = {ronda:{}, recibidos:{}};
-  arEl(k,'cierre').querySelectorAll('.ar-cierre').forEach(d=>{ const q = d.querySelector('[data-s]').value, c = d.querySelector('[data-r]').value; if(q!=='') o.ronda[d.dataset.p] = num(q); if(c!=='') o.recibidos[d.dataset.p] = num(c); });
+  arEl(k,'cierre').querySelectorAll('.ar-cierre[data-p]').forEach(d=>{ const q = d.querySelector('[data-s]').value, c = d.querySelector('[data-r]').value; if(q!=='') o.ronda[d.dataset.p] = num(q); if(c!=='') o.recibidos[d.dataset.p] = num(c); });
   return o;
 }
 const arTxtCuadre = (n)=> n===0 ? 'Cuadra' : n>0 ? `Faltan ${arFmt(n)} sin explicar` : `Sobran ${arFmt(-n)} contra lo recibido`;
@@ -228,7 +229,7 @@ function arTotalesRonda(k){
   filas.forEach(d=>{ suma[d.dataset.p] = (suma[d.dataset.p]||0)+num(d.querySelector('input').value); });
   const visto = new Set(); filas.forEach(d=>{ const p = d.dataset.p; d.querySelector('[data-t]').textContent = visto.has(p) ? '' : `+ ${arFmt(pt)} PT = ${arFmt(suma[p]+pt)}`; visto.add(p); });
   const buenos = arEl(k,'medidas').querySelector(`[data-u="${AR_PT}"] [data-c=buenas]`), pb = buenos ? num(buenos.value) : 0, {ronda, recibidos} = arLeerCierre(k);
-  arEl(k,'cierre').querySelectorAll('.ar-cierre').forEach(d=>{ const p = d.dataset.p; d.querySelector('[data-t]').textContent = p in ronda && p in recibidos ? arTxtCuadre(recibidos[p]-pb-pt-(suma[p]||0)-ronda[p]) : (ronda[p]===0 ? 'Se terminó' : ''); });
+  arEl(k,'cierre').querySelectorAll('.ar-cierre[data-p]').forEach(d=>{ const p = d.dataset.p; d.querySelector('[data-t]').textContent = p in ronda && p in recibidos ? arTxtCuadre(recibidos[p]-pb-pt-(suma[p]||0)-ronda[p]) : (ronda[p]===0 ? 'Se terminó' : ''); });
 }
 function arAgregarMerma(k, m={}){
   const causas = [...arCfg(k).causas, AR_OTRA]; if(m.causa && !causas.includes(m.causa)) causas.push(m.causa);
@@ -250,7 +251,7 @@ function arLimpiar(k, conservar){
   arPintarMedidas(k, {});
   arPintarMermas(k, [], {ronda:{}, recibidos:{}});
   arEl(k,'editando').style.display = arEl(k,'cancelar').style.display = 'none';
-  arEl(k,'guardar').textContent = 'Guardar reporte';
+  arEl(k,'guardar').textContent = 'Guardar registro';
   arEl(k,'msg').innerHTML='';
 }
 const arTexto = (r)=>arUnidadesDe(r).filter(u=>arCant(r,u)).map(u=>`${arFmt(arCant(r,u))} ${escapeHtml(u)}`).join(' y ') || 'sin desperdicio';
@@ -266,13 +267,13 @@ async function guardarReporteArea(k){
     if(mermas.some(m=>m.unidad==='pliegos' && !(num(m.pliego)<=num(v('pliegosPT'))))){ msg('Hay malos en un pliego que el producto no lleva. Revisa cuántos pliegos lleva.'); return; }
   }
   if(mermas.some(m=>m.causa===AR_OTRA && !m.detalle)){ msg('Describe en el detalle la causa marcada como Otra.'); return; }
-  if(!v('equipo') || !v('ot') || !v('operador')){ msg('Escribe equipo, OT y operador.'); return; }
+  if(!v('equipo') || !v('ot')){ msg('Escribe equipo y OT.'); return; }
   const ahora = new Date().toISOString();
   const rec = {area:k, fecha:v('fecha'), turno:v('turno'), equipo:v('equipo'), ot:v('ot'), componente:v('componente'), operador:v('operador'),
     medidas:arLeerMedidas(k), pliegosPT:arSuma(k) ? num(v('pliegosPT')) : '', ...(arSuma(k) ? arLeerCierre(k) : {}), mermas:mermas.map(m=>({...m, cant:num(m.cant)})),
     usuario:previo ? previo.usuario : session.user, por:session.label, creado:previo ? previo.creado : ahora, actualizado:ahora};
   const id = arId(rec), choque = arReportes.find(r=>r.id===id && r.id!==arEditando[k]);
-  if(choque && !arPuedeCorregir(choque)){ msg(`Esa orden ya la reportó ${escapeHtml(choque.por)} para este turno y equipo. Pide a tu supervisor que la corrija.`); return; }
+  if(choque && !arPuedeCorregir(choque)){ msg(`Esa orden ya la registró ${escapeHtml(choque.por)} para este turno y equipo. Pide a tu supervisor que la corrija.`); return; }
   if(choque && !confirm(`Ya hay un reporte de la OT ${rec.ot} en ${rec.equipo}, turno ${rec.turno}, ese día. ¿Reemplazarlo con lo que escribiste?`)) return;
   try{
     await db.doc('areas_reportes/'+id).set(rec);
@@ -344,7 +345,7 @@ function renderArea(k){
   const meta = c.meta==='' ? null : num(c.meta), eqs = new Set(regs.map(r=>r.equipo));
   const kpi=(l,v,col)=>`<div class="desp-kpi"><div class="v" style="${col?'color:'+col:''}">${v}</div><div class="l">${l}</div></div>`;
   const colorPct = (p)=> p==null||meta==null?'':(p>meta?'#BF1F1F':'#2E7D46'), txtMeta = meta!=null?` · meta ${meta}%`:'';
-  const cant = (x)=>regs.reduce((s,r)=>s+arCant(r,x),0), fin = kpi(c.equipos.length?'Equipos que reportaron':'Equipos con reporte', c.equipos.length?`${c.equipos.filter(e=>eqs.has(e)).length} de ${c.equipos.length}`:eqs.size) + kpi('Reportes', regs.length);
+  const cant = (x)=>regs.reduce((s,r)=>s+arCant(r,x),0), fin = kpi('Equipos con registro', c.equipos.length?`${c.equipos.filter(e=>eqs.has(e)).length} de ${c.equipos.length}`:eqs.size) + kpi('Registros', regs.length);
   if(suma){
     const total = regs.reduce((s,r)=>s+r.mermas.reduce((x,m)=>x+(arEnPliegos(r,m)||0),0),0), p = arPct(regs,AR_TOTAL);
     arEl(k,'kpis').innerHTML = kpi('Pliegos malos en la corrida', arFmt(cant('pliegos'))) + kpi('Piezas de PT malas', arFmt(cant(AR_PT))) +
