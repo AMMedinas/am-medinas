@@ -146,7 +146,41 @@ function setupAreas(){
   us.innerHTML = '<option value="">Rotativas (ve todo según su rol)</option>'+Object.keys(AREAS).map(k=>`<option value="${k}">Solo ${arNombre(k)}</option>`).join('');
 }
 
+/* ---------- archivo de Metrics de toda la planta: a qué área pertenece cada código de máquina ---------- */
+let arMaquinas = {};   // código -> {area ('' = sin asignar, 'otra' = no se sigue), filas}
+const arEsRotativa = (cod)=> cod in MAQ_MAP || ROTATIVAS.includes(mapRot(cod)) || !!rotDeNombre(cod);
+// Códigos que no son rotativas en las tablas por orden del archivo, con sus renglones; nunca se descartan en silencio
+function arMaquinasDelArchivo(wb){
+  const n = {};
+  wb.SheetNames.forEach(h=>{
+    const aoa = XLSX.utils.sheet_to_json(wb.Sheets[h], {header:1, raw:true, defval:null});
+    for(let f=0; f<Math.min(aoa.length,25); f++){
+      const k = (aoa[f]||[]).map(normKey), c = k.includes('codrecurso') ? k.indexOf('codrecurso') : k.indexOf('maquina');
+      if(c<0 || !k.some(x=>['numordem','op','ot'].includes(x))) continue;
+      const enHoja = {};
+      aoa.slice(f+1).forEach(x=>{ const v = String(x[c]==null?'':x[c]).trim().toUpperCase(); if(v && !['norep','maquina','codrecurso'].includes(normKey(v)) && !arEsRotativa(v)) enHoja[v]=(enHoja[v]||0)+1; });
+      Object.entries(enHoja).forEach(([v,x])=>{ n[v] = Math.max(n[v]||0, x); });   // la misma tabla puede venir en dos hojas
+      break;
+    }
+  });
+  return n;
+}
+async function arGuardarMaquinas(n){
+  const act = {...arMaquinas}; Object.entries(n).forEach(([c,f])=>{ act[c] = {area:(act[c]||{}).area||'', filas:f}; });
+  await db.doc('areas_maquinas/mapa').set({codigos:act, actualizado:new Date().toISOString()});
+}
+function renderMaquinas(){
+  const lista = Object.entries(arMaquinas).sort((x,y)=>(!!x[1].area-!!y[1].area) || x[0].localeCompare(y[0])), caja = document.getElementById('maquinasCard');
+  caja.style.display = lista.length && session && ['administrador','auditor'].includes(session.role) && !session.area ? '' : 'none';
+  const op = (sel)=>[['','Sin asignar'], ...Object.keys(AREAS).map(k=>[k,arNombre(k)]), ['otra','Otra área, no se sigue']].map(([v,l])=>`<option value="${v}"${v===sel?' selected':''}>${l}</option>`).join('');
+  document.getElementById('tblMaquinas').innerHTML = '<thead><tr><th>Código en Metrics</th><th>Renglones en el último archivo</th><th>Área</th></tr></thead><tbody>' + lista.map(([c,m])=>`<tr><td><b>${escapeHtml(c)}</b></td><td>${arFmt(m.filas)}</td><td><select aria-label="Área de ${escapeHtml(c)}" data-maq="${escapeHtml(c)}">${op(m.area)}</select></td></tr>`).join('') + '</tbody>';
+  document.querySelectorAll('#tblMaquinas [data-maq]').forEach(x=>x.addEventListener('change', ()=>{
+    db.doc('areas_maquinas/mapa').set({codigos:{...arMaquinas, [x.dataset.maq]:{...arMaquinas[x.dataset.maq], area:x.value}}, actualizado:new Date().toISOString()}).catch(()=>alert('No se pudo guardar el área de la máquina.'));
+  }));
+}
+
 function subscribeAreas(){
+  db.doc('areas_maquinas/mapa').onSnapshot(snap=>{ arMaquinas = (snap.exists && snap.data().codigos) || {}; renderMaquinas(); }, err=>console.error(err));
   db.collection('areas_config').onSnapshot(snap=>{
     arConfigs = {}; snap.docs.forEach(d=>{ arConfigs[d.id] = d.data(); });
     Object.keys(AREAS).forEach(arAplicarConfig); renderAreas();
@@ -317,7 +351,7 @@ const arRca = (k, causa, equipo)=>rcaCases.filter(r=>r.areaCaso && r.areaCaso.ar
   .sort((x,y)=>(!!x.cierre-!!y.cierre) || String(y.createdAt).localeCompare(x.createdAt))[0];
 const arPuedeRca = ()=>pdPuedeRca() && !session.area;
 
-function renderAreas(){ if(!session) return; Object.keys(AREAS).forEach(renderArea); renderResumenAreas(); }
+function renderAreas(){ if(!session) return; Object.keys(AREAS).forEach(renderArea); renderResumenAreas(); renderMaquinas(); }
 function renderArea(k){
   const c = arCfg(k), propios = arReportes.filter(r=>r.area===k);
   arEl(k,'cfgCaja').style.display = arPuedeConfigurar() ? '' : 'none';

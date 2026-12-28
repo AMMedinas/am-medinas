@@ -355,6 +355,12 @@
       </details>
     </div>
 
+    <div class="card" id="maquinasCard" style="display:none">
+      <b>Máquinas de otras áreas</b>
+      <p class="note">Códigos que vienen en el archivo de Metrics y no son rotativas. Se asignan una sola vez.</p>
+      <div class="tablewrap"><table id="tblMaquinas"></table></div>
+    </div>
+
     <div class="card">
       <div class="desp-ctrl">
         <div><label>Periodo</label>
@@ -1712,6 +1718,11 @@ async function cargarDesperdicio(){
     for(const f of files){
       const wb = XLSX.read(await f.arrayBuffer(), {type:'array', cellDates:false});
       recortarHojas(wb);
+      const otrasMaq = arMaquinasDelArchivo(wb), nOtras = Object.keys(otrasMaq).length;
+      if(nOtras){
+        await arGuardarMaquinas(otrasMaq);
+        avisos.push(`<b>${escapeHtml(f.name)}</b> trae ${nOtras} máquina(s) que no son rotativas: ${escapeHtml(Object.keys(otrasMaq).join(', '))}. Indica el área de cada una en <b>Máquinas de otras áreas</b>, abajo. Sus cantidades todavía no se cargan y no se mezclan con las rotativas.`);
+      }
       // Histórico de Mejora Continua (hoja Datos) y detalle de bobinas (hoja Bobinas)
       const hist = parseHistorico(wb), bob = parseBobinas(wb);
       if(hist || bob){
@@ -1736,6 +1747,9 @@ async function cargarDesperdicio(){
         continue;
       }
       const ev = parseEventos(wb), de = parseApontamentos(wb) || parseDetalle(wb);
+      // con un archivo de toda la planta, a los tableros de rotativas solo entran rotativas
+      if(ev) ev.eventos = ev.eventos.filter(x=>ROTATIVAS.includes(x.rot));
+      if(de) de.filas = de.filas.filter(x=>ROTATIVAS.includes(x.rot));
       if(ev && ev.eventos.length){
         if(ev.aproximado) aprox=true;
         msg.innerHTML = `<div class="desp-warn">Guardando eventos de ${escapeHtml(f.name)}… no cierres la página.</div>`;
@@ -1768,7 +1782,7 @@ async function cargarDesperdicio(){
           }
         } else if(/detalle/i.test(f.name)){
           avisos.push(`<b>${escapeHtml(f.name)}</b>: sus datos están dentro de Power Pivot y la app no puede leerlos así. Para cargarlo: 1) <b>Datos &gt; Actualizar todo</b>. 2) <b>Datos &gt; Consultas y conexiones</b>, clic derecho en <b>Apontamentos</b> &gt; <b>Cargar en…</b> &gt; <b>Tabla</b> en <b>Hoja de cálculo nueva</b>, dejando marcada la casilla <b>Agregar estos datos al modelo de datos</b>. 3) Guarda y vuelve a subirlo.`);
-        } else {
+        } else if(!nOtras){
           errores.push(`<b>${escapeHtml(f.name)}</b>: no reconocí el contenido. Sube el tablero <b>Eventos_Sobreconsumo_Papel</b> tal como lo guardas, o usa la opción de pegar la tabla desde Excel.`);
         }
       }
