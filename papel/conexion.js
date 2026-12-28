@@ -103,6 +103,9 @@
 
   // Reportes inventados de las áreas, solo para el link de ejemplo; las fechas son relativas a hoy
   async function sembrarEjemploAreas(){
+    if(!store.get('_sistema/ejemplo_usuario')){
+      for(const [ruta, d] of [['cuentas/usuario.prueba', {usuario:'usuario.prueba', nombre:'Usuario de prueba', rol:'auditor', estado:'pendiente'}], ['_sistema/ejemplo_usuario', {v:1}]]){ store.set(ruta, d); await persistir(ruta, d); }
+    }
     if(store.get('_sistema/ejemplo_areas_v5')) return;
     const dia = (n)=>{ const d = new Date(Date.now()-7*3600000-n*86400000); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
     const areas = {
@@ -206,8 +209,9 @@
       let omitidos = 0;
       for(const [k,v] of Object.entries(j.docs)){
         const act = store.get(k);
-        // un archivo viejo no pisa un reporte de área corregido después, ni borra la contraseña ya creada en este equipo
-        if(act && ((k.startsWith('areas_reportes/') && String(act.actualizado) > String(v.actualizado)) ||
+        // un archivo viejo no pisa un reporte de área corregido después, ni una contraseña cambiada después en este equipo
+        if(act && ((k.startsWith('cuentas/') && act.estado==='activo' && act.actualizado && act.actualizado > String(v.actualizado || v.creado || '')) ||
+                   (k.startsWith('areas_reportes/') && String(act.actualizado) > String(v.actualizado)) ||
                    (j.tipo==='equipo_area' && k.startsWith('cuentas/') && act.estado==='activo' && v.estado!=='activo'))){ omitidos++; continue; }
         await escribir(k, v);
       }

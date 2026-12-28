@@ -170,6 +170,10 @@
   .lg-admin.on{background:#7a2a6e;color:#fff;}
   .lg-sep{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px;margin:0 0 10px;}
   .lg-sep::before,.lg-sep::after{content:'';flex:1;border-top:1px solid #d9dbe6;}
+  .ver-pass{position:relative; display:block;} .ver-pass input{padding-right:78px; width:100%; box-sizing:border-box;}
+  .ver-pass button{position:absolute; right:4px; top:50%; transform:translateY(-50%); background:none; border:0; padding:8px; color:var(--teal); font-size:12.5px; cursor:pointer;}
+  :root:not([data-theme="light"]) .ver-pass button, :root[data-theme="dark"] .ver-pass button{color:inherit;}
+  .pass-temporal{font:700 24px/1.4 ui-monospace,Consolas,monospace; letter-spacing:1px; text-align:center; padding:12px; margin:10px 0; border:2px dashed var(--border); border-radius:8px; user-select:all;}
   .lg-links{display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-top:12px; font-size:12.5px;}
   .lg-link{background:none; border:none; padding:0; color:var(--teal); text-decoration:underline; cursor:pointer; font-size:12.5px;}
   :root:not([data-theme="light"]) .lg-link{color:#8fb8e0;}
@@ -275,12 +279,23 @@
 
       <div class="lg-panel" id="pnlOlvido">
         <h2>Restablecer contraseña</h2>
-        <p class="lg-info">Escribe tu usuario y tu nueva contraseña. Solo funciona desde el mismo dispositivo con el que te diste de alta; si no, pide al administrador que restablezca tu cuenta.</p>
+        <p class="lg-info">Escribe tu usuario y tu nueva contraseña. Solo funciona desde el mismo dispositivo con el que te diste de alta; si no, pide al administrador una contraseña temporal.</p>
         <form id="olvidoForm">
           <div class="lg-field"><label>Usuario</label><input type="text" id="ol_user" autocomplete="username" required></div>
           <div class="lg-field"><label>Nueva contraseña</label><input type="password" id="ol_pass" autocomplete="new-password" required></div>
           <div class="lg-field"><label>Confirmar contraseña</label><input type="password" id="ol_pass2" autocomplete="new-password" required></div>
           <button type="submit" class="btn" style="width:100%">Guardar nueva contraseña</button>
+        </form>
+        <div class="lg-links"><button type="button" class="lg-link" data-go="pnlLogin">← Volver a iniciar sesión</button></div>
+      </div>
+
+      <div class="lg-panel" id="pnlCambio">
+        <h2>Crea tu contraseña</h2>
+        <p class="lg-info">Entraste con una contraseña temporal. Escribe la tuya (mínimo 6 caracteres) para continuar.</p>
+        <form id="cambioForm">
+          <div class="lg-field"><label for="ca_pass">Nueva contraseña</label><input type="password" id="ca_pass" autocomplete="new-password" required></div>
+          <div class="lg-field"><label for="ca_pass2">Confirmar contraseña</label><input type="password" id="ca_pass2" autocomplete="new-password" required></div>
+          <button type="submit" class="btn" style="width:100%">Guardar y entrar</button>
         </form>
         <div class="lg-links"><button type="button" class="lg-link" data-go="pnlLogin">← Volver a iniciar sesión</button></div>
       </div>
@@ -660,7 +675,7 @@
   <section class="tab" id="tab-usuarios">
     <h2 class="section">Usuarios del programa</h2>
     <div class="card">
-      <p class="note">Registra a cada persona con su usuario y rol. Quedará como <b>pendiente</b> hasta que entre con "Darme de alta" y cree su contraseña. Si alguien olvidó su contraseña y no puede restablecerla, usa <b>Restablecer</b> y pídele que vuelva a darse de alta.</p>
+      <p class="note">Registra a cada persona con su usuario y rol. Quedará como <b>pendiente</b> hasta que entre con "Darme de alta" y cree su contraseña. Si alguien olvidó la suya, usa <b>Contraseña temporal</b>: la ves una sola vez para entregársela y al entrar crea la propia. Las contraseñas guardadas no se pueden consultar, solo cambiar.</p>
       <form id="formUsuario" class="grid cols-3" style="margin-top:8px;">
         <div><label>Usuario</label><input type="text" id="us_user" placeholder="ej. jperez" required></div>
         <div><label>Nombre completo</label><input type="text" id="us_nombre" required></div>
@@ -706,6 +721,7 @@ let session = null; // {user, role, label}
 let cuentas = {};   // usuario -> {usuario, nombre, rol, estado, salt, hash, uid}
 let cuentasCargadas = false;
 let entrarComoAdmin = false;
+let usuarioTemporal = null;   // entró con contraseña temporal y aún no crea la suya
 let myUid = null, amOwner = false;
 let resolveReady; const ready = new Promise(r=>resolveReady=r);
 
@@ -732,9 +748,68 @@ function validarPass(p1,p2){
   if(p1!==p2) return 'Las contraseñas no coinciden.';
   return '';
 }
+// Contraseña temporal legible: 12 caracteres al azar, sin los que se confunden al leerlos (0/o, 1/l/i)
+function passTemporal(){
+  const abc = 'abcdefghjkmnpqrstuvwxyz234567892', n = newSalt().match(/../g).slice(0,12).map(h=>abc[parseInt(h,16)%abc.length]).join('');
+  return n.match(/.{4}/g).join('-');
+}
+// Botón Mostrar / Ocultar en cada campo de contraseña
+function ponerVerPass(raiz){
+  raiz.querySelectorAll('input[type="password"]').forEach(inp=>{
+    if(inp.closest('.ver-pass')) return;
+    const caja = document.createElement('span'), b = document.createElement('button'), forma = inp.form;
+    caja.className = 'ver-pass'; inp.replaceWith(caja); b.type = 'button';
+    const poner = (ver)=>{ inp.type = ver ? 'text' : 'password'; b.textContent = ver ? 'Ocultar' : 'Mostrar'; b.setAttribute('aria-label', (ver?'Ocultar':'Mostrar')+' contraseña'); };
+    b.addEventListener('click', ()=>{ poner(inp.type==='password'); inp.focus(); });
+    if(forma) ['submit','reset'].forEach(ev=>forma.addEventListener(ev, ()=>poner(false)));
+    poner(false); caja.append(inp, b);
+  });
+}
+function abrirModal(html){ document.getElementById('modalBody').innerHTML = html; document.getElementById('modalBg').classList.add('open'); }
+async function guardarPassPropia(u, pass){
+  const c = {...cuentas[u]}, salt = newSalt(); delete c.temporal;
+  const nueva = {...c, salt, hash: await hashPass(pass,salt), uid: myUid, estado:'activo', actualizado:new Date().toISOString()};
+  await db.doc('cuentas/'+u).set(nueva);
+  return nueva;
+}
+async function asignarPassTemporal(u){
+  const c = cuentas[u]; if(!c || !session || session.role!=='administrador') return;
+  if(!confirm('¿Asignar una contraseña temporal a '+(c.nombre||u)+'?'+(c.estado==='activo' ? ' La que usa ahora dejará de servir.' : ''))) return;
+  const pass = passTemporal(), salt = newSalt();
+  try{ await db.doc('cuentas/'+u).set({...c, estado:'activo', temporal:true, salt, hash: await hashPass(pass,salt), uid:null, actualizado:new Date().toISOString()}); }
+  catch(err){ console.error(err); alert('No se pudo asignar la contraseña temporal.'); return; }
+  abrirModal(`<h3>Contraseña temporal de ${escapeHtml(c.nombre||u)}</h3><p>Usuario: <b>${escapeHtml(u)}</b></p><div class="pass-temporal" id="passTemporal">${pass}</div>`+
+    `<p class="note">Anótala o cópiala ahora: al cerrar esta ventana ya no se puede volver a ver. Al entrar, el programa le pedirá crear la suya.</p>`+
+    `<p class="note">Funciona en este dispositivo. Si la persona usa otro, después de asignarla descarga un <b>Respaldo</b> aquí y cárgalo allá.</p>`+
+    `<div class="flexend"><button type="button" class="btn" id="btnCopiarPass">Copiar</button></div>`);
+  document.getElementById('btnCopiarPass').addEventListener('click', async (e)=>{
+    const b = e.currentTarget;
+    try{ await navigator.clipboard.writeText(pass); b.textContent = 'Copiada'; }
+    catch(err){ getSelection().selectAllChildren(document.getElementById('passTemporal')); b.textContent = 'Selecciónala y cópiala a mano'; }
+  });
+}
+function abrirCambioPass(){
+  const u = session.user, tiene = !!(cuentas[u]||{}).hash;
+  abrirModal(`<h3>Cambiar mi contraseña</h3><form id="miPassForm">`+
+    (tiene ? '<div class="lg-field"><label for="mp_act">Contraseña actual</label><input type="password" id="mp_act" autocomplete="current-password" required></div>' : '')+
+    `<div class="lg-field"><label for="mp_p1">Nueva contraseña</label><input type="password" id="mp_p1" autocomplete="new-password" required></div>`+
+    `<div class="lg-field"><label for="mp_p2">Confirmar contraseña</label><input type="password" id="mp_p2" autocomplete="new-password" required></div>`+
+    `<p class="note" id="mp_msg" role="status"></p><div class="flexend"><button type="submit" class="btn">Guardar contraseña</button></div></form>`);
+  const f = document.getElementById('miPassForm'), v = (id)=>document.getElementById(id).value, msg = (t)=>{ document.getElementById('mp_msg').textContent = t; };
+  ponerVerPass(f);
+  f.addEventListener('submit', async (e)=>{
+    e.preventDefault();
+    const c = cuentas[u], p1 = v('mp_p1'), mal = validarPass(p1, v('mp_p2'));
+    if(tiene && (await hashPass(v('mp_act'), c.salt))!==c.hash){ msg('La contraseña actual no es correcta.'); return; }
+    if(mal){ msg(mal); return; }
+    try{ await guardarPassPropia(u, p1); f.outerHTML = '<p>✓ Tu contraseña quedó actualizada.</p>'; }
+    catch(err){ console.error(err); msg('No se pudo guardar la contraseña. Inténtalo de nuevo.'); }
+  });
+}
 function cuentaASesion(c){ return {user:c.usuario, role:c.rol, area:c.area || '', label:c.nombre || c.usuario}; }
 
 function setupLogin(){
+  ponerVerPass(document.getElementById('loginGate'));
   document.querySelectorAll('.lg-link[data-go]').forEach(el=>el.addEventListener('click', ()=>showPanel(el.dataset.go)));
   document.getElementById('lg_user').addEventListener('input', ()=>{ entrarComoAdmin = false; document.getElementById('btnAdmin').classList.remove('on'); });
   showPanel('pnlEspera');
@@ -761,6 +836,21 @@ function setupLogin(){
     if(c && c.estado==='pendiente'){ lgMsg('Tu cuenta aún no tiene contraseña. Usa "Darme de alta (crear mi contraseña)".'); return; }
     if(!c || !c.hash || (await hashPass(pw, c.salt))!==c.hash){ lgMsg('Usuario o contraseña incorrectos.'); return; }
     lgMsg('');
+    if(c.temporal){ usuarioTemporal = u; document.getElementById('cambioForm').reset(); showPanel('pnlCambio'); document.getElementById('ca_pass').focus(); return; }
+    entrarConCuenta(c);
+  });
+
+  document.getElementById('cambioForm').addEventListener('submit', async (e)=>{
+    e.preventDefault();
+    const c = cuentas[usuarioTemporal], p1 = document.getElementById('ca_pass').value;
+    const v = validarPass(p1, document.getElementById('ca_pass2').value); if(v){ lgMsg(v); return; }
+    if(!c || !c.temporal){ showPanel('pnlLogin'); lgMsg('Vuelve a iniciar sesión.'); return; }
+    if((await hashPass(p1, c.salt))===c.hash){ lgMsg('Elige una contraseña distinta de la temporal.'); return; }
+    try{ const nueva = await guardarPassPropia(usuarioTemporal, p1); usuarioTemporal = null; document.getElementById('cambioForm').reset(); entrarConCuenta(nueva); }
+    catch(err){ console.error(err); lgMsg('No se pudo guardar la contraseña. Inténtalo de nuevo.'); }
+  });
+
+  async function entrarConCuenta(c){
     const remember = document.getElementById('lg_remember').checked;
     try{ (remember ? localStorage : sessionStorage).setItem(SES_KEY, JSON.stringify({user:c.usuario})); }catch(err){}
     // liga la cuenta a este dispositivo para que "¿Olvidaste tu contraseña?" funcione aquí
@@ -769,7 +859,7 @@ function setupLogin(){
     entrarComoAdmin = false; document.getElementById('btnAdmin').classList.remove('on');
     enterApp(cuentaASesion(c));
     if(irAUsuarios){ const t = document.querySelector('#tabs button[data-tab="usuarios"]'); if(t) t.click(); }
-  });
+  }
 
   document.getElementById('altaForm').addEventListener('submit', async (e)=>{
     e.preventDefault();
@@ -801,7 +891,7 @@ function setupLogin(){
     if(!db){ lgMsg('Sin conexión con la base de datos. Recarga la página.'); return; }
     if(!c){ lgMsg('Ese usuario no está registrado.'); return; }
     if(c.estado==='pendiente'){ lgMsg('Tu cuenta aún no tiene contraseña. Usa "Darme de alta (crear mi contraseña)".'); return; }
-    if(!myUid || c.uid!==myUid){ lgMsg('No pudimos confirmar que esta cuenta es tuya desde este dispositivo. Pide al administrador que la restablezca en la pestaña Usuarios y después usa "Darme de alta".'); return; }
+    if(!myUid || c.uid!==myUid){ lgMsg('No pudimos confirmar que esta cuenta es tuya desde este dispositivo. Pide al administrador una contraseña temporal.'); return; }
     const v = validarPass(p1,p2); if(v){ lgMsg(v); return; }
     try{
       const salt = newSalt();
@@ -842,7 +932,7 @@ function decidirPantallaInicial(){
   }
   let saved = null;
   try{ saved = JSON.parse(localStorage.getItem(SES_KEY) || sessionStorage.getItem(SES_KEY) || 'null'); }catch(e){}
-  if(saved && cuentas[saved.user] && cuentas[saved.user].estado==='activo'){
+  if(saved && cuentas[saved.user] && cuentas[saved.user].estado==='activo' && !cuentas[saved.user].temporal){
     enterApp(cuentaASesion(cuentas[saved.user])); return;
   }
   if(saved){ try{ localStorage.removeItem(SES_KEY); sessionStorage.removeItem(SES_KEY); }catch(e){} }
@@ -863,7 +953,7 @@ function subscribeCuentas(){
     if(!cuentasCargadas){ cuentasCargadas = true; resolveReady(); decidirPantallaInicial(); return; }
     if(session){
       const c = cuentas[session.user];
-      if(!c || c.estado!=='activo'){ logout(); lgMsg('Tu cuenta fue restablecida o eliminada por el administrador.'); }
+      if(!c || c.estado!=='activo' || c.temporal){ logout(); lgMsg('El administrador cambió o eliminó tu cuenta. Si te dio una contraseña temporal, entra con ella.'); }
     } else if(document.getElementById('pnlSetup').classList.contains('active') && Object.keys(cuentas).length){
       showPanel('pnlLogin');
     }
@@ -878,17 +968,13 @@ function renderUsuarios(){
   lista.forEach(c=>{
     const yo = session && session.user===c.usuario;
     html += `<tr><td>${escapeHtml(c.usuario)}</td><td>${escapeHtml(c.nombre||'')}</td><td>${escapeHtml(ROL_LABEL[c.rol]||c.rol)}</td><td>${c.area?escapeHtml(arNombre(c.area)):'Rotativas'}</td>`+
-      `<td><span class="pill-est ${c.estado==='activo'?'activo':'pendiente'}">${c.estado==='activo'?'Activo':'Pendiente de alta'}</span></td>`+
-      `<td>${c.estado==='activo' && !yo ? `<button class="btn secondary small" data-reset="${escapeHtml(c.usuario)}">Restablecer</button> `:''}`+
+      `<td><span class="pill-est ${c.estado==='activo' && !c.temporal?'activo':'pendiente'}">${c.temporal?'Contraseña temporal':c.estado==='activo'?'Activo':'Pendiente de alta'}</span></td>`+
+      `<td>${yo ? '<button class="btn secondary small" data-mipass>Cambiar mi contraseña</button> ' : `<button class="btn secondary small" data-temporal="${escapeHtml(c.usuario)}">Contraseña temporal</button> `}`+
       `${!yo ? `<button class="btn small" style="background:var(--red)" data-del="${escapeHtml(c.usuario)}">Eliminar</button>`:'<span class="note">(tú)</span>'}</td></tr>`;
   });
   tbl.innerHTML = html;
-  tbl.querySelectorAll('[data-reset]').forEach(b=>b.addEventListener('click', async ()=>{
-    const u=b.dataset.reset, c=cuentas[u]; if(!c) return;
-    if(!confirm('¿Restablecer la cuenta de '+(c.nombre||u)+'? Deberá volver a crear su contraseña con "Darme de alta".')) return;
-    try{ await db.doc('cuentas/'+u).set({...c, estado:'pendiente', salt:null, hash:null, uid:null, actualizado:new Date().toISOString()}); }
-    catch(err){ alert('No se pudo restablecer.'); }
-  }));
+  tbl.querySelectorAll('[data-temporal]').forEach(b=>b.addEventListener('click', ()=>asignarPassTemporal(b.dataset.temporal)));
+  tbl.querySelectorAll('[data-mipass]').forEach(b=>b.addEventListener('click', abrirCambioPass));
   tbl.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click', async ()=>{
     const u=b.dataset.del, c=cuentas[u]; if(!c) return;
     if(!confirm('¿Eliminar al usuario '+(c.nombre||u)+'?')) return;
@@ -924,7 +1010,8 @@ function enterApp(acc){
     document.getElementById('appRoot').prepend(d);
   }
   document.getElementById('userBadge').innerHTML =
-    `👤 ${escapeHtml(acc.label)} (${escapeHtml(acc.user)}) <button id="btnLogout">Salir</button>`;
+    `👤 ${escapeHtml(acc.label)} (${escapeHtml(acc.user)}) <button id="btnMiPass">Mi contraseña</button> <button id="btnLogout">Salir</button>`;
+  document.getElementById('btnMiPass').addEventListener('click', abrirCambioPass);
   document.getElementById('btnLogout').addEventListener('click', logout);
   renderUsuarios();
   // quien pertenece a un área solo ve la pestaña de su área
@@ -954,6 +1041,7 @@ function logout(){
   localStorage.removeItem(SES_KEY);
   sessionStorage.removeItem(SES_KEY);
   session = null;
+  document.getElementById('modalBg').classList.remove('open'); document.getElementById('modalBody').innerHTML = '';
   document.getElementById('appRoot').style.display='none';
   document.getElementById('loginGate').style.display='flex';
   document.getElementById('loginForm').reset();
@@ -1129,8 +1217,9 @@ function setupTabs(){
   });
 }
 function setupModal(){
-  document.getElementById('modalClose').addEventListener('click', ()=>document.getElementById('modalBg').classList.remove('open'));
-  document.getElementById('modalBg').addEventListener('click', (e)=>{ if(e.target.id==='modalBg') e.currentTarget.classList.remove('open'); });
+  const cerrarModal = ()=>{ document.getElementById('modalBg').classList.remove('open'); if(document.querySelector('#passTemporal, #miPassForm')) document.getElementById('modalBody').innerHTML = ''; };
+  document.getElementById('modalClose').addEventListener('click', cerrarModal);
+  document.getElementById('modalBg').addEventListener('click', (e)=>{ if(e.target.id==='modalBg' && !document.getElementById('passTemporal')) cerrarModal(); });
 }
 
 /* ---------------- captura: auditorias ---------------- */
