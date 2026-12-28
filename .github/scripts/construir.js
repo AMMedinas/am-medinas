@@ -6,6 +6,7 @@
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
+const crypto = require('crypto');
 const JO = require('javascript-obfuscator');
 
 const OMITIR_DIRS = ['convertidor'];   // se sirven tal cual
@@ -72,8 +73,26 @@ function recorrer(dir, raiz) {
   }
 }
 
+// Sella papel/ con la huella de su código: la app compara su versión con version.json y ofrece actualizarse.
+// La huella solo cambia cuando cambia el código de esa carpeta.
+function sellarPapel(sitio) {
+  const dir = path.join(sitio, 'papel'), index = path.join(dir, 'index.html');
+  if (!fs.existsSync(index)) return;
+  const h = crypto.createHash('sha1');
+  fs.readdirSync(dir).filter(f => /\.(html|js)$/.test(f)).sort().forEach(f => h.update(f).update(fs.readFileSync(path.join(dir, f))));
+  const version = h.digest('hex').slice(0, 12);
+  const fecha = new Date().toLocaleDateString('es-MX', { timeZone: 'America/Mexico_City', day: 'numeric', month: 'short', year: 'numeric' });
+  const html = fs.readFileSync(index, 'utf8')
+    .replace('<title>', `<meta name="version-app" content="${version}" data-fecha="${fecha}">\n<title>`)
+    .replace(/<script src="([\w.-]+\.js)">/g, `<script src="$1?v=${version}">`);
+  fs.writeFileSync(index, html);
+  fs.writeFileSync(path.join(dir, 'version.json'), JSON.stringify({ version, fecha }));
+  console.error(`  papel: versión ${version}`);
+}
+
 const sitio = process.argv[2];
 if (!sitio) { console.error('falta la carpeta del sitio'); process.exit(1); }
 console.error('Ofuscando sitio en', sitio);
+sellarPapel(sitio);
 recorrer(sitio, sitio);
 console.error('Listo.');
