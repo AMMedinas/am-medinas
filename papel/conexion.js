@@ -103,28 +103,28 @@
 
   // Reportes inventados de las áreas, solo para el link de ejemplo; las fechas son relativas a hoy
   async function sembrarEjemploAreas(){
-    if(store.get('_sistema/ejemplo_areas_v2')) return;
+    if(store.get('_sistema/ejemplo_areas_v3')) return;
     const dia = (n)=>{ const d = new Date(Date.now()-7*3600000-n*86400000); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
     const areas = {
       prensas_planas:['pliegos', 45, ['Arranque y ajuste de color','Registro fuera','Repinte','Atasco o doble hoja en alimentador']],
       grapa:['pliegos', 40, ['Grapa faltante o mal formada','Refine fuera de medida','Arranque y ajuste','Atasco']],
       encolado_hotmelt:['pliegos', 40, ['Adhesivo insuficiente o lomo despegado','Arranque y ajuste','Forro fuera de registro','Pliego faltante, repetido o invertido']],
-      embolsadoras:['ejemplares', 180, ['Sello abierto o deficiente','Película rota o desalineada','Arranque y ajuste']],
+      embolsadoras:['producto terminado', 180, ['Sello abierto o deficiente','Película rota o desalineada','Arranque y ajuste']],
       dobladoras:['pliegos', 38, ['Doblez fuera de registro','Arranque y ajuste','Arrugas en el doblez','Atasco']],
     };
     const pt = {grapa:120, encolado_hotmelt:310};   // áreas que miden también producto terminado
     for(const [area, [unidad, gramos, causas]] of Object.entries(areas)){
       for(let i=0; i<9; i++){
         const r = {area, fecha:dia(i%6), turno:String(i%3+1), equipo:'Equipo ejemplo '+(i%2+1), ot:'EJ-'+(100+i), componente:'', operador:'Operador de ejemplo',
-          medidas:{[unidad]:{buenas:String((4000+i*650)*(area in pt ? 6 : 1)), gramos:String(gramos)}},
-          mermas:causas.slice(0, 2+i%3).map((causa,j)=>({causa, unidad, cant:Math.round((190+i*13)/(j+1)), detalle:''})),
+          medidas:{[unidad]:{buenas:area in pt ? '' : String(4000+i*650), gramos:String(gramos)}},
+          mermas:causas.slice(0, 2+i%3).map((causa,j)=>({causa, unidad, cant:Math.round((190+i*13)/(j+1)), detalle:'', ...(area in pt ? {pliego:String(j+1)} : {})})),
           usuario:'ejemplo', por:'Ejemplo', creado:new Date().toISOString(), actualizado:new Date().toISOString(), ejemplo:true};
-        if(area in pt){ r.medidas['producto terminado'] = {buenas:String(4000+i*650), gramos:String(pt[area])}; r.mermas.push({causa:causas[(i+1)%causas.length], unidad:'producto terminado', cant:60+i*5, detalle:''}); }
+        if(area in pt){ r.pliegosPT = 6; r.medidas['producto terminado'] = {buenas:String(4000+i*650), gramos:String(pt[area])}; r.mermas.push({causa:causas[(i+1)%causas.length], unidad:'producto terminado', cant:60+i*5, detalle:''}); }
         const ruta = 'areas_reportes/'+[r.area,r.fecha,r.turno,r.equipo,r.ot,'0'].map(x=>x.toLowerCase().replace(/[^a-z0-9]/g,'')).join('-');
         store.set(ruta, r); await persistir(ruta, r);
       }
     }
-    store.set('_sistema/ejemplo_areas_v2', true); await persistir('_sistema/ejemplo_areas_v2', true);
+    store.set('_sistema/ejemplo_areas_v3', true); await persistir('_sistema/ejemplo_areas_v3', true);
   }
 
   // ---------- interfaz tipo base de datos que usa la app ----------
