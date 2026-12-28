@@ -51,7 +51,8 @@
     if(DEMO){ await sembrarEjemplo(); return sembrarEjemploAreas(); }
     if(store.get('_sistema/semilla')) return;
     const clave = claveDelLink();
-    if(!clave && store.get('_sistema/equipo_area')) return;   // equipo de un área: no lleva los datos de rotativas
+    // equipo de un área, o computadora que ya recibió su cuenta por archivo: entra sin los datos iniciales
+    if(!clave && (store.get('_sistema/equipo_area') || [...store].some(([k,c])=>k.startsWith('cuentas/') && c.estado==='activo'))) return;
     if(!clave) throw new Error('sin clave');
     const paquete = await (await fetch('datos.cifrado.json', {cache:'no-store'})).json();
     const docs = await descifrar(paquete, clave);
@@ -303,7 +304,7 @@
     }catch(e){
       console.error(e);
       mostrarAviso(e.message==='sin clave'
-        ? 'Abre la app con el link completo que te compartieron (incluye la clave de acceso).'
+        ? 'Abre la app con el link completo (incluye la clave) o carga tu archivo de acceso con el botón Cargar respaldo.'
         : 'No se pudieron cargar los datos de este dispositivo: '+e.message);
       return idb ? db : null;
     }
@@ -327,6 +328,7 @@
     setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 3000);
   }
   async function restaurar(archivo){
+    const sinSesion = typeof session!=='undefined' && !session;
     try{
       const j = JSON.parse(await archivo.text());
       if(j.app!=='papel_metrocolor' || !j.docs) throw new Error('no es un respaldo de esta app');
@@ -345,6 +347,7 @@
       }
       if(j.tipo==='equipo_area') await escribir('_sistema/equipo_area', {cargado:new Date().toISOString()});
       alert('Respaldo cargado: '+(n-omitidos)+' registros.'+(omitidos ? ' '+omitidos+' se conservaron como estaban porque aquí son más recientes.' : ''));
+      if(sinSesion && Object.keys(j.docs).some(k=>k.startsWith('cuentas/'))) location.reload();   // para entrar con la cuenta recién cargada
     }catch(e){ alert('No se pudo cargar el respaldo: '+e.message); }
   }
   function mostrarAviso(t){

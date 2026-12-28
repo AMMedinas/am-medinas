@@ -785,8 +785,13 @@ async function asignarPassTemporal(u){
   catch(err){ console.error(err); alert('No se pudo asignar la contraseña temporal.'); return; }
   abrirModal(`<h3>Contraseña temporal de ${escapeHtml(c.nombre||u)}</h3><p>Usuario: <b>${escapeHtml(u)}</b></p><div class="pass-temporal" id="passTemporal">${pass}</div>`+
     `<p class="note">Anótala o cópiala ahora: al cerrar esta ventana ya no se puede volver a ver. Al entrar, el programa le pedirá crear la suya.</p>`+
-    `<p class="note">Funciona en este dispositivo. Si la persona usa otro, después de asignarla descarga un <b>Respaldo</b> aquí y cárgalo allá.</p>`+
-    `<div class="flexend"><button type="button" class="btn" id="btnCopiarPass">Copiar</button></div>`);
+    `<p class="note">Funciona en este dispositivo. Si la persona usa otra computadora, descarga su <b>archivo de acceso</b> y que allá lo abra con <b>Cargar respaldo</b>. Solo lleva su cuenta.</p>`+
+    `<div class="flexend"><button type="button" class="btn secondary" id="btnArchivoAcceso">Descargar archivo de acceso</button><button type="button" class="btn" id="btnCopiarPass">Copiar</button></div>`);
+  document.getElementById('btnArchivoAcceso').addEventListener('click', ()=>{
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify({app:'papel_metrocolor', tipo:'acceso', fecha:new Date().toISOString(), docs:{['cuentas/'+u]:cuentas[u]}})], {type:'application/json'}));
+    a.download = 'acceso_'+u+'.json'; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 3000);
+  });
   document.getElementById('btnCopiarPass').addEventListener('click', async (e)=>{
     const b = e.currentTarget;
     try{ await navigator.clipboard.writeText(pass); b.textContent = 'Copiada'; }
@@ -943,7 +948,7 @@ function decidirPantallaInicial(){
   if(saved){ try{ localStorage.removeItem(SES_KEY); sessionStorage.removeItem(SES_KEY); }catch(e){} }
   if(Object.keys(cuentas).length===0){
     if(amOwner){ showPanel('pnlSetup'); }
-    else { showPanel('pnlEspera'); document.getElementById('esperaMsg').textContent = 'El administrador aún no configura las cuentas del programa.'; }
+    else { showPanel('pnlEspera'); document.getElementById('esperaMsg').textContent = 'Esta computadora todavía no tiene cuentas. Si te dieron un archivo de acceso, ábrelo con el botón ⬆ Cargar respaldo.'; }
     return;
   }
   showPanel('pnlLogin');
