@@ -75,6 +75,7 @@
     if(window.self!==window.top){ alert('La carpeta compartida no se puede abrir dentro de esta vista previa.'); return; }
     let h; try{ h = await window.showDirectoryPicker({id:'papel', mode:'readwrite'}); }
     catch(e){ if(e.name!=='AbortError') alert('No se pudo abrir la carpeta: '+e.message); return; }
+    if(/^(PRUEBA datos|PRUEBA Excel|Datos de la app|Excel de Metrics)$/.test(h.name)){ alert('Elegiste una subcarpeta de la app. Elige la carpeta principal, la que contiene a "'+h.name+'".'); return; }
     try{ await S.guardar('carpeta', h); }catch(e){ console.warn('La carpeta no quedó recordada:', e.message); }
     try{ await abrir(h); }catch(e){ console.error(e); poner(e.name==='NotAllowedError' ? 'permiso' : 'error', 'No se pudo usar la carpeta: '+e.message); }
   }
@@ -96,7 +97,10 @@
   }
 
   // ---------- botón y ventana ----------
-  const boton = document.createElement('button');
+  const boton = document.createElement('button'), aviso = document.createElement('div');
+  aviso.id = 'avisoCarpeta'; aviso.setAttribute('role','alert'); aviso.append(document.createElement('span'), document.createElement('button'));
+  aviso.lastChild.type = 'button'; aviso.lastChild.className = 'btn small';
+  aviso.lastChild.addEventListener('click', ()=>estado==='permiso' ? reconectar() : ventana());
   function poner(e, d){ estado = e; detalle = d || ''; pintar(); }
   function pintar(){
     const n = S.conflictos().length;
@@ -105,6 +109,9 @@
     const st = document.getElementById('dbStatus');
     if(st && estado==='activa') st.textContent = '● Información compartida · '+hora(ultimaVez || Date.now());
     else if(st && estado==='permiso') st.textContent = '● Solo en este dispositivo: falta reconectar la carpeta';
+    aviso.style.display = estado==='permiso' || estado==='error' ? 'flex' : 'none';
+    aviso.firstChild.textContent = estado==='permiso' ? 'No estás viendo los cambios de los demás. El navegador pide reconectar la carpeta compartida.' : 'No estás viendo los cambios de los demás. '+detalle;
+    aviso.lastChild.textContent = estado==='permiso' ? 'Reconectar' : 'Revisar';
     if(document.querySelector('.modal-bg.open #carpetaVentana') && !document.querySelector('#carpetaVentana input:focus')) ventana();
   }
   function ventana(){
@@ -141,7 +148,7 @@
       if(session.area || !['administrador','auditor'].includes(session.role)){ alert('La carpeta compartida la conecta el administrador o el auditor.'); return; }
       ventana();
     });
-    document.getElementById('botonesFlotantes').prepend(boton); pintar();
+    document.getElementById('botonesFlotantes').prepend(boton); document.getElementById('appRoot').prepend(aviso); pintar();
     if(!soporta || !(await S.listo)) return;
     S.alCambiar(()=>{ if(datos) pronto(); });
     document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && datos) ciclo(); });

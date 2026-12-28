@@ -177,7 +177,7 @@
   function marcar(ruta, datos){
     if(!seComparte(ruta)) return null;
     const antes = store.get(ruta), hay = store.has(ruta) || store.has(M+ruta);
-    if((antes && antes.ejemplo) || (datos && datos.ejemplo) || texto(antes)===texto(datos)) return null;
+    if((datos ? datos.ejemplo : antes && antes.ejemplo) || texto(antes)===texto(datos)) return null;
     const p = !hay ? {t:0, v:{}} : antes ? marcaDe(ruta, antes) : store.get(M+ruta), yo = idEquipo();
     const t = Math.max(Date.now(), p.t+1, (p.v[yo]||0)+1), m = {t, q:quienSoy(), v:{...p.v, [yo]:t}};
     if(datos===undefined) m.b = 1;
@@ -207,8 +207,9 @@
       if(!x || !x.m || !x.m.v || !seComparte(ruta) || (x.d && x.d.ejemplo)) return;
       const d = x.m.b ? undefined : x.d, m = x.m; if(!m.b && (!d || typeof d!=='object')) return;
       const aqui = store.get(ruta), hay = store.has(ruta) || store.has(M+ruta);
-      if(aqui && aqui.ejemplo) return;
-      if(!hay){ poner(ruta, d, m); return; }
+      if(aqui && aqui.ejemplo && !d) return;
+      // si aquí es un registro de ejemplo y la otra persona lo corrigió, ya es un registro real
+      if(!hay || (aqui && aqui.ejemplo)){ poner(ruta, d, m); return; }
       const mia = aqui ? marcaDe(ruta, aqui) : store.get(M+ruta);
       if(yaVio(mia, m)) return;
       if(yaVio(m, mia)){   // también resuelve un aviso pendiente de este registro
@@ -308,9 +309,10 @@
     }
   })();
 
+  const equipoTemporal = 'eq_t'+Math.random().toString(36).slice(2,10);   // si el navegador no deja guardar: nunca el mismo en dos computadoras
   function idEquipo(){
     try{ let id = localStorage.getItem('papel_equipo'); if(!id){ id='eq_'+nuevoId(); localStorage.setItem('papel_equipo', id); } return id; }
-    catch(e){ return 'eq_temporal'; }
+    catch(e){ return equipoTemporal; }
   }
   const user = Object.freeze({ id: async()=>idEquipo(), isOwner: async()=>false, canEdit: async()=>true });
   window.claude = { use: async(n)=> n==='db' ? listo : n==='user' ? user : null };
