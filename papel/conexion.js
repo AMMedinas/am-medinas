@@ -103,7 +103,7 @@
 
   // Reportes inventados de las áreas, solo para el link de ejemplo; las fechas son relativas a hoy
   async function sembrarEjemploAreas(){
-    if(store.get('_sistema/ejemplo_areas_v3')) return;
+    if(store.get('_sistema/ejemplo_areas_v5')) return;
     const dia = (n)=>{ const d = new Date(Date.now()-7*3600000-n*86400000); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
     const areas = {
       prensas_planas:['pliegos', 45, ['Arranque y ajuste de color','Registro fuera','Repinte','Atasco o doble hoja en alimentador']],
@@ -119,12 +119,14 @@
           medidas:{[unidad]:{buenas:area in pt ? '' : String(4000+i*650), gramos:String(gramos)}},
           mermas:causas.slice(0, 2+i%3).map((causa,j)=>({causa, unidad, cant:Math.round((190+i*13)/(j+1)), detalle:'', ...(area in pt ? {pliego:String(j+1)} : {})})),
           usuario:'ejemplo', por:'Ejemplo', creado:new Date().toISOString(), actualizado:new Date().toISOString(), ejemplo:true};
-        if(area in pt){ r.pliegosPT = 6; r.medidas['producto terminado'] = {buenas:String(4000+i*650), gramos:String(pt[area])}; r.mermas.push({causa:causas[(i+1)%causas.length], unidad:'producto terminado', cant:60+i*5, detalle:''}); }
+        if(area in pt){ r.pliegosPT = 6; r.ronda = {1:0, 2:120+i*10, 3:85, 4:140, 5:60+i*5, 6:95};
+          const pm = 60+i*5, malos = (p)=>r.mermas.filter(m=>m.pliego===p).reduce((s,m)=>s+m.cant,0);
+          r.recibidos = Object.fromEntries(Object.entries(r.ronda).map(([p,q])=>[p, 4000+i*650+pm+malos(p)+q+(p==='4'?35:0)])); r.medidas['producto terminado'] = {buenas:String(4000+i*650), gramos:String(pt[area])}; r.mermas.push({causa:causas[(i+1)%causas.length], unidad:'producto terminado', cant:60+i*5, detalle:''}); }
         const ruta = 'areas_reportes/'+[r.area,r.fecha,r.turno,r.equipo,r.ot,'0'].map(x=>x.toLowerCase().replace(/[^a-z0-9]/g,'')).join('-');
         store.set(ruta, r); await persistir(ruta, r);
       }
     }
-    store.set('_sistema/ejemplo_areas_v3', true); await persistir('_sistema/ejemplo_areas_v3', true);
+    store.set('_sistema/ejemplo_areas_v5', true); await persistir('_sistema/ejemplo_areas_v5', true);
   }
 
   // ---------- interfaz tipo base de datos que usa la app ----------
