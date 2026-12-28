@@ -10,6 +10,7 @@
 <script src="jszip.min.js"></script>
 <script src="conexion.js"></script>
 <script src="areas.js"></script>
+<script src="carpeta.js"></script>
 <style>
   :root{
     --teal:#1F4E79; --teal-dk:#163a5c; --mag:#8C4069; --gold:#C9A84C; --red:#BF1F1F; --green:#2E7D46;
@@ -170,6 +171,7 @@
   .lg-admin.on{background:#7a2a6e;color:#fff;}
   .lg-sep{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px;margin:0 0 10px;}
   .lg-sep::before,.lg-sep::after{content:'';flex:1;border-top:1px solid #d9dbe6;}
+  .btn-flotante{border:0; border-radius:20px; padding:8px 12px; font:600 13px system-ui; color:#fff; box-shadow:0 2px 8px #0003; cursor:pointer;}
   .ver-pass{position:relative; display:block;} .ver-pass input{padding-right:78px; width:100%; box-sizing:border-box;}
   .ver-pass button{position:absolute; right:4px; top:50%; transform:translateY(-50%); background:none; border:0; padding:8px; color:var(--teal); font-size:12.5px; cursor:pointer;}
   :root:not([data-theme="light"]) .ver-pass button, :root[data-theme="dark"] .ver-pass button{color:inherit;}
@@ -689,7 +691,7 @@
 
 </main>
 
-<footer>Los datos se guardan en este dispositivo · Para compartirlos usa ⬇ Respaldo y ⬆ Cargar respaldo · Metrocolor de México</footer>
+<footer>Los datos se guardan en este dispositivo · Para compartirlos conecta la 📁 Carpeta o usa ⬇ Respaldo y ⬆ Cargar respaldo · Metrocolor de México</footer>
 
 <div class="modal-bg" id="modalBg">
   <div class="modal">
@@ -1875,6 +1877,10 @@ async function cargarDesperdicio(){
           errores.push(`<b>${escapeHtml(f.name)}</b>: no reconocí el contenido. Sube el tablero <b>Eventos_Sobreconsumo_Papel</b> tal como lo guardas, o usa la opción de pegar la tabla desde Excel.`);
         }
       }
+    }
+    for(const f of files){
+      try{ if(await papelCarpeta.guardarExcel(f)) res.push(`Copia de <b>${escapeHtml(f.name)}</b> guardada en la carpeta compartida.`); }
+      catch(err){ console.error(err); avisos.push(`No se pudo copiar <b>${escapeHtml(f.name)}</b> a la carpeta compartida. Sus datos sí quedaron cargados.`); }
     }
     if(res.length){
       await db.doc('desp_meta/ultima').set({fecha:new Date().toISOString(), por: session?session.label:'', archivos: files.map(f=>f.name), resumen: res.map(x=>x.replace(/<[^>]+>/g,''))});
