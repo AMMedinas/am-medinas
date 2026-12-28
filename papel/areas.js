@@ -1,25 +1,33 @@
 /* Desperdicio reportado por las áreas que no son rotativas.
-   Todas usan la misma pantalla; lo propio de cada área (equipos, causas, unidad, meta) se configura en su pestaña.
+   Todas usan la misma pantalla; lo propio de cada área (equipos, causas, unidades, meta) se configura en su pestaña.
    Guarda en areas_reportes (un documento por reporte) y areas_config (uno por área). */
 const AREAS = {
-  prensas_planas: {l:'Prensas planas', unidad:'pliegos', causas:['Arranque y ajuste de color','Registro fuera','Variación de tono','Repinte','Manchas o suciedad en la impresión','Atasco o doble hoja en alimentador','Cambio de placa o lavado de mantilla','Papel dañado u ondulado']},
-  grapa: {l:'Grapa', unidad:'ejemplares', causas:['Arranque y ajuste','Grapa faltante o mal formada','Grapa fuera de posición','Pliego faltante, repetido o invertido','Refine fuera de medida','Atasco','Material dañado del proceso anterior']},
-  encolado_hotmelt: {l:'Encolado hotmelt', unidad:'ejemplares', causas:['Arranque y ajuste','Adhesivo insuficiente o lomo despegado','Exceso de adhesivo','Forro fuera de registro','Fresado de lomo deficiente','Pliego faltante, repetido o invertido','Refine fuera de medida','Atasco','Material dañado del proceso anterior']},
-  embolsadoras: {l:'Embolsadoras', unidad:'ejemplares', causas:['Arranque y ajuste','Sello abierto o deficiente','Película rota o desalineada','Inserto faltante o doble','Ejemplar maltratado por atasco','Material dañado del proceso anterior']},
-  dobladoras: {l:'Dobladoras', unidad:'pliegos', causas:['Arranque y ajuste','Doblez fuera de registro','Arrugas en el doblez','Doble pliego','Pliego roto o marcado','Atasco','Material dañado del proceso anterior']},
+  prensas_planas: {l:'Prensas planas', unidades:['pliegos'], causas:['Arranque y ajuste de color','Registro fuera','Variación de tono','Repinte','Manchas o suciedad en la impresión','Atasco o doble hoja en alimentador','Cambio de placa o lavado de mantilla','Papel dañado u ondulado']},
+  grapa: {l:'Grapa', unidades:['pliegos','producto terminado'], causas:['Arranque y ajuste','Grapa faltante o mal formada','Grapa fuera de posición','Pliego faltante, repetido o invertido','Refine fuera de medida','Atasco','Material dañado del proceso anterior']},
+  encolado_hotmelt: {l:'Encolado hotmelt', unidades:['pliegos','producto terminado'], causas:['Arranque y ajuste','Adhesivo insuficiente o lomo despegado','Exceso de adhesivo','Forro fuera de registro','Fresado de lomo deficiente','Pliego faltante, repetido o invertido','Refine fuera de medida','Atasco','Material dañado del proceso anterior']},
+  embolsadoras: {l:'Embolsadoras', unidades:['ejemplares'], causas:['Arranque y ajuste','Sello abierto o deficiente','Película rota o desalineada','Inserto faltante o doble','Ejemplar maltratado por atasco','Material dañado del proceso anterior']},
+  dobladoras: {l:'Dobladoras', unidades:['pliegos'], causas:['Arranque y ajuste','Doblez fuera de registro','Arrugas en el doblez','Doble pliego','Pliego roto o marcado','Atasco','Material dañado del proceso anterior']},
 };
 const AR_OTRA = 'Otra (descríbela en el detalle)';
-const AR_UNIDADES = ['pliegos','hojas','ejemplares','kg'];
+const AR_UNIDADES = ['pliegos','hojas','ejemplares','producto terminado','kg'];
 let arReportes = [];          // reportes de todas las áreas, sin los eliminados
 let arConfigs = {};           // área -> configuración guardada
 const arEditando = {};        // área -> id del reporte que se está corrigiendo
 const arDiaElegido = {};      // área -> true si la fecha la eligió la persona
 const arEl = (k, id)=>document.getElementById('ar_'+k+'_'+id);
-const arCfg = (k)=>({equipos:[], responsables:[], meta:'', causas:AREAS[k].causas, unidad:AREAS[k].unidad, ...(arConfigs[k]||{})});
+const arCfg = (k)=>({equipos:[], responsables:[], meta:'', causas:AREAS[k].causas, unidades:AREAS[k].unidades, ...(arConfigs[k]||{})});
 const arNombre = (k)=>AREAS[k] ? AREAS[k].l : k;
-const arCant = (r)=>(r.mermas||[]).reduce((s,m)=>s+num(m.cant),0);
-// Kg de una cantidad del reporte; null si no se conoce el peso
-const arKg = (r, cant)=> r.unidad==='kg' ? cant : (num(r.gramos)>0 ? cant*num(r.gramos)/1000 : null);
+// Un reporte puede traer dos unidades (pliegos y producto terminado): cada merma dice la suya y nunca se suman entre sí.
+// r.medidas = {unidad: {buenas, gramos}}; buenas '' significa que no se capturó
+const arCant = (r, u)=>r.mermas.filter(m=>m.unidad===u).reduce((s,m)=>s+num(m.cant),0);
+const arUnidadesDe = (r)=>[...new Set([...Object.keys(r.medidas), ...r.mermas.map(m=>m.unidad)])];
+// Kg de una cantidad en la unidad u; null si no se conoce el peso
+const arKg = (r, u, cant)=>{ const g = num((r.medidas[u]||{}).gramos); return u==='kg' ? cant : (g>0 ? cant*g/1000 : null); };
+// % = malas ÷ (buenas + malas), solo con los reportes que capturaron buenas en esa unidad
+function arPct(regs, u){
+  const con = regs.filter(r=>r.medidas[u] && r.medidas[u].buenas!==''), mal = con.reduce((s,r)=>s+arCant(r,u),0), t = mal+con.reduce((s,r)=>s+num(r.medidas[u].buenas),0);
+  return t ? mal/t*100 : null;
+}
 const arId = (r)=>[r.area,r.fecha,r.turno,r.equipo,r.ot,r.componente].map(x=>normKey(x)||'0').join('-');
 const arPuedeConfigurar = ()=>!!session && session.role==='administrador';
 const arPuedeCorregir = (r)=>!!session && (session.role!=='operador' || r.usuario===session.user);
@@ -42,10 +50,9 @@ function setupAreas(){
         <div>${lbl('ot','OT / OP')}<input type="text" ${id('ot')} required></div>
         <div>${lbl('componente','Pliego o componente (opcional)')}<input type="text" ${id('componente')}></div>
         <div>${lbl('operador','Operador')}<input type="text" ${id('operador')} required></div>
-        <div><label for="ar_${k}_buenas" ${id('buenasLbl')}></label><input type="number" min="0" step="any" ${id('buenas')} required></div>
-        <div ${id('gramosCaja')}><label for="ar_${k}_gramos" ${id('gramosLbl')}></label><input type="number" min="0" step="any" ${id('gramos')}></div>
       </div>
-      <label ${id('mermasLbl')}></label>
+      <div class="grid cols-2" ${id('medidas')}></div>
+      <label>Desperdicio por causa</label>
       <div ${id('mermas')}></div>
       <button type="button" class="btn secondary small" ${id('mas')}>＋ Otra causa</button>
       <p class="note">Si la orden no tuvo desperdicio, guarda el reporte sin causas: también cuenta como registro.</p>
@@ -75,6 +82,7 @@ function setupAreas(){
           <div>${lbl('cCausas','Causas de desperdicio (una por renglón)')}<textarea rows="5" ${id('cCausas')}></textarea></div>
           <div>${lbl('cResp','Responsables para RCA (uno por renglón: Nombre · Puesto)')}<textarea rows="3" ${id('cResp')}></textarea></div>
           <div>${lbl('cUnidad','Unidad en que se cuenta')}<select ${id('cUnidad')}>${arOpciones(AR_UNIDADES)}</select>
+            ${lbl('cUnidad2','Segunda unidad (opcional, se mide por separado)')}<select ${id('cUnidad2')}>${arOpciones(AR_UNIDADES,'','Ninguna')}</select>
             ${lbl('cMeta','Meta de desperdicio en % (opcional)')}<input type="number" min="0" max="100" step="any" ${id('cMeta')}></div>
         </div>
         <div class="flexend"><button type="submit" class="btn">Guardar configuración</button></div>
@@ -111,31 +119,41 @@ function subscribeAreas(){
 
 /* ---------- formulario ---------- */
 function arAplicarConfig(k){
-  const c = arCfg(k), u = c.unidad;
+  const c = arCfg(k);
   const antes = arEl(k,'equipo') ? arEl(k,'equipo').value : '';
   arEl(k,'equipoCaja').innerHTML = c.equipos.length
     ? `<select id="ar_${k}_equipo" required>${arOpciones([...new Set([...c.equipos, ...(antes?[antes]:[])])], antes, 'Selecciona…')}</select>`
     : `<input type="text" id="ar_${k}_equipo" required placeholder="Escribe el equipo" value="${escapeHtml(antes)}">`;
-  arEl(k,'buenasLbl').textContent = u==='kg' ? 'Kg buenos' : `Cantidad buena (${u})`;
-  arEl(k,'gramosLbl').textContent = `Peso de cada pieza en gramos (opcional, convierte ${u} a kg)`;
-  arEl(k,'gramosCaja').style.display = u==='kg' ? 'none' : '';
-  arEl(k,'mermasLbl').textContent = `Desperdicio por causa (${u})`;
+  arPintarMedidas(k);
   const m = arEl(k,'medida').value;
-  arEl(k,'medida').innerHTML = arOpciones(u==='kg' ? ['kg'] : [u,'kg'], m);
+  arEl(k,'medida').innerHTML = arOpciones([...new Set([...c.unidades,'kg'])], m);
   // conserva las causas ya escritas en el formulario
   const filas = arLeerMermas(k); arEl(k,'mermas').innerHTML=''; (filas.length?filas:[{}]).forEach(f=>arAgregarMerma(k,f));
   arEl(k,'cEquipos').value = c.equipos.join('\n'); arEl(k,'cCausas').value = c.causas.join('\n'); arEl(k,'cResp').value = c.responsables.join('\n');
-  arEl(k,'cUnidad').value = u; arEl(k,'cMeta').value = c.meta;
+  arEl(k,'cUnidad').value = c.unidades[0]; arEl(k,'cUnidad2').value = c.unidades[1]||''; arEl(k,'cMeta').value = c.meta;
+}
+// Unidades del formulario: las del área y, al corregir, también las del reporte
+function arUnidadesForm(k){ const r = arReportes.find(x=>x.id===arEditando[k]); return [...new Set([...arCfg(k).unidades, ...(r?arUnidadesDe(r):[])])]; }
+function arPintarMedidas(k, valores){
+  const v = valores || arLeerMedidas(k), us = arUnidadesForm(k);
+  arEl(k,'medidas').innerHTML = us.map((u,i)=>{ const x = v[u]||{buenas:'',gramos:''}, n = `ar_${k}_`, opc = us.length>1 && u==='pliegos';
+    return `<div data-u="${escapeHtml(u)}"><div class="grid cols-2">
+      <div><label for="${n}buenas${i}">${u==='kg'?'Kg buenos':`Cantidad buena: ${escapeHtml(u)}`}${opc?' (opcional, sirve para el %)':''}</label><input type="number" min="0" step="any" id="${n}buenas${i}" data-c="buenas"${opc?'':' required'} value="${escapeHtml(x.buenas)}"></div>
+      ${u==='kg'?'':`<div><label for="${n}gramos${i}">Gramos por pieza: ${escapeHtml(u)} (opcional, para kg)</label><input type="number" min="0" step="any" id="${n}gramos${i}" data-c="gramos" value="${escapeHtml(x.gramos)}"></div>`}</div></div>`; }).join('');
+}
+function arLeerMedidas(k){
+  const o = {}; arEl(k,'medidas').querySelectorAll('[data-u]').forEach(d=>{ const g = d.querySelector('[data-c=gramos]'); o[d.dataset.u] = {buenas:d.querySelector('[data-c=buenas]').value, gramos:g?g.value:''}; });
+  return o;
 }
 function arAgregarMerma(k, m={}){
   const causas = [...arCfg(k).causas, AR_OTRA]; if(m.causa && !causas.includes(m.causa)) causas.push(m.causa);
-  const d = document.createElement('div'); d.className='ar-merma';
-  d.innerHTML = `<select aria-label="Causa">${arOpciones(causas, m.causa, 'Causa…')}</select><input type="number" min="0" step="any" aria-label="Cantidad" placeholder="Cantidad" value="${escapeHtml(m.cant??'')}"><input type="text" aria-label="Detalle" placeholder="Detalle: qué se vio (opcional)" value="${escapeHtml(m.detalle||'')}"><button type="button" class="btn danger small" aria-label="Quitar causa">✕</button>`;
+  const us = arUnidadesForm(k), d = document.createElement('div'); d.className='ar-merma'+(us.length>1?' dos':'');
+  d.innerHTML = `<select aria-label="Causa">${arOpciones(causas, m.causa, 'Causa…')}</select>${us.length>1?`<select aria-label="Unidad" data-mu>${arOpciones(us, m.unidad, 'Unidad…')}</select>`:''}<input type="number" min="0" step="any" aria-label="Cantidad" placeholder="Cantidad" value="${escapeHtml(m.cant??'')}"><input type="text" aria-label="Detalle" placeholder="Detalle: qué se vio (opcional)" value="${escapeHtml(m.detalle||'')}"><button type="button" class="btn danger small" aria-label="Quitar causa">✕</button>`;
   d.querySelector('button').addEventListener('click', ()=>{ d.remove(); if(!arEl(k,'mermas').children.length) arAgregarMerma(k); });
   arEl(k,'mermas').appendChild(d);
 }
 function arLeerMermas(k){
-  return [...arEl(k,'mermas').children].map(d=>{ const [c,n,t]=d.querySelectorAll('select,input'); return {causa:c.value, cant:n.value, detalle:t.value.trim()}; })
+  return [...arEl(k,'mermas').children].map(d=>{ const [n,t]=d.querySelectorAll('input'), mu=d.querySelector('[data-mu]'); return {causa:d.querySelector('select').value, unidad:mu?mu.value:arUnidadesForm(k)[0], cant:n.value, detalle:t.value.trim()}; })
     .filter(m=>m.causa || m.cant || m.detalle);
 }
 function arHoyProduccion(){ return ymdLocal(new Date(Date.now()-7*3600000)); }
@@ -143,23 +161,26 @@ function arLimpiar(k, conservar){
   delete arEditando[k];
   // tras guardar se conservan día, turno, equipo y operador: lo normal es reportar varias órdenes seguidas
   if(!conservar){ arEl(k,'fecha').value = arHoyProduccion(); arEl(k,'turno').value=''; arEl(k,'equipo').value=''; arEl(k,'operador').value = session && session.role==='operador' ? session.label : ''; }
-  ['ot','componente','buenas','gramos'].forEach(x=>arEl(k,x).value='');
+  ['ot','componente'].forEach(x=>arEl(k,x).value='');
+  arPintarMedidas(k, {});
   arEl(k,'mermas').innerHTML=''; arAgregarMerma(k);
   arEl(k,'editando').style.display = arEl(k,'cancelar').style.display = 'none';
   arEl(k,'guardar').textContent = 'Guardar reporte';
   arEl(k,'msg').innerHTML='';
 }
+const arTexto = (r)=>arUnidadesDe(r).filter(u=>arCant(r,u)).map(u=>`${arFmt(arCant(r,u))} ${escapeHtml(u)}`).join(' y ') || 'sin desperdicio';
 async function guardarReporteArea(k){
   const msg = (t, c='desp-err')=>{ arEl(k,'msg').innerHTML = `<div class="${c}">${t}</div>`; };
-  const v = (x)=>arEl(k,x).value.trim(), c = arCfg(k), previo = arReportes.find(r=>r.id===arEditando[k]);
+  const v = (x)=>arEl(k,x).value.trim(), previo = arReportes.find(r=>r.id===arEditando[k]);
   if(!db){ msg('Sin base de datos en este dispositivo. Recarga la página.'); return; }
   const mermas = arLeerMermas(k);
   if(mermas.some(m=>!m.causa || !(num(m.cant)>0))){ msg('Cada renglón de desperdicio necesita causa y cantidad mayor a cero.'); return; }
+  if(mermas.some(m=>!m.unidad)){ msg('Indica la unidad de cada renglón de desperdicio.'); return; }
   if(mermas.some(m=>m.causa===AR_OTRA && !m.detalle)){ msg('Describe en el detalle la causa marcada como Otra.'); return; }
   if(!v('equipo') || !v('ot') || !v('operador')){ msg('Escribe equipo, OT y operador.'); return; }
   const ahora = new Date().toISOString();
   const rec = {area:k, fecha:v('fecha'), turno:v('turno'), equipo:v('equipo'), ot:v('ot'), componente:v('componente'), operador:v('operador'),
-    unidad:previo ? previo.unidad : c.unidad, buenas:num(v('buenas')), gramos:c.unidad==='kg' ? '' : v('gramos'), mermas:mermas.map(m=>({...m, cant:num(m.cant)})),
+    medidas:arLeerMedidas(k), mermas:mermas.map(m=>({...m, cant:num(m.cant)})),
     usuario:previo ? previo.usuario : session.user, por:session.label, creado:previo ? previo.creado : ahora, actualizado:ahora};
   const id = arId(rec), choque = arReportes.find(r=>r.id===id && r.id!==arEditando[k]);
   if(choque && !arPuedeCorregir(choque)){ msg(`Esa orden ya la reportó ${escapeHtml(choque.por)} para este turno y equipo. Pide a tu supervisor que la corrija.`); return; }
@@ -168,18 +189,18 @@ async function guardarReporteArea(k){
     await db.doc('areas_reportes/'+id).set(rec);
     if(previo && previo.id!==id) await arBorrar(previo);
     arLimpiar(k, true);
-    msg(`✓ OT ${escapeHtml(rec.ot)} guardada: ${arFmt(arCant(rec))} ${rec.unidad} de desperdicio.`, 'desp-ok');
+    msg(`✓ OT ${escapeHtml(rec.ot)} guardada: ${arTexto(rec)}.`, 'desp-ok');
   }catch(err){ msg('No se pudo guardar: '+escapeHtml(err && err.message ? err.message : err)); }
 }
 // Se marca como eliminado, no se borra, para que también se quite al consolidar en otro equipo
 function arBorrar(r){ const {id, ...d} = r; return db.doc('areas_reportes/'+id).set({...d, borrado:true, actualizado:new Date().toISOString()}); }
 function arEditar(id){
   const r = arReportes.find(x=>x.id===id); if(!r) return; const k = r.area;
-  arLimpiar(k); arEditando[k] = id;
+  arLimpiar(k); arEditando[k] = id; arPintarMedidas(k, r.medidas);
   if(arEl(k,'equipo').tagName==='SELECT' && ![...arEl(k,'equipo').options].some(o=>o.value===r.equipo)) arEl(k,'equipo').add(new Option(r.equipo, r.equipo));
-  ['fecha','turno','equipo','ot','componente','operador','buenas','gramos'].forEach(x=>{ arEl(k,x).value = r[x]??''; });
+  ['fecha','turno','equipo','ot','componente','operador'].forEach(x=>{ arEl(k,x).value = r[x]??''; });
   arEl(k,'mermas').innerHTML=''; (r.mermas.length?r.mermas:[{}]).forEach(m=>arAgregarMerma(k,m));
-  arEl(k,'editando').textContent = `Corrigiendo la OT ${r.ot} del ${fmtDate(r.fecha)}, capturada en ${r.unidad}.`;
+  arEl(k,'editando').textContent = `Corrigiendo la OT ${r.ot} del ${fmtDate(r.fecha)}.`;
   arEl(k,'editando').style.display = arEl(k,'cancelar').style.display = '';
   arEl(k,'guardar').textContent = 'Guardar corrección';
   arEl(k,'form').scrollIntoView({behavior:'smooth', block:'start'});
@@ -191,7 +212,7 @@ async function guardarConfigArea(k){
   const causas = lineas('cCausas'); if(!causas.length){ alert('Deja al menos una causa.'); return; }
   if(!db){ alert('Sin base de datos en este dispositivo. Recarga la página.'); return; }
   try{
-    await db.doc('areas_config/'+k).set({equipos:lineas('cEquipos'), causas, responsables:lineas('cResp'), unidad:arEl(k,'cUnidad').value, meta:arEl(k,'cMeta').value, actualizado:new Date().toISOString()});
+    await db.doc('areas_config/'+k).set({equipos:lineas('cEquipos'), causas, responsables:lineas('cResp'), unidades:[...new Set([arEl(k,'cUnidad').value, arEl(k,'cUnidad2').value].filter(Boolean))], meta:arEl(k,'cMeta').value, actualizado:new Date().toISOString()});
     alert('Configuración de '+arNombre(k)+' guardada.');
   }catch(err){ alert('No se pudo guardar la configuración.'); }
 }
@@ -213,27 +234,31 @@ function renderArea(k){
   if(!arDiaElegido[k]) arEl(k,'dia').value = propios.map(r=>r.fecha).sort().pop() || arHoyProduccion();
   const eqSel = arEl(k,'filtroEquipo').value;
   arEl(k,'filtroEquipo').innerHTML = arOpciones([...new Set([...c.equipos, ...propios.map(r=>r.equipo)])].sort(), eqSel, 'Todos');
-  const {de, a, regs} = arRegistros(k), enKg = arEl(k,'medida').value==='kg', u = enKg ? 'kg' : c.unidad;
-  // cantidad en la medida elegida; null si el reporte no se puede expresar así
-  const medir = (r, cant)=> enKg ? arKg(r, cant) : (r.unidad===c.unidad ? cant : null);
-  const sirven = regs.filter(r=>medir(r,1)!=null), fuera = regs.length-sirven.length;
+  const {de, a, regs} = arRegistros(k), u = arEl(k,'medida').value, enKg = u==='kg', unidades = [...new Set(regs.flatMap(r=>arUnidadesDe(r)))];
+  // desperdicio en la medida elegida; en kg entran las dos unidades porque ya son comparables
+  const medir = (r, m)=> enKg ? arKg(r, m.unidad, num(m.cant)) : (m.unidad===u ? num(m.cant) : 0);
+  const sinPeso = enKg ? regs.filter(r=>r.mermas.some(m=>medir(r,m)==null)).length : 0;
+  const otras = unidades.filter(x=>!c.unidades.includes(x));
   const avisos = [];
   if(!arConfigs[k]) avisos.push('Las causas son una <b>propuesta por validar</b> y falta la lista de equipos.'+(arPuedeConfigurar()?' Ajústalas en <b>⚙ Configurar</b>, al final de esta pestaña.':''));
-  if(fuera) avisos.push(enKg ? `<b>${fuera} reporte(s) sin peso por pieza</b> no se suman en kg.` : `<b>${fuera} reporte(s) capturados en otra unidad</b> no se suman aquí.`);
+  if(sinPeso) avisos.push(`<b>${sinPeso} reporte(s) con desperdicio sin peso por pieza</b> no se suman completos en kg.`);
+  if(otras.length) avisos.push(`Hay reportes capturados en ${escapeHtml(otras.join(' y '))}, que ya no es unidad del área y no se suma aquí.`);
   arEl(k,'aviso').innerHTML = avisos.map(t=>`<div class="desp-warn">${t}</div>`).join('');
 
   const porCausa = {}, cruz = {};
-  let mal = 0, buenas = 0;
-  sirven.forEach(r=>{ buenas += medir(r, num(r.buenas)); r.mermas.forEach(m=>{ const n = medir(r, num(m.cant)); mal += n;
+  let mal = 0;
+  regs.forEach(r=>r.mermas.forEach(m=>{ const n = medir(r,m); if(!n) return; mal += n;
     porCausa[m.causa] = (porCausa[m.causa]||0)+n;
-    const q = m.causa+'|'+r.equipo; (cruz[q] = cruz[q]||{causa:m.causa, equipo:r.equipo, n:0, ids:new Set(), detalles:[]}).n += n; cruz[q].ids.add(r.id); if(m.detalle) cruz[q].detalles.push(m.detalle); }); });
-  const p = mal+buenas ? mal/(mal+buenas)*100 : null, meta = c.meta==='' ? null : num(c.meta), eqs = new Set(regs.map(r=>r.equipo));
+    const q = m.causa+'|'+r.equipo; (cruz[q] = cruz[q]||{causa:m.causa, equipo:r.equipo, n:0, ids:new Set(), detalles:[]}).n += n; cruz[q].ids.add(r.id); if(m.detalle) cruz[q].detalles.push(m.detalle); }));
+  const meta = c.meta==='' ? null : num(c.meta), eqs = new Set(regs.map(r=>r.equipo));
   const kpi=(l,v,col)=>`<div class="desp-kpi"><div class="v" style="${col?'color:'+col:''}">${v}</div><div class="l">${l}</div></div>`;
-  arEl(k,'kpis').innerHTML = kpi('Desperdicio', `${arFmt(mal)} ${u}`) +
-    kpi('% de desperdicio (malas ÷ buenas + malas)'+(meta!=null?` · meta ${meta}%`:''), p==null?'—':p.toFixed(2)+'%', p==null||meta==null?'':(p>meta?'#BF1F1F':'#2E7D46')) +
+  arEl(k,'kpis').innerHTML = c.unidades.map(x=>{ const p = arPct(regs,x);
+    return kpi('Desperdicio en '+escapeHtml(x), arFmt(regs.reduce((s,r)=>s+arCant(r,x),0))) +
+      kpi(`% en ${escapeHtml(x)} (malas ÷ buenas + malas)`+(meta!=null?` · meta ${meta}%`:''), p==null?'—':p.toFixed(2)+'%', p==null||meta==null?'':(p>meta?'#BF1F1F':'#2E7D46')); }).join('') +
     kpi(c.equipos.length?'Equipos que reportaron':'Equipos con reporte', c.equipos.length?`${c.equipos.filter(e=>eqs.has(e)).length} de ${c.equipos.length}`:eqs.size) + kpi('Reportes', regs.length);
+  const otraCon = !mal && c.unidades.find(x=>x!==u && regs.some(r=>arCant(r,x)>0));
   const barras = Object.entries(porCausa).map(([label,count])=>({label:label===AR_OTRA?'Otra':label, count})).sort((x,y)=>y.count-x.count);
-  arEl(k,'paretoTxt').textContent = (de===a ? fmtDate(a) : `Del ${fmtDate(de)} al ${fmtDate(a)}`) + (mal ? `. Empieza por ${barras[0].label.toLowerCase()}: ${arFmt(barras[0].count)} ${u}, ${(barras[0].count/mal*100).toFixed(0)}% del desperdicio.` : '. Sin desperdicio reportado.');
+  arEl(k,'paretoTxt').textContent = (de===a ? fmtDate(a) : `Del ${fmtDate(de)} al ${fmtDate(a)}`) + (mal ? `. Empieza por ${barras[0].label.toLowerCase()}: ${arFmt(barras[0].count)} ${u}, ${(barras[0].count/mal*100).toFixed(0)}% del desperdicio.` : otraCon ? `. Sin desperdicio en ${u}, pero sí en ${otraCon}: cámbialo en Medir en.` : '. Sin desperdicio reportado.');
   arEl(k,'pareto').innerHTML = paretoSVGn(barras);
 
   const casos = Object.values(cruz).sort((x,y)=>y.n-x.n).slice(0,10);
@@ -244,8 +269,8 @@ function renderArea(k){
   arEl(k,'casos').querySelectorAll('[data-arrca]').forEach(b=>b.addEventListener('click', ()=>rcaDesdeArea(k, casos[+b.dataset.arrca], u)));
 
   arEl(k,'tabla').innerHTML = `<thead><tr><th>Día</th><th>Turno</th><th>Equipo</th><th>OT</th><th>Operador</th><th>Buenas</th><th>Desperdicio</th><th>Causas</th><th></th></tr></thead><tbody>` + ([...regs].sort((x,y)=>y.fecha.localeCompare(x.fecha) || String(y.actualizado).localeCompare(x.actualizado)).map(r=>{
-    const kg = r.unidad==='kg' ? null : arKg(r, arCant(r));
-    return `<tr><td>${fmtDate(r.fecha)}</td><td>${escapeHtml(r.turno)}</td><td>${escapeHtml(r.equipo)}</td><td>${escapeHtml(r.ot)}${r.componente?'<br><span class="note">'+escapeHtml(r.componente)+'</span>':''}</td><td>${escapeHtml(r.operador)}</td><td>${arFmt(r.buenas)}</td><td>${arFmt(arCant(r))} ${escapeHtml(r.unidad)}${kg!=null?`<br><span class="note">${arFmt(kg)} kg</span>`:''}</td><td>${r.mermas.map(m=>`${escapeHtml(m.causa)}: ${arFmt(m.cant)}${m.detalle?' <span class="note">'+escapeHtml(m.detalle)+'</span>':''}`).join('<br>')||'Sin desperdicio'}</td><td style="white-space:nowrap">${arPuedeCorregir(r)?`<button class="btn secondary small" type="button" data-ared="${escapeHtml(r.id)}">Corregir</button> <button class="btn danger small" type="button" data-ardel="${escapeHtml(r.id)}">Eliminar</button>`:''}</td></tr>`; }).join('') || '<tr><td colspan="9" style="text-align:center;color:var(--muted)">Sin reportes en este periodo</td></tr>') + '</tbody>';
+    const linea = (f)=>arUnidadesDe(r).map(f).filter(Boolean).join('<br>'), una = arUnidadesDe(r).length<2;
+    return `<tr><td>${fmtDate(r.fecha)}</td><td>${escapeHtml(r.turno)}</td><td>${escapeHtml(r.equipo)}</td><td>${escapeHtml(r.ot)}${r.componente?'<br><span class="note">'+escapeHtml(r.componente)+'</span>':''}</td><td>${escapeHtml(r.operador)}</td><td>${linea(x=>(r.medidas[x]||{buenas:''}).buenas!=='' && `${arFmt(r.medidas[x].buenas)} ${escapeHtml(x)}`)}</td><td>${linea(x=>{ const n = arCant(r,x), kg = x==='kg' ? null : arKg(r,x,n); return `${arFmt(n)} ${escapeHtml(x)}${kg!=null?` <span class="note">(${arFmt(kg)} kg)</span>`:''}`; })}</td><td>${r.mermas.map(m=>`${escapeHtml(m.causa)}: ${arFmt(m.cant)}${una?'':' '+escapeHtml(m.unidad)}${m.detalle?' <span class="note">'+escapeHtml(m.detalle)+'</span>':''}`).join('<br>')||'Sin desperdicio'}</td><td style="white-space:nowrap">${arPuedeCorregir(r)?`<button class="btn secondary small" type="button" data-ared="${escapeHtml(r.id)}">Corregir</button> <button class="btn danger small" type="button" data-ardel="${escapeHtml(r.id)}">Eliminar</button>`:''}</td></tr>`; }).join('') || '<tr><td colspan="9" style="text-align:center;color:var(--muted)">Sin reportes en este periodo</td></tr>') + '</tbody>';
   arEl(k,'tabla').querySelectorAll('[data-ared]').forEach(b=>b.addEventListener('click', ()=>arEditar(b.dataset.ared)));
   arEl(k,'tabla').querySelectorAll('[data-ardel]').forEach(b=>b.addEventListener('click', async ()=>{ const r = arReportes.find(x=>x.id===b.dataset.ardel); if(r && confirm(`¿Eliminar el reporte de la OT ${r.ot}?`)) try{ await arBorrar(r); if(arEditando[k]===r.id) arLimpiar(k); }catch(e){ alert('No se pudo eliminar.'); } }));
 }
@@ -253,12 +278,12 @@ function renderArea(k){
 // Comparativo en Resumen: últimos 7 días de producción de cada área
 function renderResumenAreas(){
   const a = arHoyProduccion(), de = addDays(a,-6);
-  document.getElementById('resumenAreas').innerHTML = `<thead><tr><th>Área</th><th>Reportes</th><th>Desperdicio</th><th>%</th><th>kg</th><th>Causa mayor</th><th>Último reporte</th></tr></thead><tbody>` + Object.keys(AREAS).map(k=>{
-    const c = arCfg(k), propios = arReportes.filter(r=>r.area===k), regs = propios.filter(r=>r.fecha>=de && r.fecha<=a), mismos = regs.filter(r=>r.unidad===c.unidad);
-    const mal = mismos.reduce((s,r)=>s+arCant(r),0), bien = mismos.reduce((s,r)=>s+num(r.buenas),0), conKg = regs.filter(r=>arKg(r,1)!=null), g = {};
-    mismos.forEach(r=>r.mermas.forEach(m=>{ g[m.causa]=(g[m.causa]||0)+num(m.cant); }));
-    const top = Object.entries(g).sort((x,y)=>y[1]-x[1])[0], ult = propios.map(r=>r.fecha).sort().pop();
-    return `<tr><td><b>${arNombre(k)}</b></td><td>${regs.length}</td><td>${mismos.length?arFmt(mal)+' '+escapeHtml(c.unidad):'—'}</td><td>${mal+bien?(mal/(mal+bien)*100).toFixed(2)+'%':'—'}</td><td>${conKg.length?arFmt(conKg.reduce((s,r)=>s+arKg(r,arCant(r)),0))+(conKg.length<regs.length?` <span class="note">(${conKg.length} de ${regs.length} reportes con peso)</span>`:''):'—'}</td><td>${top?escapeHtml(top[0]):'—'}</td><td>${ult?fmtDate(ult):'Sin reportes'}</td></tr>`; }).join('') + '</tbody>';
+  document.getElementById('resumenAreas').innerHTML = `<thead><tr><th>Área</th><th>Reportes</th><th>Unidad</th><th>Desperdicio</th><th>%</th><th>Causa mayor</th><th>Último reporte</th></tr></thead><tbody>` + Object.keys(AREAS).map(k=>{
+    const us = arCfg(k).unidades, propios = arReportes.filter(r=>r.area===k), regs = propios.filter(r=>r.fecha>=de && r.fecha<=a), ult = propios.map(r=>r.fecha).sort().pop();
+    return us.map((u,i)=>{
+      const g = {}; regs.forEach(r=>r.mermas.filter(m=>m.unidad===u).forEach(m=>{ g[m.causa]=(g[m.causa]||0)+num(m.cant); }));
+      const top = Object.entries(g).sort((x,y)=>y[1]-x[1])[0], p = arPct(regs,u), junta = (t)=> i ? '' : `<td rowspan="${us.length}">${t}</td>`;
+      return `<tr>${junta(`<b>${arNombre(k)}</b>`)}${junta(regs.length)}<td>${escapeHtml(u)}</td><td>${regs.length?arFmt(regs.reduce((s,r)=>s+arCant(r,u),0)):'—'}</td><td>${p==null?'—':p.toFixed(2)+'%'}</td><td>${top?escapeHtml(top[0]):'—'}</td>${junta(ult?fmtDate(ult):'Sin reportes')}</tr>`; }).join(''); }).join('') + '</tbody>';
 }
 
 function rcaDesdeArea(k, x, u){
@@ -294,12 +319,12 @@ async function exportArea(k){
   const rep = [['Día de producción','Turno','Equipo','OT','Componente','Operador','Unidad','Buenas','Desperdicio','% desperdicio','Capturó']];
   const ord = [...regs].sort((x,y)=>x.fecha.localeCompare(y.fecha)); let fila = 1;
   ord.forEach(r=>{
-    r.mermas.forEach(m=>{ fila++; const kg = arKg(r, m.cant); det.push([r.fecha,r.turno,r.equipo,r.ot,r.componente,r.operador,m.causa,m.detalle,m.cant,r.unidad, r.gramos===''?'':num(r.gramos), kg==null?'':{t:'n', v:kg, f:r.unidad==='kg'?`I${fila}`:`I${fila}*K${fila}/1000`}]); });
-    const n = rep.length+1, m = arCant(r), t = m+r.buenas;
-    rep.push([r.fecha,r.turno,r.equipo,r.ot,r.componente,r.operador,r.unidad,r.buenas,m,{t:'n', v:t?m/t:0, f:`IFERROR(I${n}/(H${n}+I${n}),0)`, z:'0.00%'},r.por]);
+    r.mermas.forEach(m=>{ fila++; const kg = arKg(r, m.unidad, m.cant), g = (r.medidas[m.unidad]||{}).gramos; det.push([r.fecha,r.turno,r.equipo,r.ot,r.componente,r.operador,m.causa,m.detalle,m.cant,m.unidad, g?num(g):'', kg==null?'':{t:'n', v:kg, f:m.unidad==='kg'?`I${fila}`:`I${fila}*K${fila}/1000`}]); });
+    arUnidadesDe(r).forEach(u=>{ const n = rep.length+1, m = arCant(r,u), x = (r.medidas[u]||{buenas:''}).buenas, t = m+num(x);
+      rep.push([r.fecha,r.turno,r.equipo,r.ot,r.componente,r.operador,u,x===''?'':num(x),m,x==='' || !t?'':{t:'n', v:m/t, f:`IFERROR(I${n}/(H${n}+I${n}),0)`, z:'0.00%'},r.por]); });
   });
-  const g = {}; ord.forEach(r=>r.mermas.forEach(m=>{ const q = m.causa+'|'+r.unidad; (g[q]=g[q]||{c:m.causa,u:r.unidad,n:0,kg:0}).n += m.cant; g[q].kg += arKg(r,m.cant)||0; }));
-  const par = [['Causa','Unidad','Desperdicio','% del total de la unidad','Desperdicio kg']], lis = Object.values(g).sort((x,y)=>y.n-x.n), R = (c)=>`Detalle!$${c}$2:$${c}$${Math.max(fila,2)}`;
+  const g = {}; ord.forEach(r=>r.mermas.forEach(m=>{ const q = m.causa+'|'+m.unidad; (g[q]=g[q]||{c:m.causa,u:m.unidad,n:0,kg:0}).n += m.cant; g[q].kg += arKg(r,m.unidad,m.cant)||0; }));
+  const par = [['Causa','Unidad','Desperdicio','% del total de la unidad','Desperdicio kg']], lis = Object.values(g).sort((x,y)=>x.u.localeCompare(y.u) || y.n-x.n), R = (c)=>`Detalle!$${c}$2:$${c}$${Math.max(fila,2)}`;
   lis.forEach((x,i)=>{ const n=i+2, tot = lis.filter(y=>y.u===x.u).reduce((s,y)=>s+y.n,0);
     par.push([x.c, x.u, {t:'n', v:x.n, f:`SUMIFS(${R('I')},${R('G')},A${n},${R('J')},B${n})`}, {t:'n', v:x.n/tot, f:`C${n}/SUMIF($B$2:$B$${lis.length+1},B${n},$C$2:$C$${lis.length+1})`, z:'0.0%'}, {t:'n', v:x.kg, f:`SUMIFS(${R('L')},${R('G')},A${n},${R('J')},B${n})`}]); });
   const wb = XLSX.utils.book_new(), add = (n,filas,w)=>{ const ws = XLSX.utils.aoa_to_sheet(filas); ws['!cols']=w.map(x=>({wch:x})); XLSX.utils.book_append_sheet(wb, ws, n); };

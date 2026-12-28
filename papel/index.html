@@ -216,9 +216,10 @@
   .cal-ley i{display:inline-block; width:6px; height:6px; border-radius:50%; background:var(--cal-dot); margin-right:4px; vertical-align:middle;}
   .cal-ley button{border:1px solid var(--border); background:var(--card); color:var(--fg); border-radius:999px; padding:3px 10px; font-size:11.5px; cursor:pointer;}
   .nav-areas{flex-basis:100%; display:flex; gap:6px; flex-wrap:wrap; align-items:center; font-size:11.5px;}
-  [id^="tab-area_"] form > .grid{align-items:end;}
+  [id^="tab-area_"] form .grid{align-items:end;}
   .ar-merma{display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,2fr) auto; gap:6px; margin-bottom:6px; align-items:center;}
-  @media (max-width:600px){ .ar-merma{grid-template-columns:minmax(0,1fr) 110px; padding-bottom:8px; border-bottom:1px solid var(--border);} .ar-merma button{justify-self:end;} }
+  .ar-merma.dos{grid-template-columns:minmax(0,2fr) minmax(0,1.2fr) minmax(0,.8fr) minmax(0,2fr) auto;}
+  @media (max-width:600px){ .ar-merma,.ar-merma.dos{grid-template-columns:minmax(0,1fr) 110px; padding-bottom:8px; border-bottom:1px solid var(--border);} .ar-merma button{justify-self:end;} }
 </style>
 </head>
 <body>
