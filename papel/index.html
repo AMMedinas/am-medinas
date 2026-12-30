@@ -180,8 +180,8 @@
   .ar-maquinas > div button.active{background:var(--teal); color:#fff;}
   .ar-maquinas small{opacity:.75; font-weight:normal;}
   .btn-flotante{border:0; border-radius:20px; padding:8px 12px; font:600 13px system-ui; color:#fff; box-shadow:0 2px 8px #0003; cursor:pointer;}
-  .ver-pass{position:relative; display:block;} .ver-pass input{padding-right:78px; width:100%; box-sizing:border-box;}
-  .ver-pass button{position:absolute; right:4px; top:50%; transform:translateY(-50%); background:none; border:0; padding:8px; color:var(--teal); font-size:12.5px; cursor:pointer;}
+  .ver-pass{position:relative; display:block;} .ver-pass input{padding-right:52px; width:100%; box-sizing:border-box;}
+  .ver-pass button{position:absolute; right:4px; top:50%; transform:translateY(-50%); background:none; border:0; width:44px; height:44px; padding:0; display:flex; align-items:center; justify-content:center; color:var(--teal); cursor:pointer;} .ver-pass input::-ms-reveal{display:none;}
   :root:not([data-theme="light"]) .ver-pass button, :root[data-theme="dark"] .ver-pass button{color:inherit;}
   .pass-temporal{font:700 24px/1.4 ui-monospace,Consolas,monospace; letter-spacing:1px; text-align:center; padding:12px; margin:10px 0; border:2px dashed var(--border); border-radius:8px; user-select:all;}
   .lg-links{display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-top:12px; font-size:12.5px;}
@@ -763,13 +763,14 @@ function passTemporal(){
   const abc = 'abcdefghjkmnpqrstuvwxyz234567892', n = newSalt().match(/../g).slice(0,12).map(h=>abc[parseInt(h,16)%abc.length]).join('');
   return n.match(/.{4}/g).join('-');
 }
-// Botón Mostrar / Ocultar en cada campo de contraseña
+// Botón del ojo en cada campo de contraseña: ojo = ver lo escrito, ojo tachado = volver a ocultarlo
+const svgOjo = (tachado)=>'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'+(tachado ? '<path d="M4 4l16 16"/>' : '')+'</svg>';
 function ponerVerPass(raiz){
   raiz.querySelectorAll('input[type="password"]').forEach(inp=>{
     if(inp.closest('.ver-pass')) return;
     const caja = document.createElement('span'), b = document.createElement('button'), forma = inp.form;
     caja.className = 'ver-pass'; inp.replaceWith(caja); b.type = 'button';
-    const poner = (ver)=>{ inp.type = ver ? 'text' : 'password'; b.textContent = ver ? 'Ocultar' : 'Mostrar'; b.setAttribute('aria-label', (ver?'Ocultar':'Mostrar')+' contraseña'); };
+    const poner = (ver)=>{ inp.type = ver ? 'text' : 'password'; b.innerHTML = svgOjo(ver); b.title = (ver?'Ocultar':'Mostrar')+' contraseña'; b.setAttribute('aria-label', b.title); };
     b.addEventListener('click', ()=>{ poner(inp.type==='password'); inp.focus(); });
     if(forma) ['submit','reset'].forEach(ev=>forma.addEventListener(ev, ()=>poner(false)));
     poner(false); caja.append(inp, b);
