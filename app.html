@@ -47,14 +47,14 @@ a.link{color:var(--gold-2)}
   <div class="aviso" id="avisoDesde" style="text-align:left">En Android la cabina solo funciona con el control negro en la <b>app completa</b>. Instálala (o actualízala encima) con el botón dorado. Luego borra el ícono web <b>Cabina 360</b> y deja solo el ícono dorado <b>Cabina 360 AM Medinas</b>.</div>
   <img class="logo" src="iconos/icono-512.png" alt="Ícono de la app Cabina 360 AM Medinas" width="112" height="112">
 
-  <div class="tabs" role="tablist">
+  <div class="tabs">
     <button class="tab" id="tAndroid" type="button" onclick="ver('android')">Android</button>
     <button class="tab" id="tIphone" type="button" onclick="ver('iphone')">iPhone</button>
   </div>
 
   <section class="panel" id="pAndroid">
     <a class="btn" id="apkLink" href="descargas/CabinaAMM360.apk" download="CabinaAMM360.apk">⬇ Descargar la app (con control negro)<small id="apkInfo">Android · versión <span id="apkVer">2.0</span> · 0.2 MB · antes apaga el Bloqueador automático de Samsung</small></a>
-    <p class="nota" style="margin:6px 0 16px">En Samsung: <b>Ajustes → Seguridad y privacidad → Bloqueador automático → Desactivado</b>. Sin eso, Samsung no deja instalarla.</p>
+    <p class="nota" style="margin:6px 0 16px">En Samsung: <b>Ajustes → Seguridad y privacidad → Bloqueador automático → Desactivado</b>. Sin eso, Samsung no deja instalarla. <b>Al terminar, vuelve a activarlo:</b> protege tu celular.</p>
     <div class="aviso" id="avisoIcono">Si no salió la ventana para instalar: toca los <b>tres puntos ⋮</b> de Chrome, arriba a la derecha, y elige <b>Agregar a pantalla principal</b> o <b>Instalar app</b>, luego <b>Instalar</b>.</div>
     <div class="aviso" id="avisoListo">✅ Ícono instalado. Búscalo en tu pantalla de inicio como <b>Cabina 360</b>.</div>
     <div class="card">
@@ -119,5 +119,6 @@ if (btnIcono) btnIcono.addEventListener('click', function(){
 });
 if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(function(){}); }
 </script>
+<p style="text-align:center;padding:12px 16px 28px;font-size:13px;line-height:1.8">La app usa cámara y micrófono para las tomas. <a href="privacidad.html" style="color:inherit">Aviso de privacidad</a> · <a href="terminos.html" style="color:inherit">Términos</a> · <a href="cookies.html" style="color:inherit">Cookies</a></p>
 </body>
 </html>

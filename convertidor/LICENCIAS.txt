@@ -1,0 +1,10 @@
+Convertidor MTS - licencias de terceros
+
+ffmpeg.wasm core (carpetas core y core-mt): GPL 2.0 o posterior. Incluye FFmpeg, x264 y x265.
+  Codigo fuente: https://github.com/ffmpegwasm/ffmpeg.wasm y https://ffmpeg.org
+  Texto de la licencia: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
+ffmpeg.js (carpeta ffmpeg): MIT. https://github.com/ffmpegwasm/ffmpeg.wasm
+Mediabunny (carpeta lib): MPL 2.0. https://github.com/Vanilagy/mediabunny
+coi-serviceworker: MIT. https://github.com/gzuidhof/coi-serviceworker
+
+No se modifico el codigo de estas librerias.

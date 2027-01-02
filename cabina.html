@@ -85,6 +85,14 @@ html,body{margin:0;height:100%;background:radial-gradient(circle at 50% 0,#1b267
 .opc button{flex:0 0 auto;min-width:64px;height:66px;border-radius:16px;border:2px solid rgba(255,255,255,.28);background:rgba(0,0,0,.45) center/70% no-repeat;color:#fff;font:700 13px Montserrat,system-ui,sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 8px}
 .opc button .e{font-size:30px;line-height:1}
 .opc button.sel{border:3px solid var(--gold);background-color:rgba(232,185,74,.28);box-shadow:0 0 0 4px rgba(232,185,74,.25)}
+#pIni{justify-content:flex-start;overflow-y:auto;padding-top:max(128px,calc(env(safe-area-inset-top) + 118px))}#pIni>*{flex-shrink:0}#pIni>:first-child{margin-top:auto}#pIni>:last-child{margin-bottom:auto}
+@media(max-height:960px){#pIni #go{width:min(34vw,150px);font-size:24px}#pIni .hint{display:none}#elegir{padding:8px 10px 8px;margin-bottom:10px}.opc button{height:56px}}
+#aviso360{max-width:min(94vw,560px);background:rgba(6,8,30,.78);border-radius:14px;padding:10px 14px;margin-bottom:14px;text-align:left}
+#aviso360 label{display:flex;gap:10px;align-items:center;font-weight:700;font-size:15px;line-height:1.35;cursor:pointer}
+#aviso360 input{width:30px;height:30px;flex:0 0 auto;accent-color:#e8b94a}
+#verAviso{background:none;border:0;color:var(--gold-2);text-decoration:underline;font:600 14px Montserrat,system-ui,sans-serif;padding:8px 0 2px 40px;cursor:pointer}
+#avisoCaja{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:18px}
+#avisoCaja .caja{max-width:520px;max-height:90dvh;overflow:auto;background:#0d1546;border:1px solid var(--gold);border-radius:20px;padding:20px;text-align:left;line-height:1.5}
 #pIni.falta #go{opacity:.45;animation:none}
 #go{width:min(42vw,220px)}
 #falta{color:var(--gold-2);font-weight:800;min-height:20px;margin-top:6px;text-shadow:0 2px 8px #000}
@@ -130,6 +138,10 @@ html,body{margin:0;height:100%;background:radial-gradient(circle at 50% 0,#1b267
     <div class="paso">1 · Elige tu sticker</div><div class="opc" id="oStk"></div>
     <div class="paso">2 · Elige tu marco</div><div class="opc" id="oMar"></div>
   </div>
+  <div id="aviso360">
+    <label for="okAviso"><input type="checkbox" id="okAviso"> <span>Acepto que me tomen fotos y video. Si hay menores de 18 años, su mamá, papá o tutor está presente y autoriza.</span></label>
+    <button type="button" id="verAviso">Leer aviso de privacidad</button>
+  </div>
   <button id="go">INICIAR</button>
   <div id="falta"></div>
   <div class="hint" id="hintIni">Elige tu sticker y tu marco, luego toca INICIAR: 2 fotos tipo postal + video 360</div>
@@ -155,6 +167,14 @@ html,body{margin:0;height:100%;background:radial-gradient(circle at 50% 0,#1b267
   <div class="bar"><i id="barI"></i></div>
 </section>
 
+<div id="avisoCaja" class="hidden" role="dialog" aria-modal="true" aria-labelledby="avT"><div class="caja">
+  <h3 id="avT">Aviso de privacidad de la cabina</h3>
+  <p><b>Responsable:</b> Armando Medina Romero (AM Medinas), Calzada de Guadalupe 60, San Juan del Río, Querétaro.</p>
+  <p>Tomamos tus fotos y tu video para entregártelos. Dar tu WhatsApp o Instagram es opcional. El detector solo nota si hay un rostro frente a la cámara: no te identifica.</p>
+  <p>Las tomas se guardan en este equipo y en nuestro Google Drive, y se borran a más tardar 30 días después del evento. No las publicamos sin tu permiso.</p>
+  <p>Para pedir que borremos tu toma o ejercer tus derechos: WhatsApp 427 277 7193. Aviso completo: ammedinas.github.io/am-medinas/privacidad.html</p>
+  <button class="btn gold" id="cerrarAviso">Entendido</button></div></div>
+
 <!-- FINAL -->
 <section class="screen final hidden" id="pFin">
   <div class="fwrap">
@@ -162,10 +182,10 @@ html,body{margin:0;height:100%;background:radial-gradient(circle at 50% 0,#1b267
     <div class="acts">
       <video id="vid" playsinline loop muted controls></video>
       <div class="inv hidden" id="invitado">
-        <b>📲 ¿Quieres recibir y publicar tus fotos?</b>
-        <div class="small">Los dos datos son opcionales.</div>
-        <input id="iCel" inputmode="tel" maxlength="14" placeholder="Tu WhatsApp (10 dígitos)" autocomplete="off">
-        <input id="iIg" placeholder="Tu Instagram (@usuario)" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false">
+        <b>📲 ¿Quieres recibir tus fotos?</b>
+        <div class="small">Los dos datos son opcionales. Los usamos para mandarte tu toma y se borran 30 días después del evento. Instagram: solo si quieres que te etiquetemos al publicar.</div>
+        <input id="iCel" aria-label="Tu WhatsApp, opcional" inputmode="tel" maxlength="14" placeholder="Tu WhatsApp (10 dígitos)" autocomplete="off">
+        <input id="iIg" aria-label="Tu Instagram, opcional" placeholder="Tu Instagram (@usuario)" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false">
         <div class="fila"><button class="btn gold" id="iOk">Enviar</button><button class="btn" id="iNo">Omitir</button></div>
         <div class="small" id="iMsg"></div>
       </div>
@@ -201,9 +221,9 @@ html,body{margin:0;height:100%;background:radial-gradient(circle at 50% 0,#1b267
   <p class="small">Esto aparece en la pantalla, en las fotos y en el video. Los invitados eligen sticker y marco en cada toma.</p>
   <label>Nombre del evento (sale en fotos y video) *</label><input type="text" id="eNom" maxlength="40" placeholder="Ej. XV años de Viviana" autocomplete="off">
   <label>Frase o subtítulo (opcional)</label><input type="text" id="eSub" maxlength="60" placeholder="Ej. 20 de diciembre de 2026 · Pueblo Nuevo" autocomplete="off">
-  <label>Fecha</label><input type="date" id="eFec">
-  <label>Color del evento</label><input type="color" id="eCol" value="#d4af37">
-  <label>Música del video 360</label><select id="eMus"></select>
+  <label>Fecha</label><input type="date" id="eFec" aria-label="Fecha del evento">
+  <label>Color del evento</label><input type="color" id="eCol" aria-label="Color del evento" value="#d4af37">
+  <label>Música del video 360</label><select id="eMus" aria-label="Música del video 360"></select>
   <label>Marcos que pueden elegir los invitados</label>
   <div class="chk" id="eMar"></div>
   <label>Tus propios marcos (opcional, hasta 5 imágenes PNG con el centro transparente)</label>
@@ -388,7 +408,7 @@ function vigilarRostro() {
   if (!face) { txt.textContent = ''; return; }
   const enInicio = !$('#pIni').classList.contains('hidden') && $('#set').classList.contains('hidden') && $('#hoja').classList.contains('hidden') && $('#pEvt').classList.contains('hidden');
   if (!enInicio || ocupado || $('#sPrueba').checked || document.hidden || !cam.videoWidth) { ROSTRO.desde = 0; ROSTRO.listoDesde = 0; return; }
-  if (!eleccionLista()) { ROSTRO.desde = 0; txt.textContent = '👆 Elige tu sticker y tu marco: después inicia solo con tu rostro'; return; }
+  if (!eleccionLista()) { ROSTRO.desde = 0; txt.textContent = '👆 Elige sticker y marco y acepta el aviso: después inicia solo con tu rostro'; return; }
   if (!ROSTRO.listoDesde) ROSTRO.listoDesde = Date.now();
   let r;
   try { r = rostroCompleto(); } catch (e) { return; }
@@ -911,7 +931,7 @@ let ocupadoDesde = 0;
 async function tomar() {
   if (ocupado && Date.now() - ocupadoDesde > 120000) ocupado = false;   // nunca se queda trabada
   if (ocupado) return;
-  if (!$('#pEvt').classList.contains('hidden') || !$('#modal').classList.contains('hidden')) return;
+  if (!$('#pEvt').classList.contains('hidden') || !$('#modal').classList.contains('hidden') || !$('#avisoCaja').classList.contains('hidden')) return;
   if (!eleccionLista()) { avisarFalta(); return; }
   const sel = { sticker: SEL.sticker, marco: SEL.marco };
   ocupado = true; ocupadoDesde = Date.now(); clearInterval(regreso);
@@ -1236,7 +1256,7 @@ $('#iOk').onclick = async () => {
   ultima.invitado = invitado; actualizarToma(ultima.id, { invitado, igPendiente: !!ig, invSubido: false });
   setTimeout(subirPendientes, 600);                         // se guarda en tu Drive (si no hay señal, en cuanto vuelva)
   cerrarInvitado(); mantener();
-  if (ig) $('#fmsg').textContent = `Tus fotos y tu video 360 se publicarán etiquetando a @${ig}.`;
+  if (ig) $('#fmsg').textContent = `Guardamos tu usuario @${ig}. Solo publicamos si nos lo confirmas.`;
   if (cel) {
     if (!(await compartir(archivos(), $('#fmsg'), 'com.whatsapp', cel))) {
       guardarAqui(); window.open('https://wa.me/52' + cel.slice(-10) + '?text=' + encodeURIComponent(TEXTO()), '_blank');
@@ -1310,10 +1330,14 @@ const opcMarcos = () => {
   if (CFG.marcos) return [...propios, ...l].length ? [...propios, ...l] : MARCOS.map(([n]) => n);
   return [...propios, ...MARCOS.map(([n]) => n)];
 };
-const eleccionLista = () => !!(SEL.sticker && SEL.marco);
+const eleccionLista = () => !!(SEL.sticker && SEL.marco && $('#okAviso').checked);
+$('#okAviso').onchange = () => pintarEleccion();
+$('#aviso360').onclick = (e) => e.stopPropagation();
+$('#verAviso').onclick = (e) => { e.preventDefault(); $('#avisoCaja').classList.remove('hidden'); $('#cerrarAviso').focus(); };
+$('#cerrarAviso').onclick = (e) => { e.stopPropagation(); $('#avisoCaja').classList.add('hidden'); };
 function avisarFalta() {
-  const f = !SEL.sticker && !SEL.marco ? 'tu sticker y tu marco' : !SEL.sticker ? 'tu sticker' : 'tu marco';
-  $('#falta').textContent = `👆 Primero elige ${f}`; pitido(440, .15);
+  const f = !SEL.sticker && !SEL.marco ? 'tu sticker y tu marco' : !SEL.sticker ? 'tu sticker' : !SEL.marco ? 'tu marco' : '';
+  $('#falta').textContent = f ? `👆 Primero elige ${f}` : '👆 Falta aceptar el aviso de fotos y video'; pitido(440, .15);
   const e = $('#elegir'); e.animate && e.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.03)' }, { transform: 'scale(1)' }], { duration: 400 });
 }
 function pintarEleccion() {
@@ -1339,6 +1363,7 @@ function armarOpciones() {
 }
 function limpiarEleccion() {                                   // cada persona nueva vuelve a elegir
   const st = opcStickers(), mr = opcMarcos();
+  $('#okAviso').checked = false;                              // cada persona da su propio permiso
   SEL.sticker = st.length === 1 ? st[0] : null; SEL.marco = mr.length === 1 ? mr[0] : null;
   $('#falta').textContent = ''; pintarEleccion(); if (!eleccionLista()) $('#falta').textContent = '';
   $('#hintIni').textContent = `Elige tu sticker y tu marco, luego toca INICIAR: ${FOTOS} fotos tipo postal + video 360 de ${segVideo()} s`;
