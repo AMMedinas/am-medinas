@@ -12,7 +12,7 @@
 <style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 76px);scroll-behavior:smooth}
 *,*::before,*::after{box-sizing:inherit}
-:root{--navy:#10184f;--navy-2:#1b2670;--navy-3:#0a0f36;--green:#25a55f;--green-d:#1e8a4f;--gold:#e8b94a;--ink:#1c2140;--muted:#5b6285;--line:#d7dcef;--soft:#f4f6fd;--bg:#fff;--card:#fff}
+:root{--navy:#10184f;--navy-2:#1b2670;--navy-3:#0a0f36;--green:#15803d;--green-d:#116932;--gold:#e8b94a;--ink:#1c2140;--muted:#5b6285;--line:#d7dcef;--soft:#f4f6fd;--bg:#fff;--card:#fff}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#fff}}
 :root[data-theme="dark"]{--bg:#fff}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 'Montserrat',system-ui,-apple-system,'Segoe UI',Arial,sans-serif;-webkit-font-smoothing:antialiased}
@@ -24,7 +24,7 @@ p{margin:0 0 1em}
 .container{max-width:1160px;margin:0 auto;padding:0 20px}
 .narrow{max-width:780px}
 .ico{width:1.2em;height:1.2em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.2em;flex:none}
-.script{font-family:'Great Vibes',cursive;font-size:clamp(1.9rem,4vw,2.6rem);color:var(--gold);margin:0 0 .15em;line-height:1.1}
+.script{font-family:'Great Vibes',cursive;font-size:clamp(1.9rem,4vw,2.6rem);color:#7a5600;margin:0 0 .15em;line-height:1.1}
 .script-light{color:var(--gold)}
 .eyebrow{display:inline-block;font-size:.8rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--green-d);background:#e7f6ec;padding:5px 12px;border-radius:99px;margin-bottom:12px}
 .eyebrow-light{color:var(--gold);background:rgba(232,185,74,.14)}
@@ -393,7 +393,7 @@ button[disabled].btn { opacity: .55; cursor: not-allowed; }
       <header class="wizard-head">
         <p class="script">Firma de AM Medinas</p>
         <h1>Firmar contrato del cliente</h1>
-        <p>Abre el PDF que te mandó el cliente, revisa su INE y su firma, aplica descuento si le ofreciste uno, firma y envíale su copia final.</p>
+        <p>Abre el PDF que te mandó el cliente, revisa sus datos, coteja su identificación, aplica descuento si le ofreciste uno, firma y envíale su copia final.</p>
       </header>
 
       <!-- 1. PIN -->
@@ -444,13 +444,13 @@ button[disabled].btn { opacity: .55; cursor: not-allowed; }
       <section class="card-block" id="sec-revision" hidden>
         <h2>2. Revisa al cliente y coteja su firma</h2>
         <div class="summary" id="resumen-cliente"></div>
-        <h3>INE y firma del cliente</h3>
+        <h3>Identificación y firma del cliente</h3>
         <div class="cotejo-grid" id="cotejo"></div>
         <label class="check-big">
           <input type="checkbox" id="cotejo-ok">
-          <span>Revisé la INE por ambos lados y la firma del cliente <b>coincide</b> con la de su identificación.</span>
+          <span>Cotejé su identificación <b>en persona o por videollamada</b>, sin guardar copia, y la firma <b>coincide</b>.</span>
         </label>
-        <p class="help">Si no coincide o la foto no se lee, no firmes: pide al cliente que vuelva a hacer el contrato.</p>
+        <p class="help">Si no coincide, no firmes: pide al cliente que vuelva a hacer el contrato. No le pidas foto de su INE.</p>
       </section>
 
       <!-- 4. Precios, descuento, IVA -->
@@ -590,31 +590,32 @@ const USOS_CFDI = [
 const PAQUETES = [
   {
     id: 'mini', nombre: 'Paquete Mini', precio: 7000,
-    incluye: ['Cobertura fotográfica del evento', 'Archivos digitales (contenido exacto según cotización)'],
+    incluye: ['Cobertura fotográfica del evento', 'Archivos digitales (contenido exacto según cotización)', '1 cámara de fotografía y 1 cámara de video, cada una con su fotógrafo o camarógrafo (equipos adicionales: $2,500.00 c/u)'],
     pagos: ['Montos y fechas según la cotización de EL PRESTADOR'],
   },
   {
     id: 'fyv', nombre: 'Paquete de Fotografía y Video', precio: 9000,
     incluye: ['Hasta 300 fotografías 4×6"', '2 ampliaciones 11×14" sin marco', '1 ampliación 16×20" con marco',
-      'Video clip musical opcional sin costo y cobertura de video', 'Memoria con archivos de foto y video'],
-    pagos: ['Pago 1, al realizar el contrato: $2,500.00', 'Pago 2, el día del evento: $2,500.00',
-      'Pago 3, a los 8 días después del evento: $2,000.00 (entrega de fotos)',
-      'Pago 4, a los 15 días después del evento: $2,000.00 (ampliaciones y memoria)'],
+      'Video clip musical opcional sin costo y cobertura de video', 'Memoria con archivos de foto y video', '1 cámara de fotografía y 1 cámara de video, cada una con su fotógrafo o camarógrafo (equipos adicionales: $2,500.00 c/u)'],
+    pagos: ['Pago 1, anticipo para apartar tu fecha: $2,500.00', 'Pago 2, el día del evento: $2,500.00',
+      'Pago 3, a los 10 días hábiles después del evento: $2,000.00',
+      'Pago 4, al entregar el material (se liquida): $2,000.00'],
   },
   {
     id: 'fblisa', nombre: 'Paquete de Fotobook y Video — portada lisa', precio: 13500,
     incluye: ['Fotobook 12×12" editado según temática, 250 fotografías', 'Caja de resguardo y portada lisa',
       '2 ampliaciones 11×14" sin marco', '1 ampliación 16×20" con marco',
-      'Video clip musical opcional sin costo', 'Memoria con archivos de foto y video'],
-    pagos: ['3 pagos: al contrato, el día del evento y liquidación posterior al evento, por los montos de la cotización'],
+      'Video clip musical opcional sin costo', 'Memoria con archivos de foto y video', '1 cámara de fotografía y 1 cámara de video, cada una con su fotógrafo o camarógrafo (equipos adicionales: $2,500.00 c/u)'],
+    pagos: ['Pago 1, anticipo para apartar tu fecha: $5,000.00', 'Pago 2, el día del evento: $5,000.00',
+      'Pago 3, al entregar el material (se liquida): $3,500.00'],
   },
   {
     id: 'fbacol', nombre: 'Paquete de Fotobook y Video — portada acolchonada', precio: 15000,
     incluye: ['Fotobook 12×12" editado al gusto, 250 fotografías', 'Caja de resguardo y portada acolchonada',
       '2 ampliaciones 11×14" con marco', '1 ampliación 20×24" con marco',
-      'Video clip musical opcional sin costo', '3 memorias con archivos de foto y video'],
-    pagos: ['Pago 1, al realizar el contrato: $5,000.00', 'Pago 2, el día del evento: $5,000.00',
-      'Pago 3, a las 3 semanas después del evento: $5,000.00 (fotobook, ampliaciones y memorias)'],
+      'Video clip musical opcional sin costo', '3 memorias con archivos de foto y video', '1 cámara de fotografía y 1 cámara de video, cada una con su fotógrafo o camarógrafo (equipos adicionales: $2,500.00 c/u)'],
+    pagos: ['Pago 1, anticipo para apartar tu fecha: $5,000.00', 'Pago 2, el día del evento: $5,000.00',
+      'Pago 3, al entregar el material (se liquida): $5,000.00'],
   },
   {
     id: 'fbacolfor', nombre: 'Paquete de Fotobook y Video — portada acolchonada (evento foráneo)', precio: 16000,
@@ -639,10 +640,329 @@ const EXTRAS = [
     { id: 'cantaritos', nombre: 'Cantaritos tequileros', precio: null },
   ]},
   { grupo: 'Foto, video y dron', items: [
+    { id: 'camvideo', nombre: 'Cámara de video adicional con camarógrafo (hasta 3 extra, 4 en total)', precio: 2500, unidad: 'cámaras', max: 3 },
+    { id: 'camfoto', nombre: 'Cámara de fotos adicional con fotógrafo (hasta 2 extra, 3 en total)', precio: 2500, unidad: 'cámaras', max: 2 },
     { id: 'dron', nombre: 'Tomas aéreas con dron DJI Air 3S', precio: null },
+    { id: 'presentacion', nombre: 'Presentación en video con voz de locutor', precio: 1800 },
     { id: 'semblanza', nombre: 'Video musical de semblanza con felicitaciones', precio: 1300 },
     { id: 'firmas20', nombre: 'Foto de firmas 20×30" con marco', precio: 2700 },
     { id: 'firmas24', nombre: 'Foto de firmas 24×27" con marco', precio: 3000 },
+    { id: 'documental', nombre: 'Documental (realización y edición)', precio: null },
+    { id: 'videoclip', nombre: 'Video clip musical para agrupaciones y artistas', precio: null },
+  ]},
+  { grupo: 'Efectos y decoración', items: [
+    { id: 'letreros', nombre: 'Letreros LED (desde)', precio: 1300 },
+    { id: 'letras', nombre: 'Letras gigantes iluminadas', precio: null },
+    { id: 'chisperos', nombre: 'Chisperos / pirotecnia fría', precio: null },
+    { id: 'humo', nombre: 'Humo de colores / humo pesado', precio: null },
+    { id: 'lona', nombre: 'Lona de bienvenida 1.80 × 2.50 m', precio: 1300 },
+  ]},
+  { grupo: 'Papelería y detalles', items: [
+    { id: 'invanimadas', nombre: 'Invitaciones animadas', precio: 1000 },
+    { id: 'invpapel', nombre: 'Invitaciones de papel diseñadas (desde)', precio: 12, unidad: 'piezas' },
+    { id: 'invcatalogo', nombre: 'Invitaciones por catálogo (mínimo 25)', precio: null, unidad: 'piezas' },
+    { id: 'servilleteros', nombre: 'Servilleteros temáticos MDF', precio: 55, unidad: 'piezas' },
+    { id: 'etiquetas', nombre: 'Etiquetas personalizadas (dulces y botellas)', precio: null },
+  ]},
+  { grupo: 'Evento foráneo', items: [
+    { id: 'viaticos', nombre: 'Viáticos por evento foráneo (transporte, hospedaje y alimentos del equipo)', precio: null },
+  ]},
+];
+
+/** Aviso de privacidad del contrato (Cláusula Trigésima y paso 2 de la página). */
+function avisoPrivacidad() {
+  const P = PRESTADOR;
+  return {
+    titulo: 'TRIGÉSIMA. AVISO DE PRIVACIDAD.',
+    intro: `${P.titular || P.marca}, con nombre comercial “${P.marca}” y domicilio en ${P.domicilio}, es responsable de los datos personales de EL CLIENTE. El aviso completo está en ammedinas.github.io/am-medinas/privacidad.html.`,
+    puntos: [
+      'Datos. Nombre, teléfono, correo, domicilio, firma, datos del evento, datos fiscales si pide factura e imágenes del evento. No se pide ni se guarda copia de la identificación oficial.',
+      'Uso necesario. Contratar, cobrar, facturar, prestar y entregar el servicio, y comprobar que el contrato se celebró.',
+      'Uso opcional. Publicidad y portafolio, solo si EL CLIENTE lo autoriza en la Cláusula Décima Octava.',
+      'Dónde se guardan. El contrato se envía y se guarda en Google Drive y en el correo de EL PRESTADOR, con acceso restringido. Al firmar, EL CLIENTE recibe un enlace a su contrato; no debe compartirlo con otras personas.',
+      `Derechos. EL CLIENTE puede pedir acceso, rectificación, cancelación u oposición, limitar el uso de sus datos o retirar su consentimiento por WhatsApp al ${P.telefono} o al correo ${P.correo}. La respuesta se dará en un máximo de 20 días y, si procede, se cumplirá en los 15 días siguientes.`,
+      'Vulneraciones y autoridad. Si una vulneración afecta de forma significativa a EL CLIENTE, se le avisará de inmediato. También puede acudir a la Secretaría Anticorrupción y Buen Gobierno.',
+    ],
+  };
+}
+
+const r2 = (n) => Math.round(n * 100) / 100;
+
+/**
+ * Calcula el pedido: líneas, subtotal, descuento, IVA (si hay factura) y total.
+ * pedido = { paquete, extras: [[id, cantidad]], factura: null | {...} }
+ * precios = { idExtra: importe } para los servicios que se cotizan; descuento = { tipo: 'monto'|'porcentaje', valor, motivo }
+ */
+function calcular(pedido, { precios = {}, descuento = null } = {}) {
+  const paq = PAQUETES.find((p) => p.id === pedido.paquete) || null;
+  const todos = EXTRAS.flatMap((g) => g.items);
+  const lineas = [];
+  let subtotal = 0;
+  let porCotizar = 0;
+  if (paq) { lineas.push({ id: paq.id, texto: paq.nombre, importe: paq.precio, tipo: 'paquete' }); subtotal += paq.precio; }
+  for (let [id, qty] of pedido.extras || []) {
+    const s = todos.find((x) => x.id === id);
+    if (!s) continue;
+    if (s.max) qty = Math.min(qty, s.max);
+    const cant = s.unidad ? ` (${qty} ${s.unidad})` : '';
+    let importe = s.precio == null ? null : s.precio * (s.unidad ? qty : 1);
+    if (importe == null && precios[id] !== undefined && precios[id] !== '' && !Number.isNaN(Number(precios[id]))) importe = Number(precios[id]);
+    if (importe == null) porCotizar++; else subtotal += importe;
+    lineas.push({ id, texto: s.nombre + cant, importe, cotizar: s.precio == null, tipo: 'extra' });
+  }
+  subtotal = r2(subtotal);
+  let descuentoMonto = 0;
+  if (descuento && Number(descuento.valor) > 0) {
+    descuentoMonto = descuento.tipo === 'porcentaje'
+      ? r2(subtotal * Math.min(Number(descuento.valor), 100) / 100)
+      : Math.min(r2(Number(descuento.valor)), subtotal);
+  }
+  const base = r2(subtotal - descuentoMonto);
+  const factura = !!pedido.factura;
+  const iva = factura ? r2(base * IVA) : 0;
+  return { paq, lineas, subtotal, porCotizar, descuentoMonto, base, factura, iva, total: r2(base + iva) };
+}
+
+const dinero = (n) => '$' + n.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/**
+ * Devuelve el contrato como bloques. `f(campo, etiqueta)` devuelve el texto a insertar
+ * para un dato del cliente (la página muestra un espacio en blanco; el PDF, el dato real).
+ * Tipos de bloque: title, subtitle, h, p, ul.
+ */
+function contrato(f) {
+  const P = PRESTADOR;
+  const FOR = !!window.AMM_FORANEO;   // contrato de evento foráneo (página foraneo.html)
+  const PAQS = FOR ? PAQUETES.filter((p) => p.id === 'fbacolfor') : PAQUETES.filter((p) => p.id !== 'fbacolfor');
+  const EXTS = EXTRAS.filter((g) => FOR || g.items.every((s) => s.id !== 'viaticos'));
+  return [
+    { t: 'title', x: 'CONTRATO DE PRESTACIÓN DE SERVICIOS' },
+    { t: 'subtitle', x: 'DE FOTOGRAFÍA, VIDEO, ROBOT, CABINA 360 Y BATUCADA PARA EVENTOS' },
+    ...(FOR ? [{ t: 'subtitle', x: 'MODALIDAD: EVENTO FORÁNEO' }] : []),
+    { t: 'p', x: `Contrato de prestación de servicios que celebran, por una parte ${P.marca}${P.titular ? `, representado por su titular ${P.titular}` : ''}, en lo sucesivo “EL PRESTADOR”, y por otra parte ${f('cliente', 'nombre del cliente')}, en lo sucesivo “EL CLIENTE”, a quienes en conjunto se les denominará “las Partes”, mismas que acuerdan sujetarse a las siguientes declaraciones y cláusulas:` },
+
+    { t: 'h', x: 'DECLARACIONES' },
+    { t: 'p', x: `I. EL PRESTADOR, bajo la marca “${P.marca}”, declara ser una persona física/moral dedicada profesionalmente a la prestación de servicios de fotografía, video y batucada para eventos sociales, deportivos y culturales, y contar con el equipo técnico y el personal capacitado para ello.` },
+    { t: 'p', x: `II. EL CLIENTE declara ser mayor de edad, contar con capacidad legal para obligarse en términos de este contrato y ser la persona responsable de la organización del evento denominado ${f('evento', 'tipo y nombre del evento')}, a celebrarse el día ${f('fecha', 'fecha')} en ${f('lugar', 'dirección / salón / recinto')}.` },
+    { t: 'p', x: 'III. Ambas Partes declaran conocer el alcance de las obligaciones que aquí se establecen y manifiestan su consentimiento libre de vicios para obligarse conforme a las siguientes:' },
+
+    { t: 'h', x: 'CLÁUSULAS' },
+    { t: 'p', x: 'PRIMERA. OBJETO DEL CONTRATO. EL PRESTADOR se obliga a proporcionar a EL CLIENTE los servicios de cobertura fotográfica y/o de video, así como, en su caso, el módulo de Robot LED, Cabina 360, Dron DJI Air 3S o batucada contratado, para el evento señalado en la Declaración II, en la fecha, horario y lugar ahí indicados, conforme al paquete de servicios y Anexo/Pedido que forma parte integral de este contrato.' },
+    ...(FOR ? [{ t: 'p', x: 'EVENTO FORÁNEO. Las Partes reconocen que el evento objeto de este contrato se realiza a más de 60 (sesenta) kilómetros de San Juan del Río, Querétaro, por lo que se trata de un evento foráneo. Para eventos foráneos EL PRESTADOR ofrece únicamente el Paquete de Fotobook y Video — portada acolchonada, descrito en el Anexo A. Conforme a la Cláusula Vigésima Primera, los viáticos (transporte, hospedaje y alimentación del Personal de Servicio) se cotizan por separado: EL PRESTADOR informará el importe total por escrito antes de firmar su parte, y solo se suma al Anexo/Pedido si EL CLIENTE lo acepta.' }] : []),
+    { t: 'p', x: 'SEGUNDA. EQUIPO DE TRABAJO. Para efectos de este contrato, se entiende por “Equipo de Trabajo” todo bien mueble, mecánico, eléctrico o electrónico que EL PRESTADOR traslade e instale en el lugar del evento para la ejecución del servicio, incluyendo de manera enunciativa mas no limitativa:' },
+    { t: 'ul', x: [
+      'Cámaras fotográficas y de video, lentes, y accesorios de captura.',
+      'Equipo de iluminación, flashes, luces de pista y controladores de luz.',
+      'Cabina de fotografía 360°.',
+      'Robot LED (brazo robótico fotográfico/videográfico).',
+      'Sanquero (máquina de humo/CO2 y efectos especiales).',
+      'Cabezón y/o botarga (personaje de entretenimiento).',
+      'Tambores, cajas, repiques y demás instrumentos de percusión, así como vestuario y accesorios utilizados en el módulo de batucada.',
+      'Dron y equipo de fotografía/video aéreo, incluyendo baterías, controles y accesorios.',
+      'Bocinas, consolas de audio, pantallas, cableado, estructuras, trípodes y demás mobiliario técnico complementario.',
+    ]},
+    { t: 'p', x: 'TERCERA. PERSONAL DE SERVICIO. Se entiende por “Personal de Servicio” o “Staff” a todas las personas designadas por EL PRESTADOR para operar el Equipo de Trabajo y ejecutar el servicio contratado, ya sean fotógrafos, videógrafos, técnicos, operadores de cabina, operadores de robot LED, operadores o pilotos de dron, personal que porte cabezón o botarga, percusionistas y/o bailarines del módulo de batucada, y personal de apoyo logístico en general.' },
+    { t: 'p', x: 'CUARTA. SERVICIO PROFESIONAL. EL PRESTADOR se compromete a ejecutar el servicio contratado bajo los siguientes estándares:' },
+    { t: 'ul', x: [
+      'Estándar de calidad y conducta. El Personal de Servicio asistirá al evento con puntualidad, en condiciones adecuadas de higiene y presentación para un evento social, deportivo o cultural, y con un trato respetuoso hacia EL CLIENTE, sus invitados y demás proveedores presentes en el evento.',
+      'Reemplazo de personal. En caso de que, por causa de fuerza mayor, enfermedad o cualquier otro impedimento, alguno de los integrantes originalmente designados del Personal de Servicio no pueda asistir al evento, EL PRESTADOR se obliga a gestionar su reemplazo con personal de capacitación, experiencia y perfil profesional equivalente, a fin de garantizar la correcta ejecución del servicio contratado.',
+      'Derecho a limitar o suspender el servicio por condiciones inseguras o no profesionales. Cuando el Personal de Servicio, a su criterio razonable, considere que las condiciones del lugar, del evento o de los asistentes representan un riesgo para su integridad física, para la seguridad del Equipo de Trabajo, o impiden la correcta ejecución profesional del servicio, EL PRESTADOR podrá limitar, condicionar o suspender temporalmente la prestación del servicio, sin que ello constituya incumplimiento de este contrato, en los términos previstos en la Cláusula Octava (Protocolo ante riña o alteración del orden).',
+    ]},
+    { t: 'p', x: 'QUINTA. OBLIGACIONES DE EL CLIENTE. EL CLIENTE se obliga a:' },
+    { t: 'ul', x: [
+      'Proporcionar un espacio adecuado, techado, con suministro eléctrico suficiente y estable, y con condiciones de seguridad razonables para el correcto funcionamiento del Equipo de Trabajo.',
+      'Gestionar y cubrir, en su caso, los permisos de acceso, uso de espacio y logística ante el salón, recinto o autoridad correspondiente.',
+      'Informar previamente a sus invitados y proveedores sobre la presencia del Equipo de Trabajo y del Personal de Servicio, así como de las restricciones necesarias para su cuidado.',
+      'Designar, cuando el organizador lo considere necesario, personal de seguridad o control de invitados, particularmente en eventos con venta o consumo de bebidas alcohólicas.',
+      'Informar a EL PRESTADOR sobre cualquier restricción de vuelo, cercanía a aeropuertos, zonas de espacio aéreo restringido, o normativa del recinto que pueda impedir o limitar el uso de dron, cuando este forme parte del servicio contratado.',
+    ]},
+
+    { t: 'h', x: 'CLÁUSULAS DE PROTECCIÓN AL EQUIPO Y AL PERSONAL' },
+    { t: 'p', x: 'SEXTA. RESPONSABILIDAD POR DAÑOS AL EQUIPO DE TRABAJO. EL CLIENTE asume la responsabilidad de cubrir el costo total de reparación o, en su caso, reposición a valor de reemplazo nuevo, de cualquier daño parcial o total que sufra el Equipo de Trabajo (cámaras, luces, flashes, cabina 360°, robot LED, sanquero, cabezón, botarga, instrumentos de percusión de batucada, dron y equipo de video aéreo, o cualquier otro bien descrito en la Cláusula Segunda), cuando dicho daño sea ocasionado por:' },
+    { t: 'ul', x: [
+      'Invitados, familiares, proveedores o cualquier tercero presente en el evento por invitación o gestión de EL CLIENTE.',
+      'Riñas, altercados, empujones o cualquier alteración del orden entre asistentes al evento.',
+      'El uso indebido, manipulación o interferencia de terceros con el Equipo de Trabajo sin autorización del Personal de Servicio.',
+    ]},
+    { t: 'p', x: 'Lo anterior no aplicará cuando el daño sea imputable directamente a negligencia, dolo o mal manejo por parte del propio Personal de Servicio de EL PRESTADOR, caso en el cual la responsabilidad corresponderá a este último.' },
+    { t: 'p', x: 'SÉPTIMA. RESPONSABILIDAD POR AGRESIÓN FÍSICA AL PERSONAL. EL CLIENTE asume la responsabilidad, incluyendo la civil y, en su caso, la obligación de indemnización, por cualquier agresión física, verbal con contacto, o acto de violencia que un invitado, familiar, proveedor o tercero presente en el evento cometa en contra de cualquier integrante del Personal de Servicio de EL PRESTADOR (fotógrafos, videógrafos, técnicos, operadores de cabina, de robot LED o de dron, personal que porte cabezón o botarga, y percusionistas o bailarines del módulo de batucada), cuando dicha agresión se origine dentro del evento contratado y no haya sido provocada por el propio Personal de Servicio.' },
+    { t: 'p', x: 'Dicha responsabilidad incluye, sin limitarse a: gastos médicos de atención inmediata, honorarios legales derivados de la denuncia correspondiente, y cualquier indemnización que en derecho proceda a favor del integrante del Personal de Servicio afectado.' },
+    { t: 'p', x: 'OCTAVA. PROTOCOLO ANTE RIÑA O ALTERACIÓN DEL ORDEN. En caso de presentarse una riña, pelea, agresión física entre asistentes o cualquier situación que, a criterio razonable del Personal de Servicio presente, ponga en riesgo la integridad física del personal o la seguridad del Equipo de Trabajo, EL PRESTADOR y su Personal de Servicio quedan facultados, sin que ello constituya incumplimiento de este contrato, para:' },
+    { t: 'ul', x: [
+      'Suspender temporalmente la operación del Equipo de Trabajo y resguardarlo en un lugar seguro dentro o fuera del recinto.',
+      'Retirar al Personal de Servicio de la zona de riesgo hasta que el orden sea restablecido por EL CLIENTE, el organizador del evento o el personal de seguridad del recinto.',
+      'Dar por terminada la cobertura del servicio de manera anticipada si la situación de riesgo persiste o se repite, en cuyo caso se cobrará el servicio prestado hasta ese momento y los gastos comprobables, y se devolverá la diferencia, si la hay.',
+    ]},
+    { t: 'p', x: 'EL PRESTADOR notificará a EL CLIENTE o a la persona de contacto designada tan pronto como sea razonablemente posible sobre la suspensión o retiro del servicio conforme a esta cláusula.' },
+    { t: 'p', x: 'NOVENA. EXCLUSIÓN DE RESPONSABILIDAD DE EL PRESTADOR. EL PRESTADOR no será responsable por la falta de cobertura, fallas técnicas o retiro del Equipo de Trabajo y del Personal de Servicio cuando estos deriven de las situaciones descritas en las Cláusulas Sexta, Séptima y Octava, ni por hechos de terceros ajenos a su control, caso fortuito o fuerza mayor.' },
+
+    { t: 'h', x: 'OTRAS CONDICIONES DEL SERVICIO' },
+    { t: 'p', x: 'DÉCIMA. HORAS DE COBERTURA Y TIEMPO EXTRA. El servicio contratado incluye la duración u horario de cobertura que se indique en el Anexo/Pedido correspondiente. En caso de que, por causas imputables a EL CLIENTE (retraso en el inicio del evento, cambios de última hora, extensión de la fiesta, entre otras), se requiera que el Personal de Servicio permanezca en el evento más tiempo del contratado, dicho tiempo adicional se cobrará por hora o fracción, conforme al precio de lista vigente de EL PRESTADOR. EL PRESTADOR no está obligado a extender la cobertura del servicio sin el acuerdo o pago previo del tiempo adicional correspondiente.' },
+    { t: 'p', x: 'DÉCIMA PRIMERA. FALLAS TÉCNICAS Y ENTREGA PARCIAL DEL MATERIAL. EL CLIENTE reconoce que el Equipo de Trabajo, al ser de naturaleza electrónica, puede presentar fallas técnicas ajenas a la voluntad de EL PRESTADOR (por ejemplo, fallas de audio, de video o de cualquier otro componente) durante la prestación del servicio. En estos casos aplicará lo siguiente:' },
+    { t: 'ul', x: [
+      'Como regla general, EL PRESTADOR únicamente cobrará a EL CLIENTE por el material que efectivamente le sea entregado; no se cobrará por aquella parte del servicio que, por falla técnica, no pueda entregarse.',
+      'Si, derivado de una falla técnica, EL PRESTADOR y EL CLIENTE acuerdan reconstruir o complementar el material afectado (por ejemplo, sustituir audio faltante por música de fondo u otro recurso técnico equivalente) y dicho material reconstruido es efectivamente entregado a EL CLIENTE, este se cobrará al 85% (ochenta y cinco por ciento) del valor de lista vigente al momento de la entrega.',
+      'Si no se llega a un acuerdo de reconstrucción, o si el material afectado finalmente no se entrega, EL CLIENTE únicamente cubrirá el costo correspondiente al material que sí le haya sido entregado, sin cargo alguno por la parte no entregada.',
+    ]},
+    { t: 'p', x: 'DÉCIMA SEGUNDA. FORMA DE PAGO. El costo del servicio corresponderá al paquete contratado por EL CLIENTE, mismo que se detalla en el Anexo/Pedido que forma parte integral de este contrato, incluyendo precio, monto y fecha de cada pago. Como política general, EL PRESTADOR maneja los pagos conforme al tipo de paquete contratado:' },
+    { t: 'ul', x: [
+      ...(FOR ? ['Paquete de Fotobook y Video — portada acolchonada (evento foráneo): $16,000.00 en 3 (tres) pagos: $5,500.00, $5,500.00 y $5,000.00.',
+        'Viáticos por evento foráneo: importe cotizado por EL PRESTADOR, que se suma al total y se cubre en los términos y plazos indicados en el calendario de pagos del Anexo/Pedido (Cláusula Vigésima Primera).']
+      : ['Paquete de Fotografía y Video: en 4 (cuatro) pagos.',
+        'Paquete de Fotobook y Video (portada lisa o portada acolchonada): en 3 (tres) pagos.']),
+      'Cualquier servicio extra a la fotografía y video se dará un anticipo para formalizar y el día del evento se liquidará conforme se va cubriendo en el servicio.',
+      'Los precios de este contrato y de su Anexo A no incluyen el Impuesto al Valor Agregado (IVA). Si EL CLIENTE requiere factura (CFDI), se adicionará el 16% (dieciséis por ciento) de IVA sobre el importe total del servicio, después de aplicar cualquier descuento.',
+      'Cualquier descuento que EL PRESTADOR otorgue a EL CLIENTE se hará constar, con su monto y motivo, en el Anexo/Pedido firmado por ambas Partes; a falta de ello, aplican los precios de lista vigentes.',
+    ]},
+    { t: 'p', x: 'El calendario y monto específico de cada pago se establecerá en el Anexo/Pedido correspondiente al paquete contratado por EL CLIENTE, conforme a la descripción detallada de paquetes y servicios que se adjunta como Anexo A al presente contrato.' },
+    { t: 'p', x: 'DÉCIMA TERCERA. SERVICIOS OPCIONALES ADICIONALES. EL PRESTADOR ofrece, además de los paquetes base descritos en el Anexo A, una serie de servicios opcionales adicionales (tales como foto de firmas, lonas de bienvenida, renta de cabina 360°, letreros LED, servilleteros temáticos, invitaciones, personalización de etiquetas autoadheribles, video musical de semblanza, presentación en video con voz de locutor, y demás servicios listados en el Anexo A) mismos que EL CLIENTE podrá contratar de manera independiente y por un costo adicional al del paquete base.' },
+    { t: 'p', x: 'Queda expresamente pactado que dichos servicios opcionales no forman parte del costo base de los paquetes de Fotografía y Video o de Fotobook y Video, por lo que la decisión de EL CLIENTE de no contratar alguno o ninguno de ellos no generará descuento, bonificación ni reducción alguna sobre el costo total del paquete efectivamente contratado.' },
+    { t: 'p', x: 'DÉCIMA CUARTA. PLAZO PARA LIQUIDAR EL SALDO. El último pago se cubre al recibir el material terminado. EL PRESTADOR avisará a EL CLIENTE cuando esté listo. Si EL CLIENTE no lo recoge ni lo liquida dentro de los 45 (cuarenta y cinco) días naturales siguientes a ese aviso, las Partes acordarán por escrito una nueva fecha de pago y entrega. El precio pactado no aumentará sin el acuerdo de EL CLIENTE.' },
+    { t: 'p', x: 'DÉCIMA QUINTA. CANCELACIONES Y REPROGRAMACIONES. EL CLIENTE puede revocar su consentimiento sin costo dentro de los 5 (cinco) días hábiles siguientes a la firma, mediante aviso por escrito (incluido WhatsApp), y recibirá la devolución de lo pagado, salvo cuando el servicio deba prestarse a 10 (diez) días hábiles o menos de la fecha de contratación. Después de ese plazo, EL PRESTADOR solo podrá retener los gastos efectivamente realizados y comprobables y el trabajo ya entregado, y devolverá la diferencia en un máximo de 10 (diez) días hábiles. Si cancela EL PRESTADOR por causa que le sea imputable, devolverá todo lo recibido, sin perjuicio de los derechos de EL CLIENTE. Las reprogramaciones están sujetas a la disponibilidad de EL PRESTADOR; cualquier cargo se informará y acordará por escrito antes de aplicarse.' },
+    { t: 'p', x: 'DÉCIMA SEXTA. CASO FORTUITO O FUERZA MAYOR. Ninguna de las Partes será responsable por el incumplimiento total o parcial de sus obligaciones cuando este derive de caso fortuito o fuerza mayor. En estos supuestos, la responsabilidad de EL PRESTADOR se limitará, como máximo, a la devolución de las cantidades pagadas por servicios efectivamente no prestados.' },
+    { t: 'p', x: 'DÉCIMA SÉPTIMA. DERECHOS DE AUTOR. El material fotográfico y de video generado durante el evento es propiedad intelectual de EL PRESTADOR, en su calidad de autor y creador de dicho material. EL CLIENTE recibe una licencia de uso personal y no comercial sobre el material que le sea entregado.' },
+    { t: 'p', x: `DÉCIMA OCTAVA. USO DE IMÁGENES PARA PUBLICIDAD. EL PRESTADOR conserva los derechos que la ley le reconoce como autor del material. El uso del material para publicidad, redes sociales, sitio web o portafolio de EL PRESTADOR es opcional y no afecta el precio ni la calidad del servicio. Decisión de EL CLIENTE: ${f('publicidad', 'elige sí o no en el paso 2')}.` },
+    { t: 'p', x: 'La autorización de EL CLIENTE comprende solo su propia imagen y la exhibición de la obra que encargó. Para publicar la imagen de otras personas identificables, EL PRESTADOR pedirá su permiso. EL CLIENTE puede retirar su autorización en cualquier momento por los medios de contacto de este contrato, y EL PRESTADOR retirará las publicaciones que controle en un máximo de 5 (cinco) días hábiles.' },
+    { t: 'p', x: 'EL CLIENTE avisará a sus invitados que habrá fotografía y video. Cualquier persona que aparezca puede pedir a EL PRESTADOR que retire una publicación.' },
+    { t: 'p', x: 'Imágenes de menores de edad. La firma de este contrato no autoriza publicar la imagen de ninguna persona menor de edad. Para hacerlo se requiere un formato aparte, firmado por su madre, padre o tutor, y la opinión de la niña, niño o adolescente. No se publicarán su nombre completo, escuela, domicilio ni datos que permitan localizarle.' },
+    { t: 'p', x: 'DÉCIMA NOVENA. ENTREGA DE MATERIAL. EL PRESTADOR entregará el material final editado en un plazo máximo de 30 (treinta) días hábiles posteriores al evento, contra el último pago, en el formato acordado en el Anexo/Pedido correspondiente.' },
+    { t: 'p', x: 'VIGÉSIMA. RESGUARDO Y RESPALDO DEL MATERIAL. EL PRESTADOR conservará una copia de respaldo del material fotográfico y de video entregado a EL CLIENTE por un periodo de 3 meses contados a partir de la fecha de entrega, transcurrido el cual no tendrá obligación de conservar dicho respaldo. Dentro de dicho periodo, en caso de que EL CLIENTE requiera una copia adicional o de reposición del material (por pérdida, daño o extravío de la memoria entregada), EL PRESTADOR podrá proporcionarla previo pago de un cargo por reproducción y entrega, conforme al precio de lista vigente de EL PRESTADOR.' },
+    { t: 'p', x: 'VIGÉSIMA PRIMERA. VIÁTICOS. Cuando el servicio se preste a más de 60 (sesenta) kilómetros de San Juan del Río, Querétaro, los viáticos (transporte, hospedaje y alimentación del Personal de Servicio) se cotizan aparte. EL PRESTADOR informará por escrito su importe total antes de firmar su parte y de recibir cualquier pago. Si EL CLIENTE no acepta por escrito ese importe, este contrato no surte efectos ni genera cargo alguno. No se cobrará ninguna cantidad por viáticos que no conste en el Anexo/Pedido aceptado.' },
+    { t: 'p', x: 'VIGÉSIMA SEGUNDA. OPERACIÓN DE DRON Y ESPACIO AÉREO. Cuando el servicio contratado incluya tomas aéreas con dron, EL CLIENTE reconoce que dicha operación está sujeta a la normatividad de aeronáutica civil aplicable (incluyendo, en su caso, las disposiciones de la Agencia Federal de Aviación Civil y las restricciones de espacio aéreo del lugar del evento), conforme a la obligación de información señalada en la Cláusula Quinta. EL PRESTADOR podrá suspender, limitar o cancelar el uso del dron, sin que ello constituya incumplimiento de este contrato ni genere responsabilidad alguna a su cargo, cuando las condiciones climáticas, de espacio aéreo, de seguridad, o cualquier restricción normativa no permitan una operación segura y conforme a la ley.' },
+    { t: 'p', x: 'VIGÉSIMA TERCERA. PROTECCIÓN DE DATOS PERSONALES. EL PRESTADOR usará los datos personales de EL CLIENTE y el material del evento para prestar el servicio contratado y facturarlo. Cualquier uso publicitario requiere la autorización opcional de la Cláusula Décima Octava. El aviso de privacidad se resume en la Cláusula Trigésima.' },
+    { t: 'p', x: 'VIGÉSIMA CUARTA. DOMICILIOS PARA NOTIFICACIONES. Para efectos del presente contrato, las Partes señalan los siguientes domicilios y datos de contacto para oír y recibir notificaciones:' },
+    { t: 'ul', x: [
+      `EL PRESTADOR: Domicilio ${P.domicilio}. Teléfono ${P.telefono}.${P.correo ? ` Correo electrónico ${P.correo}.` : ''}`,
+      `EL CLIENTE: Domicilio ${f('domicilio', 'domicilio')}. Teléfono ${f('telefono', 'teléfono')}. Correo electrónico ${f('correo', 'correo electrónico')}.`,
+    ]},
+    { t: 'p', x: 'Cualquier cambio a los domicilios o datos de contacto aquí señalados deberá notificarse por escrito a la otra Parte; en tanto no se realice dicha notificación, las comunicaciones dirigidas a los domicilios señalados en esta cláusula surtirán plenos efectos legales.' },
+    { t: 'p', x: 'VIGÉSIMA QUINTA. RESCISIÓN POR INCUMPLIMIENTO. Con independencia de las causales específicas de suspensión o terminación ya previstas en las Cláusulas Cuarta, Octava y Décima Quinta de este contrato, cualquiera de las Partes podrá dar por rescindido anticipadamente el presente contrato cuando la otra incurra en un incumplimiento grave de sus obligaciones, siempre que dicho incumplimiento no sea subsanado dentro de los 5 (cinco) días naturales siguientes a que la parte afectada lo notifique por escrito a la parte incumplida.' },
+    { t: 'p', x: 'VIGÉSIMA SEXTA. MODIFICACIONES AL CONTRATO. Cualquier modificación, adición o cambio a los términos del presente contrato o de sus anexos deberá realizarse por escrito y contar con la firma de ambas Partes para surtir efectos. Ningún acuerdo verbal, ni comunicación por medios electrónicos informales (mensajes de texto, llamadas telefónicas, redes sociales, entre otros), modificará los términos aquí pactados, salvo que sea confirmado por escrito conforme a lo aquí señalado.' },
+    { t: 'p', x: 'VIGÉSIMA SÉPTIMA. INTEGRACIÓN DEL ACUERDO Y DIVISIBILIDAD. El presente contrato, junto con sus anexos (incluyendo el Anexo A y el Anexo/Pedido correspondiente al paquete contratado), constituye el acuerdo íntegro entre las Partes respecto del servicio contratado, y deja sin efecto cualquier negociación, propuesta o entendimiento previo entre ellas sobre la misma materia. En caso de que alguna cláusula de este contrato sea declarada nula, inválida o inexigible por autoridad competente, dicha declaración no afectará la validez ni exigibilidad de las demás cláusulas, las cuales permanecerán en pleno vigor y efecto.' },
+    { t: 'p', x: 'VIGÉSIMA OCTAVA. JURISDICCIÓN. Para la interpretación y cumplimiento del presente contrato, las Partes se someten a las leyes aplicables y a los tribunales competentes de San Juan del Río, Querétaro, renunciando a cualquier otro fuero que pudiera corresponderles por razón de su domicilio presente o futuro.' },
+    { t: 'p', x: 'VIGÉSIMA NOVENA. IDENTIFICACIÓN Y FIRMA ELECTRÓNICA. EL PRESTADOR podrá cotejar la identificación oficial de EL CLIENTE en persona o por videollamada. No pedirá que se la envíe ni conservará fotografías o copias de ella; solo anotará la fecha y el resultado del cotejo. Las Partes reconocen que la firma que EL CLIENTE realiza con su dedo o puntero en el sitio web de EL PRESTADOR expresa su consentimiento, en términos de los artículos 1803 y 1834 bis del Código Civil Federal y demás disposiciones aplicables.' },
+    ...(() => {
+      const a = avisoPrivacidad();
+      return [{ t: 'p', x: `${a.titulo} ${a.intro}` }, { t: 'ul', x: a.puntos }];
+    })(),
+    { t: 'p', x: `Leído que fue el presente contrato y enteradas las Partes de su contenido y alcance legal, lo firman de conformidad en la ciudad de San Juan del Río, Querétaro: EL CLIENTE el día ${f('fechaFirma', 'fecha de firma')} y EL PRESTADOR el día ${f('fechaFirmaPrestador', 'pendiente de firma de EL PRESTADOR')}. El presente contrato surte plenos efectos a partir de que ambas Partes lo han firmado.` },
+
+    { t: 'h', x: 'ANEXO A — DESCRIPCIÓN DE PAQUETES Y SERVICIOS' },
+    { t: 'p', x: 'El presente Anexo A forma parte integral del Contrato de Prestación de Servicios y describe el contenido, entregables y forma de pago de los paquetes y servicios ofrecidos por EL PRESTADOR.' },
+    ...PAQS.flatMap((p, i) => [
+      { t: 'p', x: `${i + 1}. ${p.nombre.toUpperCase()} — ${dinero(p.precio)} MXN`, bold: true },
+      { t: 'ul', x: [...p.incluye, ...p.pagos.map((x) => `Forma de pago: ${x}`)] },
+    ]),
+    { t: 'p', x: `${PAQS.length + 1}. SERVICIOS OPCIONALES ADICIONALES`, bold: true },
+    { t: 'p', x: 'Los siguientes servicios no están incluidos en el costo base de los paquetes y se cobran de forma adicional; no contratarlos no genera descuento sobre el paquete base (Cláusula Décima Tercera):' },
+    { t: 'ul', x: EXTS.flatMap((g) => g.items.map((s) =>
+      `${s.nombre}: ${s.precio == null ? 'precio según cotización' : dinero(s.precio) + (s.unidad === 'piezas' ? ' por pieza' : '')}`)) },
+    { t: 'p', x: 'Precios en pesos mexicanos (MXN), sin IVA; si EL CLIENTE requiere factura se adiciona el 16% de IVA. Sujetos a actualización; aplica la lista de precios vigente al momento de la contratación.' },
+  ];
+}
+
+return { PRESTADOR, IVA, REGIMENES, USOS_CFDI, PAQUETES, EXTRAS, avisoPrivacidad, calcular, dinero, contrato };
+})();
+// Contrato anterior a 2027: solo se usa para terminar contratos que el cliente ya había firmado con ese texto.
+const M_contratoV1 = await (async () => {
+// Texto del contrato y catálogo de servicios.
+// Fuente: Contrato_Fotografia_Video_Eventos.docx (incluye Anexo A).
+// Si cambian precios o cláusulas, actualizar aquí: la página y el PDF firmado se generan de este archivo.
+
+const PRESTADOR = {
+  marca: 'AM Medinas',
+  titular: 'Armando Medina Romero',         // Nombre completo del titular, tal como aparece en tu INE
+  domicilio: 'Calzada de Guadalupe #60, Col. Quintas de Guadalupe, San Juan del Río, Querétaro', // Agrega el C.P. si lo quieres en el contrato
+  telefono: '427 277 7193',
+  correo: 'mera_kx@hotmail.com',            // Correo del negocio
+  whatsapp: '524272777193',
+  // Opcional: tu firma escaneada en PNG con fondo transparente o blanco, p. ej. 'assets/img/firma-prestador.png'.
+  // Si la pones, tu parte del PDF aparece ya firmada.
+  firma: '',
+  // PIN para entrar a la página del prestador (firmar.html). NO pongas el PIN aquí: abre firmar.html,
+  // elige "Configurar PIN" y pega aquí el código que te da la página.
+  pinHash: '',
+};
+
+const IVA = 0.16; // Se agrega solo si EL CLIENTE requiere factura
+
+const REGIMENES = [
+  ['605', '605 · Sueldos y salarios e ingresos asimilados'],
+  ['612', '612 · Personas físicas con actividades empresariales y profesionales'],
+  ['626', '626 · Régimen Simplificado de Confianza (RESICO)'],
+  ['606', '606 · Arrendamiento'],
+  ['616', '616 · Sin obligaciones fiscales'],
+  ['601', '601 · General de Ley Personas Morales'],
+  ['603', '603 · Personas Morales con Fines no Lucrativos'],
+];
+const USOS_CFDI = [
+  ['G03', 'G03 · Gastos en general'],
+  ['S01', 'S01 · Sin efectos fiscales'],
+  ['CP01', 'CP01 · Pagos'],
+];
+
+const PAQUETES = [
+  {
+    id: 'mini', nombre: 'Paquete Mini', precio: 7000,
+    incluye: ['Cobertura fotográfica del evento', 'Archivos digitales (contenido exacto según cotización)', '1 cámara de fotografía y 1 cámara de video, cada una con su fotógrafo o camarógrafo (equipos adicionales: $2,500.00 c/u)'],
+    pagos: ['Montos y fechas según la cotización de EL PRESTADOR'],
+  },
+  {
+    id: 'fyv', nombre: 'Paquete de Fotografía y Video', precio: 9000,
+    incluye: ['Hasta 300 fotografías 4×6"', '2 ampliaciones 11×14" sin marco', '1 ampliación 16×20" con marco',
+      'Video clip musical opcional sin costo y cobertura de video', 'Memoria con archivos de foto y video', '1 cámara de fotografía y 1 cámara de video, cada una con su fotógrafo o camarógrafo (equipos adicionales: $2,500.00 c/u)'],
+    pagos: ['Pago 1, anticipo para apartar tu fecha: $2,500.00', 'Pago 2, el día del evento: $2,500.00',
+      'Pago 3, a los 10 días hábiles después del evento: $2,000.00',
+      'Pago 4, al entregar el material (se liquida): $2,000.00'],
+  },
+  {
+    id: 'fblisa', nombre: 'Paquete de Fotobook y Video — portada lisa', precio: 13500,
+    incluye: ['Fotobook 12×12" editado según temática, 250 fotografías', 'Caja de resguardo y portada lisa',
+      '2 ampliaciones 11×14" sin marco', '1 ampliación 16×20" con marco',
+      'Video clip musical opcional sin costo', 'Memoria con archivos de foto y video', '1 cámara de fotografía y 1 cámara de video, cada una con su fotógrafo o camarógrafo (equipos adicionales: $2,500.00 c/u)'],
+    pagos: ['Pago 1, anticipo para apartar tu fecha: $5,000.00', 'Pago 2, el día del evento: $5,000.00',
+      'Pago 3, al entregar el material (se liquida): $3,500.00'],
+  },
+  {
+    id: 'fbacol', nombre: 'Paquete de Fotobook y Video — portada acolchonada', precio: 15000,
+    incluye: ['Fotobook 12×12" editado al gusto, 250 fotografías', 'Caja de resguardo y portada acolchonada',
+      '2 ampliaciones 11×14" con marco', '1 ampliación 20×24" con marco',
+      'Video clip musical opcional sin costo', '3 memorias con archivos de foto y video', '1 cámara de fotografía y 1 cámara de video, cada una con su fotógrafo o camarógrafo (equipos adicionales: $2,500.00 c/u)'],
+    pagos: ['Pago 1, anticipo para apartar tu fecha: $5,000.00', 'Pago 2, el día del evento: $5,000.00',
+      'Pago 3, al entregar el material (se liquida): $5,000.00'],
+  },
+  {
+    id: 'fbacolfor', nombre: 'Paquete de Fotobook y Video — portada acolchonada (evento foráneo)', precio: 16000,
+    incluye: ['Fotobook 12×12" editado al gusto, 250 fotografías', 'Caja de resguardo y portada acolchonada',
+      '2 ampliaciones 11×14" con marco', '1 ampliación 20×24" con marco',
+      'Video clip musical opcional sin costo', '3 memorias con archivos de foto y video', '1 cámara de fotografía y 1 cámara de video, cada una con su fotógrafo o camarógrafo (equipos adicionales: $2,500.00 c/u)'],
+    pagos: ['Pago 1, anticipo para apartar tu fecha: $5,500.00', 'Pago 2, el día del evento: $5,500.00',
+      'Pago 3, al entregar el material (se liquida): $5,000.00'],
+  },
+];
+
+// precio: número = precio fijo; null = se cotiza. unidad: si existe, se pide cantidad.
+const EXTRAS = [
+  { grupo: 'Animación', items: [
+    { id: 'cabina360', nombre: 'Cabina 360°', precio: null, unidad: 'horas' },
+    { id: 'robot', nombre: 'Robot LED', precio: null },
+    { id: 'cuerda', nombre: 'Show de cuerda LED', precio: null },
+    { id: 'batucada', nombre: 'Batucada con Bebote', precio: null },
+    { id: 'cabezon', nombre: 'Cabezón', precio: null },
+    { id: 'monja', nombre: 'Botarga Monja Loca', precio: null },
+    { id: 'atuendos', nombre: 'Atuendos y accesorios para amenizar', precio: null },
+    { id: 'cantaritos', nombre: 'Cantaritos tequileros', precio: null },
+  ]},
+  { grupo: 'Foto, video y dron', items: [
+    { id: 'camvideo', nombre: 'Cámara de video adicional con camarógrafo (hasta 3 extra, 4 en total)', precio: 2500, unidad: 'cámaras', max: 3 },
+    { id: 'camfoto', nombre: 'Cámara de fotos adicional con fotógrafo (hasta 2 extra, 3 en total)', precio: 2500, unidad: 'cámaras', max: 2 },
+    { id: 'dron', nombre: 'Tomas aéreas con dron DJI Air 3S', precio: null },
+    { id: 'presentacion', nombre: 'Presentación en video con voz de locutor', precio: 1800 },
+    { id: 'semblanza', nombre: 'Video musical de semblanza con felicitaciones', precio: 1300 },
+    { id: 'firmas20', nombre: 'Foto de firmas 20×30" con marco', precio: 2700 },
+    { id: 'firmas24', nombre: 'Foto de firmas 24×27" con marco', precio: 3000 },
+    { id: 'documental', nombre: 'Documental (realización y edición)', precio: null },
+    { id: 'videoclip', nombre: 'Video clip musical para agrupaciones y artistas', precio: null },
   ]},
   { grupo: 'Efectos y decoración', items: [
     { id: 'letreros', nombre: 'Letreros LED (desde)', precio: 1300 },
@@ -702,9 +1022,10 @@ function calcular(pedido, { precios = {}, descuento = null } = {}) {
   let subtotal = 0;
   let porCotizar = 0;
   if (paq) { lineas.push({ id: paq.id, texto: paq.nombre, importe: paq.precio, tipo: 'paquete' }); subtotal += paq.precio; }
-  for (const [id, qty] of pedido.extras || []) {
+  for (let [id, qty] of pedido.extras || []) {
     const s = todos.find((x) => x.id === id);
     if (!s) continue;
+    if (s.max) qty = Math.min(qty, s.max);
     const cant = s.unidad ? ` (${qty} ${s.unidad})` : '';
     let importe = s.precio == null ? null : s.precio * (s.unidad ? qty : 1);
     if (importe == null && precios[id] !== undefined && precios[id] !== '' && !Number.isNaN(Number(precios[id]))) importe = Number(precios[id]);
@@ -816,7 +1137,7 @@ function contrato(f) {
       'Cualquier descuento que EL PRESTADOR otorgue a EL CLIENTE se hará constar, con su monto y motivo, en el Anexo/Pedido firmado por ambas Partes; a falta de ello, aplican los precios de lista vigentes.',
     ]},
     { t: 'p', x: 'El calendario y monto específico de cada pago se establecerá en el Anexo/Pedido correspondiente al paquete contratado por EL CLIENTE, conforme a la descripción detallada de paquetes y servicios que se adjunta como Anexo A al presente contrato.' },
-    { t: 'p', x: 'DÉCIMA TERCERA. SERVICIOS OPCIONALES ADICIONALES. EL PRESTADOR ofrece, además de los paquetes base descritos en el Anexo A, una serie de servicios opcionales adicionales (tales como foto de firmas, lonas de bienvenida, renta de cabina 360°, letreros LED, servilleteros temáticos, invitaciones, personalización de etiquetas autoadheribles, video musical de semblanza, y demás servicios listados en el Anexo A) mismos que EL CLIENTE podrá contratar de manera independiente y por un costo adicional al del paquete base.' },
+    { t: 'p', x: 'DÉCIMA TERCERA. SERVICIOS OPCIONALES ADICIONALES. EL PRESTADOR ofrece, además de los paquetes base descritos en el Anexo A, una serie de servicios opcionales adicionales (tales como foto de firmas, lonas de bienvenida, renta de cabina 360°, letreros LED, servilleteros temáticos, invitaciones, personalización de etiquetas autoadheribles, video musical de semblanza, presentación en video con voz de locutor, y demás servicios listados en el Anexo A) mismos que EL CLIENTE podrá contratar de manera independiente y por un costo adicional al del paquete base.' },
     { t: 'p', x: 'Queda expresamente pactado que dichos servicios opcionales no forman parte del costo base de los paquetes de Fotografía y Video o de Fotobook y Video, por lo que la decisión de EL CLIENTE de no contratar alguno o ninguno de ellos no generará descuento, bonificación ni reducción alguna sobre el costo total del paquete efectivamente contratado.' },
     { t: 'p', x: 'DÉCIMA CUARTA. PLAZO PARA LIQUIDAR EL SALDO. EL CLIENTE contará con un plazo máximo de 30 (treinta) a 45 (cuarenta y cinco) días naturales (no hábiles), contados a partir de la fecha del evento, para cubrir el último pago y liquidar en su totalidad el costo del servicio. Transcurrido dicho plazo sin que se realice el pago correspondiente, EL PRESTADOR y EL CLIENTE deberán negociar nuevamente el valor del servicio, tomando como base el valor comercial actualizado vigente a la fecha en que dicho pago se realice.' },
     { t: 'p', x: 'DÉCIMA QUINTA. CANCELACIONES Y REPROGRAMACIONES. En caso de cancelación por parte de EL CLIENTE, el anticipo entregado no será reembolsable. Las reprogramaciones de fecha estarán sujetas a la disponibilidad de EL PRESTADOR y podrán generar un cargo adicional que se podrá negociar entre ambas partes.' },
@@ -974,6 +1295,7 @@ function valoresContrato(d, exp = {}) {
     domicilio: d.domicilio,
     telefono: d.telefono,
     correo: d.correo || 'no proporcionado',
+    publicidad: d.publicidad === 'si' ? 'SÍ AUTORIZA' : d.publicidad === 'no' ? 'NO AUTORIZA' : '',
     fechaFirma: fechaCorta(exp.firmadoEn || new Date()),
     fechaFirmaPrestador: exp.firmadoPrestadorEn ? fechaCorta(exp.firmadoPrestadorEn) : 'pendiente de firma de EL PRESTADOR',
   };
@@ -1025,7 +1347,7 @@ async function leerExpedienteDePdf(file) {
   if (!m) throw new Error('Este PDF no trae los datos para firmar. Usa el PDF que el cliente generó en la página de contratar (no la versión final ya firmada por ambas partes).');
   const exp = JSON.parse(deBase64(m[1]));
   window.AMM_FORANEO = !!exp.foraneo;   // contrato de evento foráneo: se regenera con sus cláusulas
-  if (exp.v !== 1 || !exp.datos || !exp.firmaCliente || !exp.ine) throw new Error('El PDF está incompleto o dañado. Pide al cliente que lo vuelva a generar.');
+  if (exp.v !== 1 || !exp.datos || !exp.firmaCliente) throw new Error('El PDF está incompleto o dañado. Pide al cliente que lo vuelva a generar.');
   return exp;
 }
 
@@ -1093,7 +1415,7 @@ async function generarPdf(exp, { final = false } = {}) {
   y += 20;
 
   // Contrato con los datos
-  for (const b of contrato((k) => valoresContrato(d, exp)[k])) {
+  for (const b of (exp.cv >= 2 ? contrato : M_contratoV1.contrato)((k) => valoresContrato(d, exp)[k])) {
     if (b.t === 'title') parrafo(b.x, { size: 13, bold: true, align: 'center', after: 1 });
     else if (b.t === 'subtitle') parrafo(b.x, { size: 10, bold: true, align: 'center', after: 5 });
     else if (b.t === 'h') { y += 2; parrafo(b.x, { size: 10.5, bold: true, after: 2.5 }); }
@@ -1191,11 +1513,12 @@ async function generarPdf(exp, { final = false } = {}) {
   doc.text(limpiar(d.cliente), M + colW / 2, lineaY + 10, { align: 'center', maxWidth: colW });
   doc.text(limpiar(PRESTADOR.titular ? `${PRESTADOR.titular} · ${PRESTADOR.marca}` : PRESTADOR.marca), xP + colW / 2, lineaY + 10, { align: 'center', maxWidth: colW });
   doc.setFontSize(8);
-  doc.text(limpiar(`Identificado con INE (Anexo B) · ${fechaCorta(exp.firmadoEn)}`), M + colW / 2, lineaY + 14, { align: 'center' });
+  doc.text(limpiar(`${exp.ine ? 'Identificado con INE (Anexo B) · ' : 'Firmado el '}${fechaCorta(exp.firmadoEn)}`), M + colW / 2, lineaY + 14, { align: 'center' });
   if (final) doc.text(limpiar(`Firmado el ${fechaCorta(exp.firmadoPrestadorEn)}`), xP + colW / 2, lineaY + 14, { align: 'center' });
   y = lineaY + 20;
   parrafo(`Firmado electrónicamente por EL CLIENTE desde el sitio web de ${PRESTADOR.marca} el ${fechaHora(exp.firmadoEn)}${final ? ` y por EL PRESTADOR el ${fechaHora(exp.firmadoPrestadorEn)}` : ''} · Folio ${exp.folio}`, { size: 8 });
 
+  if (exp.ine) {   // contratos anteriores a 2027, firmados con anexo de identificación
   // Anexo B: identificación oficial y cotejo de firma
   doc.addPage(); y = M;
   parrafo('ANEXO B — IDENTIFICACIÓN OFICIAL DE EL CLIENTE Y COTEJO DE FIRMA', { size: 10.5, bold: true, after: 2 });
@@ -1220,6 +1543,17 @@ async function generarPdf(exp, { final = false } = {}) {
   } else {
     parrafo('Cotejo de firma por EL PRESTADOR:   [   ] Coincide     [   ] No coincide (se solicitará aclaración a EL CLIENTE)', { size: 9 });
     parrafo('Nombre y firma de quien coteja: ______________________________________     Fecha: ________________', { size: 9 });
+  }
+
+  } else {
+  // Anexo B: cotejo de identificación y autorización de imagen
+  doc.addPage(); y = M;
+  parrafo('ANEXO B — COTEJO DE IDENTIFICACIÓN Y USO DE IMÁGENES', { size: 10.5, bold: true, after: 3 });
+  parrafo(`Uso publicitario (Cláusula Décima Octava): EL CLIENTE ${valoresContrato(d, exp).publicidad}.`, { size: 9.5, bold: true });
+  if (d.menor) parrafo(`El evento involucra a una persona menor de edad. Madre, padre o tutor: ${d.tutor}. Publicar su imagen requiere el formato de autorización para menores.`, { size: 9.5 });
+  parrafo('La identificación se coteja en persona o por videollamada. No se guarda copia (Cláusula Vigésima Novena).', { size: 9.5 });
+  if (final && exp.cotejo) parrafo(`Cotejo realizado por ${exp.cotejo.por}, el ${fechaHora(exp.cotejo.en)}: la identificación y la firma coinciden.`, { size: 9.5, bold: true });
+  else parrafo('Cotejo de EL PRESTADOR: pendiente.', { size: 9.5 });
   }
 
   // Pie de página
@@ -1392,12 +1726,12 @@ function mostrarRevision() {
     ${row('Fecha', fechaLarga(d.fecha) + (d.horario ? ` · ${d.horario}` : ''))}
     ${row('Lugar', d.lugar)}
     ${d.menor ? row('Menor de edad · tutor', d.tutor) : ''}
-    ${row('Uso publicitario', 'Autoriza (Cláusula Décima Octava)')}
+    ${row('Uso publicitario', exp.cv >= 2 ? (d.publicidad === 'si' ? 'SÍ autoriza (solo personas adultas)' : 'NO autoriza: no publiques este material') : 'Contrato anterior: pide permiso por separado antes de publicar')}
     ${row('Factura', f ? `Sí · ${f.rfc} · ${f.razon} · CP ${f.cp} · ${nombreRegimen(f.regimen)} · ${nombreUso(f.uso)} · ${f.correo}` : 'No requiere')}
     ${exp.pedido.notas ? row('Comentarios', exp.pedido.notas) : ''}`;
   $('#cotejo').innerHTML = `
-    <figure><img src="${exp.ine.frente.data}" alt="INE frente"><figcaption>INE · frente</figcaption></figure>
-    <figure><img src="${exp.ine.reverso.data}" alt="INE reverso"><figcaption>INE · reverso</figcaption></figure>
+    ${exp.ine ? `<figure><img src="${exp.ine.frente.data}" alt="INE frente"><figcaption>INE · frente</figcaption></figure>
+    <figure><img src="${exp.ine.reverso.data}" alt="INE reverso"><figcaption>INE · reverso</figcaption></figure>` : ''}
     <figure class="firma-cli"><img src="${exp.firmaCliente}" alt="Firma del cliente"><figcaption>Firma que hizo en el contrato</figcaption></figure>`;
   $('#cotejo-ok').checked = false;
 
@@ -1449,7 +1783,7 @@ function actualizar() {
   if ($('#costos-final').innerHTML !== html) $('#costos-final').innerHTML = html;
 
   const faltan = [];
-  if (!$('#cotejo-ok').checked) faltan.push('confirmar que la firma del cliente coincide con su INE');
+  if (!$('#cotejo-ok').checked) faltan.push('confirmar que cotejaste la identificación del cliente');
   if (c.porCotizar) faltan.push(`el precio de ${c.porCotizar} servicio(s) por cotizar`);
   if (descuento) {
     if (!(descuento.valor > 0)) faltan.push('la cantidad del descuento (o elige “Sin descuento”)');

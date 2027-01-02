@@ -76,7 +76,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;margin-top:28px}
   <header>
     <div class="brand">AM MEDINAS · FOTO Y VIDEO</div>
     <h1>Cabina <span>360</span></h1>
-    <p class="lead">Activa la cabina de tu evento en 3 pasos: tus datos, el estilo de tus fotos y videos, y la autorización. El día del evento, cada invitado se lleva sus 6 fotos tipo postal y su video 360 a su WhatsApp o los descarga a su celular. Publicarlos en Facebook o Instagram es opcional.</p>
+    <p class="lead">Activa la cabina de tu evento en 3 pasos: tus datos, el estilo de tus fotos y videos, y la autorización. El día del evento, cada invitado se lleva sus 2 fotos tipo postal y su video 360 a su WhatsApp o los descarga a su celular. Publicarlos en Facebook o Instagram es opcional.</p>
   </header>
 
   <nav class="steps" aria-label="Pasos">
@@ -148,7 +148,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;margin-top:28px}
       <div class="sig"><canvas id="sig"></canvas><span>Firma del cliente</span></div>
       <div style="text-align:right;margin-top:6px"><button class="btn" id="sigclr" style="padding:8px 14px;font-size:14px">Borrar firma</button></div>
     </div>
-    <label class="check"><input type="checkbox" id="acepto"> He leído y acepto el contrato.</label>
+    <label class="check"><input type="checkbox" id="acepto"> <span>He leído y acepto el contrato y el <a href="privacidad.html" target="_blank" rel="noopener">aviso de privacidad</a>.</span></label>
     <p class="err" id="e2"></p>
     <div class="btns"><button class="btn" id="b2">Atrás</button><button class="btn gold" id="enviar">Firmar y activar mi cabina</button></div>
   </section>
@@ -167,7 +167,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;margin-top:28px}
     </div>
   </section>
 
-  <footer>AM Medinas · San Juan del Río, Qro. · WhatsApp 427 277 7193 · <a href="https://www.facebook.com/sociales.alan" target="_blank" rel="noopener">Página de Facebook</a> · <a href="./">ammedinas.github.io/am-medinas</a></footer>
+  <footer>AM Medinas · San Juan del Río, Qro. · WhatsApp 427 277 7193 · <a href="https://www.facebook.com/sociales.alan" target="_blank" rel="noopener">Página de Facebook</a> · <a href="./">ammedinas.github.io/am-medinas</a><br>Armando Medina Romero · Calzada de Guadalupe 60, Col. Quintas de Guadalupe, San Juan del Río, Qro.<br><a href="privacidad.html">Aviso de privacidad</a> · <a href="terminos.html">Términos</a> · <a href="reembolsos.html">Cancelaciones</a> · <a href="cookies.html">Cookies</a></footer>
 </div>
 
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -348,21 +348,21 @@ CLÁUSULAS
 
 PRIMERA. OBJETO. EL PRESTADOR operará una cabina fotográfica 360 durante EL EVENTO, que captura fotografías y videos de los asistentes que voluntariamente la utilicen (en adelante "EL MATERIAL").
 
-SEGUNDA. ENTREGA Y AUTORIZACIÓN DE USO. EL MATERIAL se entrega a cada asistente al momento, para que lo guarde en WhatsApp o lo descargue a su equipo (descarga directa, Bluetooth, cable USB u otra forma de compartir de su celular). EL CLIENTE autoriza a EL PRESTADOR, de forma gratuita y por tiempo indefinido, a almacenar, editar y reproducir EL MATERIAL en el respaldo en la nube de EL PRESTADOR (Google Drive), en la Página de Facebook de AM Medinas y en su portafolio comercial. ${redes() ? `Por elección de EL CLIENTE, la cabina también ofrecerá publicar EL MATERIAL en sus redes sociales: ${[v('pagina') && 'Página de Facebook ' + v('pagina'), igUser() && 'Instagram @' + igUser()].filter(Boolean).join(' e ')}.` : 'EL CLIENTE eligió NO publicar EL MATERIAL en sus redes sociales; la cabina no lo hará público durante EL EVENTO.'}
+SEGUNDA. ENTREGA Y AUTORIZACIÓN DE USO. EL MATERIAL se entrega a cada asistente al momento, para que lo guarde en WhatsApp o lo descargue a su equipo (descarga directa, Bluetooth, cable USB u otra forma de compartir de su celular). EL PRESTADOR guarda una copia en su Google Drive para entregar EL MATERIAL y la borra a más tardar 30 días después de EL EVENTO. EL PRESTADOR no publicará EL MATERIAL en su página, redes o portafolio sin el permiso de cada persona que aparezca. ${redes() ? `Por elección de EL CLIENTE, la cabina también ofrecerá publicar EL MATERIAL en sus redes sociales: ${[v('pagina') && 'Página de Facebook ' + v('pagina'), igUser() && 'Instagram @' + igUser()].filter(Boolean).join(' e ')}.` : 'EL CLIENTE eligió NO publicar EL MATERIAL en sus redes sociales; la cabina no lo hará público durante EL EVENTO.'}
 
-TERCERA. AVISO A LOS INVITADOS. EL CLIENTE se obliga a informar a sus invitados, antes y durante EL EVENTO, que la cabina captura fotos y videos que se entregan por WhatsApp o descarga${redes() ? ' y que pueden publicarse en redes sociales' : ''}, y a colocar el aviso visible que EL PRESTADOR le proporcione. Quien no desee aparecer puede abstenerse de usar la cabina. EL CLIENTE responderá frente a terceros que reclamen por la falta de este aviso.
+TERCERA. AVISO A LOS INVITADOS. EL CLIENTE se obliga a informar a sus invitados, antes y durante EL EVENTO, que la cabina captura fotos y videos que se entregan por WhatsApp o descarga${redes() ? ' y que pueden publicarse en redes sociales' : ''}, y a colocar el aviso visible que EL PRESTADOR le proporcione. Quien no desee aparecer puede abstenerse de usar la cabina. Cada asistente acepta el aviso en la pantalla de la cabina antes de su toma.
 
-CUARTA. MENORES DE EDAD. Cuando aparezcan menores de edad, EL CLIENTE declara contar con la autorización de sus padres o tutores, o se obliga a obtenerla. Ante cualquier solicitud de padres o tutores, EL PRESTADOR retirará el material del menor de sus publicaciones.
+CUARTA. MENORES DE EDAD. Las personas menores de 18 años usan la cabina con su madre, padre o tutor presente. EL PRESTADOR no publicará su imagen sin un formato de autorización firmado por quien ejerza la patria potestad o tutela y sin la opinión de la niña, niño o adolescente.
 
 QUINTA. CONFIDENCIALIDAD Y ACCESO A LA PÁGINA. EL PRESTADOR guardará confidencialidad sobre los datos personales de EL CLIENTE y no compartirá EL MATERIAL con fines distintos a los señalados en la cláusula SEGUNDA. El acceso de publicación que, en su caso, EL CLIENTE otorgue a EL PRESTADOR en su Página se usará únicamente para publicar EL MATERIAL de EL EVENTO, y EL CLIENTE puede retirarlo en cualquier momento.
 
 SEXTA. RETIRO DE CONTENIDO. EL CLIENTE o cualquier persona que aparezca en EL MATERIAL podrá solicitar por escrito el retiro de una publicación específica; EL PRESTADOR la retirará de la Página de AM Medinas en un plazo no mayor a 5 días hábiles.
 
-SÉPTIMA. DATOS PERSONALES. El tratamiento de imágenes de personas identificables se realiza conforme a la Ley Federal de Protección de Datos Personales en Posesión de los Particulares y al aviso de privacidad de EL PRESTADOR, disponible a solicitud.
+SÉPTIMA. DATOS PERSONALES. El tratamiento de imágenes de personas identificables se realiza conforme a la Ley Federal de Protección de Datos Personales en Posesión de los Particulares y al aviso de privacidad de EL PRESTADOR, disponible en ammedinas.github.io/am-medinas/privacidad.html. EL CLIENTE y cualquier asistente pueden ejercer sus derechos ARCO o retirar su consentimiento por WhatsApp al 427 277 7193.
 
-OCTAVA. MÚSICA. La música incorporada a los videos proviene de bibliotecas con licencia comercial adquirida por EL PRESTADOR.
+OCTAVA. MÚSICA. La música de los videos es la que incluye la aplicación de la cabina, creada para ella.
 
-NOVENA. JURISDICCIÓN. Para la interpretación y cumplimiento de este contrato, las partes se someten a las leyes y tribunales competentes del Estado de Querétaro, renunciando a cualquier otro fuero.
+NOVENA. JURISDICCIÓN. Para la interpretación y cumplimiento de este contrato, las partes se someten a las leyes y tribunales competentes del Estado de Querétaro. Nada en este contrato limita los derechos de EL CLIENTE como consumidor.
 
 Leído que fue el presente contrato y enteradas las partes de su contenido y alcance, EL CLIENTE lo firma de manera electrónica en la fecha y hora que se indican.`;
 }

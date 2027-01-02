@@ -185,7 +185,7 @@
   :root:not([data-theme="light"]) .ver-pass button, :root[data-theme="dark"] .ver-pass button{color:inherit;}
   .pass-temporal{font:700 24px/1.4 ui-monospace,Consolas,monospace; letter-spacing:1px; text-align:center; padding:12px; margin:10px 0; border:2px dashed var(--border); border-radius:8px; user-select:all;}
   .lg-links{display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-top:12px; font-size:12.5px;}
-  .lg-link{background:none; border:none; padding:0; color:var(--teal); text-decoration:underline; cursor:pointer; font-size:12.5px;}
+  .lg-link{background:none; border:none; padding:0; color:var(--teal); text-decoration:underline; cursor:pointer; font-size:12.5px;} footer .lg-link{color:inherit!important}
   :root:not([data-theme="light"]) .lg-link{color:#8fb8e0;}
   :root[data-theme="dark"] .lg-link{color:#8fb8e0;}
   .lg-ok{background:#e8f4ec; color:#1d5a31; border:1px solid #bfe0c9; border-radius:6px; padding:8px 10px; font-size:12.5px; margin-bottom:10px; display:none;}
@@ -312,7 +312,7 @@
 
       <div class="lg-panel" id="pnlSetup">
         <h2>Configuración inicial</h2>
-        <p class="lg-info">Crea tu cuenta de administrador. Se dejarán registradas como pendientes las cuentas de Adrián (auditor) y del supervisor, para que cada uno cree su contraseña con "Darme de alta".</p>
+        <p class="lg-info">Crea tu cuenta de administrador. Se dejarán registradas como pendientes las cuentas del auditor y del supervisor, para que cada uno cree su contraseña con "Darme de alta".</p>
         <form id="setupForm">
           <div class="lg-field"><label>Nombre completo</label><input type="text" id="su_nombre" value="Armando Medina Romero" required></div>
           <div class="lg-field"><label>Usuario</label><input type="text" id="su_user" value="armando" autocomplete="username" required></div>
@@ -366,7 +366,7 @@
       <p class="note">Sube los archivos tal como los recibes: el de <b>Mejora Continua</b> (p. ej. <b>09. SEPTIEMBRE 2026</b>, indicador oficial en kilos), el histórico <b>Indicadores de Papel 2026 - Historico</b> (todos los meses, con el desglose de dónde se va el papel y el detalle de bobinas) y el tablero <b>Eventos_Sobreconsumo_Papel</b> (Paretos por sección). Puedes seleccionar varios a la vez; los datos repetidos se actualizan sin duplicarse.</p>
       <div id="despCargaEstado"></div>
       <div class="flexend" style="align-items:center; margin-top:8px;">
-        <input type="file" id="despFiles" accept=".xlsx,.xlsm,.xls,.xltx,.xltm" multiple style="width:auto; flex:1 1 220px;">
+        <input type="file" id="despFiles" aria-label="Archivos de desperdicio en Excel" accept=".xlsx,.xlsm,.xls,.xltx,.xltm" multiple style="width:auto; flex:1 1 220px;">
         <button class="btn" id="btnDespCargar">⬆ Cargar archivos</button>
       </div>
       <div id="despCargaMsg"></div>
@@ -383,19 +383,19 @@
     <div class="card" id="maquinasCard" style="display:none">
       <b>Máquinas de otras áreas</b>
       <p class="note">Códigos que vienen en el archivo de Metrics y no son rotativas. Se asignan una sola vez.</p>
-      <div class="tablewrap"><table id="tblMaquinas"></table></div>
+      <div class="tablewrap" tabindex="0"><table id="tblMaquinas"></table></div>
     </div>
 
     <div class="card">
       <div class="desp-ctrl">
         <div><label>Periodo</label>
-          <select id="despPeriodo">
+          <select id="despPeriodo" aria-label="Periodo">
             <option value="ultimo">Último día con registro</option>
             <option value="rango">Rango de fechas</option>
           </select></div>
         <div hidden><label>De</label><input type="date" id="despDe"></div>
         <div hidden><label>A</label><input type="date" id="despA"></div>
-        <div><label>Rotativa</label><select id="despRot"></select></div>
+        <div><label>Rotativa</label><select id="despRot" aria-label="Rotativa"></select></div>
       </div>
       <div class="cal-rango" id="despCal"></div>
       <p class="note" id="despPeriodoTxt" style="margin-top:8px;"></p>
@@ -406,9 +406,9 @@
       <div class="desp-kpis" id="despKpis"></div>
       <div class="chart-wrap"><div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:6px"><h3 style="margin:0">Pareto de fallas que originaron el sobreconsumo de papel</h3><div style="min-width:170px"><label for="despCauRot" style="margin:0 0 3px">Máquina</label><select id="despCauRot"></select></div></div><p class="note" id="despParetoCausaTxt" style="margin:0 0 6px"></p><div id="despParetoCausa"></div></div>
       <div class="chart-wrap"><h3>Pareto de giros por rotativa: qué rotativa auditar primero</h3><p class="note" id="despParetoRotTxt" style="margin:-4px 0 6px"></p><div id="despParetoRot"></div></div>
-      <div class="chart-wrap"><h3>🎯 Prioridades para auditar (sección × rotativa)</h3><div class="tablewrap"><table id="despPrioridades"></table></div></div>
+      <div class="chart-wrap"><h3>🎯 Prioridades para auditar (sección × rotativa)</h3><div class="tablewrap" tabindex="0"><table id="despPrioridades"></table></div></div>
       <div class="chart-wrap" id="despTendWrap"><h3>Tendencia diaria de giros desperdiciados</h3><div id="despTendencia"></div></div>
-      <div class="chart-wrap" id="despSobreWrap"><h3>Sobreconsumo en corrida: real vs autorizado</h3><div class="tablewrap"><table id="despSobre"></table></div><div class="tablewrap" style="margin-top:10px"><table id="despSobrePliegos"></table></div></div>
+      <div class="chart-wrap" id="despSobreWrap"><h3>Sobreconsumo en corrida: real vs autorizado</h3><div class="tablewrap" tabindex="0"><table id="despSobre"></table></div><div class="tablewrap" tabindex="0" style="margin-top:10px"><table id="despSobrePliegos"></table></div></div>
     </div>
     <div class="card" id="cvCard" style="display:none">
       <b>🏭 Indicador oficial: sobreconsumo de papel (Control de Volumen)</b>
@@ -417,33 +417,33 @@
       </div>
       <p class="note" id="cvInfo" style="margin:6px 0"></p>
       <div class="desp-kpis" id="cvKpis"></div>
-      <div class="chart-wrap"><h3>Sobreconsumo por rotativa</h3><div class="tablewrap"><table id="cvMaquinas"></table></div></div>
+      <div class="chart-wrap"><h3>Sobreconsumo por rotativa</h3><div class="tablewrap" tabindex="0"><table id="cvMaquinas"></table></div></div>
       <div class="chart-wrap"><h3>Pareto de sobreconsumo (kg) por rotativa</h3><div id="cvPareto"></div></div>
-      <div class="chart-wrap"><h3>🎯 OP y pliegos con mayor sobreconsumo</h3><div class="tablewrap"><table id="cvTop"></table></div></div>
+      <div class="chart-wrap"><h3>🎯 OP y pliegos con mayor sobreconsumo</h3><div class="tablewrap" tabindex="0"><table id="cvTop"></table></div></div>
     </div>
     <div class="card" id="histCard" style="display:none">
       <b>📈 Histórico de sobreconsumo: tendencia mensual y dónde se va el papel</b>
       <p class="note" id="histInfo" style="margin:6px 0"></p>
       <div class="desp-kpis" id="histKpis"></div>
       <div class="chart-wrap"><h3>Sobreconsumo mensual (% contra lo autorizado) por componente</h3><div id="histChart"></div></div>
-      <div class="chart-wrap"><h3>Tabla mensual</h3><div class="tablewrap"><table id="histMeses"></table></div></div>
-      <div class="chart-wrap"><h3>🎯 Dónde se va el papel por rotativa (todo el histórico) — qué auditar</h3><div class="tablewrap"><table id="histRot"></table></div>
+      <div class="chart-wrap"><h3>Tabla mensual</h3><div class="tablewrap" tabindex="0"><table id="histMeses"></table></div></div>
+      <div class="chart-wrap"><h3>🎯 Dónde se va el papel por rotativa (todo el histórico) — qué auditar</h3><div class="tablewrap" tabindex="0"><table id="histRot"></table></div>
         <p class="note">Preparación arriba del estándar → auditoría de <b>Arranque</b> · Corrida arriba del estándar → <b>Merma</b> · Pliegos buenos de más → <b>Sobretiro</b> · Papel no registrado en giros → <b>Registro de giros y bobinas</b> (cono, capa, daños, asignación de bobina, conteo de giros).</p></div>
-      <div class="chart-wrap"><h3>⚠ OP y pliegos atípicos (periodo del indicador)</h3><p class="note" id="histAtipInfo" style="margin:0 0 6px"></p><div class="tablewrap"><table id="histAtipicos"></table></div></div>
+      <div class="chart-wrap"><h3>⚠ OP y pliegos atípicos (periodo del indicador)</h3><p class="note" id="histAtipInfo" style="margin:0 0 6px"></p><div class="tablewrap" tabindex="0"><table id="histAtipicos"></table></div></div>
     </div>
     <div class="card" id="bobCard" style="display:none">
       <b>🧻 Bobinas: consumo, capa, cono, daños y regresos</b>
       <p class="note" id="bobInfo" style="margin:6px 0"></p>
       <div class="desp-kpis" id="bobKpis"></div>
-      <div class="chart-wrap"><h3>Por rotativa</h3><div class="tablewrap"><table id="bobRot"></table></div></div>
-      <div class="chart-wrap"><h3>Por papel (10 con más merma de bobina)</h3><div class="tablewrap"><table id="bobPapel"></table></div></div>
-      <div class="chart-wrap"><h3>Por proveedor</h3><div class="tablewrap"><table id="bobProv"></table></div></div>
-      <div class="chart-wrap"><h3>Bobinas con más daños</h3><div class="tablewrap"><table id="bobTop"></table></div></div>
+      <div class="chart-wrap"><h3>Por rotativa</h3><div class="tablewrap" tabindex="0"><table id="bobRot"></table></div></div>
+      <div class="chart-wrap"><h3>Por papel (10 con más merma de bobina)</h3><div class="tablewrap" tabindex="0"><table id="bobPapel"></table></div></div>
+      <div class="chart-wrap"><h3>Por proveedor</h3><div class="tablewrap" tabindex="0"><table id="bobProv"></table></div></div>
+      <div class="chart-wrap"><h3>Bobinas con más daños</h3><div class="tablewrap" tabindex="0"><table id="bobTop"></table></div></div>
     </div>
     <div class="card" id="despTableroCard" style="display:none">
       <b id="despTabTitulo"></b>
       <p class="note" id="despTabInfo" style="margin:4px 0 10px"></p>
-      <div class="chart-wrap"><h3>🎯 Prioridades para auditar (sección × rotativa)</h3><div class="tablewrap"><table id="despTabPrior"></table></div></div>
+      <div class="chart-wrap"><h3>🎯 Prioridades para auditar (sección × rotativa)</h3><div class="tablewrap" tabindex="0"><table id="despTabPrior"></table></div></div>
     </div>
     <h2 class="section">⚠️ Alertas y cierres (acciones RCA)</h2>
     <div id="alertBoxes"></div>
@@ -461,7 +461,7 @@
     <div class="chart-wrap"><div id="paretoAvance"></div></div>
 
     <h2 class="section">Comparativo: auditorías registradas vs desviaciones</h2>
-    <div class="tablewrap"><table id="tblComparativo"></table></div>
+    <div class="tablewrap" tabindex="0"><table id="tblComparativo"></table></div>
 
     <div id="exportBlock" style="display:none">
       <h2 class="section">Respaldo mensual</h2>
@@ -484,7 +484,7 @@
       </div>
     </div>
     <h2 class="section">🏭 Desperdicio de las demás áreas (últimos 7 días)</h2>
-    <div class="tablewrap"><table id="resumenAreas"></table></div>
+    <div class="tablewrap" tabindex="0"><table id="resumenAreas"></table></div>
     <p class="note">Cada área se cuenta en su propia unidad; no se suma con el indicador oficial de rotativas.</p>
   </section>
 
@@ -505,13 +505,13 @@
       <div class="desp-kpis" id="pdKpis"></div>
       <div class="chart-wrap"><h3>Pareto por rotativa y tipo de desperdicio</h3><p class="note" id="pdParetoTxt" style="margin:0 0 6px"></p><div id="pdPareto"></div>
         <p class="note">Suma solo lo que cada pliego gastó arriba de lo autorizado en cada tipo; los ahorros no se restan, por eso es mayor que el sobreconsumo neto.</p></div>
-      <div class="chart-wrap"><h3 id="pdCasosTit">Casos por atacar</h3><div class="tablewrap"><table id="pdCasos"></table></div></div>
+      <div class="chart-wrap"><h3 id="pdCasosTit">Casos por atacar</h3><div class="tablewrap" tabindex="0"><table id="pdCasos"></table></div></div>
     </div>
     <h2 class="section">Causas que se repiten (7 días)</h2>
     <p class="note" id="pdRepInfo" style="margin:0 0 6px"></p>
-    <div class="tablewrap"><table id="pdRepite"></table></div>
+    <div class="tablewrap" tabindex="0"><table id="pdRepite"></table></div>
     <h2 class="section">Seguimiento de casos</h2>
-    <div class="tablewrap"><table id="pdSeguimiento"></table></div>
+    <div class="tablewrap" tabindex="0"><table id="pdSeguimiento"></table></div>
     <div class="flexend"><button class="btn secondary" type="button" id="pdExport">⬇ Exportar casos (.xlsx)</button></div>
   </section>
 
@@ -558,7 +558,7 @@
       <div style="margin-top:8px"><button type="button" class="btn small" id="btnEjCargar">Cargar ejemplo</button> <button type="button" class="btn danger small" id="btnEjQuitar">Quitar ejemplo</button></div>
     </div>
     <h2 class="section">Registro de auditorías capturadas</h2>
-    <div class="tablewrap"><table id="tblAud"></table></div>
+    <div class="tablewrap" tabindex="0"><table id="tblAud"></table></div>
   </section>
 
   <!-- ===================== RCA ===================== -->
@@ -603,14 +603,14 @@
     </div>
 
     <h2 class="section">Bitácora de casos RCA (Análisis de Causa Raíz)</h2>
-    <div class="tablewrap"><table id="tblRca"></table></div>
+    <div class="tablewrap" tabindex="0"><table id="tblRca"></table></div>
   </section>
 
   <!-- ===================== CALENDARIO ===================== -->
   <section class="tab" id="tab-calendario">
     <h2 class="section">Calendario de auditorías (mes en curso)</h2>
     <p class="note">Toca cada casilla para alternar entre <b>Programada</b> y <b>No aplica</b>. Se guarda al instante para todos.</p>
-    <div class="tablewrap"><table id="tblCalendario"></table></div>
+    <div class="tablewrap" tabindex="0"><table id="tblCalendario"></table></div>
     <p class="note">RCA se revisa una vez al mes (todos los casos abiertos), no por semana.</p>
   </section>
 
@@ -651,7 +651,7 @@
         <div class="flexend" style="margin-top:10px"><button type="submit" class="btn">Guardar falla operativa</button></div>
         <div id="foMsg"></div>
       </form>
-      <div class="chart-wrap"><h3>Últimos registros</h3><div class="tablewrap"><table id="foRecientes"></table></div></div>
+      <div class="chart-wrap"><h3>Últimos registros</h3><div class="tablewrap" tabindex="0"><table id="foRecientes"></table></div></div>
     </div>
 
     <div id="fo-biblioteca" style="display:none">
@@ -694,7 +694,7 @@
         <div style="grid-column:1/-1" class="flexend"><button type="submit" class="btn">＋ Registrar usuario</button></div>
       </form>
     </div>
-    <div class="tablewrap"><table id="tblUsuarios"></table></div>
+    <div class="tablewrap" tabindex="0"><table id="tblUsuarios"></table></div>
   </section>
 
 </main>
@@ -721,7 +721,7 @@ const HIST_MAP = {m600:'M601',m601:'M601',m600i:'M601',m600ii:'M602',m602:'M602'
   sundayii:'Sunday 2',sunday2:'Sunday 2',sundayduplex:'Sunday Duplo',sundayduplo:'Sunday Duplo'};
 function rotDeNombre(s){ return HIST_MAP[normKey(s)] || null; }
 const CATEGORIAS = ['Método','Máquina','Mano de obra','Material','Medición','Medio ambiente'];
-const RESPONSABLES = ['Mario Bernal · Jefe de Mantenimiento','Ana Patricia Acosta · Jefa de Producción'];
+const RESPONSABLES = ['Jefatura de Mantenimiento','Jefatura de Producción'];
 const respPorCategoria = (c)=> c==='Máquina' ? RESPONSABLES[0] : (c ? RESPONSABLES[1] : '');
 const SEMANAS = ['Semana 1','Semana 2','Semana 3','Semana 4'];
 const TIPOS_SEMANALES = ['Clasificación','Sobretiro','Arranque','Handoffs','Merma'];
@@ -931,7 +931,7 @@ function setupLogin(){
     try{
       const salt = newSalt(), now = new Date().toISOString();
       await db.doc('cuentas/'+u).set({usuario:u, nombre, rol:'administrador', estado:'activo', salt, hash: await hashPass(p1,salt), uid: myUid, creado: now});
-      if(u!=='adrian') await db.doc('cuentas/adrian').set({usuario:'adrian', nombre:'Adrián Sánchez Ramón', rol:'auditor', estado:'pendiente', salt:null, hash:null, uid:null, creado: now});
+      if(u!=='auditor') await db.doc('cuentas/auditor').set({usuario:'auditor', nombre:'Auditor', rol:'auditor', estado:'pendiente', salt:null, hash:null, uid:null, creado: now});
       if(u!=='supervisor') await db.doc('cuentas/supervisor').set({usuario:'supervisor', nombre:'Supervisor de turno', rol:'supervisor', estado:'pendiente', salt:null, hash:null, uid:null, creado: now});
       showPanel('pnlLogin');
       document.getElementById('lg_user').value = u;
@@ -1265,18 +1265,18 @@ function val(id){ return document.getElementById(id).value.trim(); }
 
 /* ---------------- ejemplo de llenado (registros marcados EJEMPLO) ---------------- */
 const EJ_AUD = {
-  ejemplo_01: {fecha:'2026-10-20', tipo:'Clasificación', rotativa:'M601', auditor:'Adrián Sánchez Ramón', hallazgo:'', origen:'Ronda semanal'},
-  ejemplo_02: {fecha:'2026-10-21', tipo:'Arranque', rotativa:'M601', auditor:'Adrián Sánchez Ramón', origen:'Orden 45210 · turno 2',
+  ejemplo_01: {fecha:'2026-10-20', tipo:'Clasificación', rotativa:'M601', auditor:'Auditor de ejemplo', hallazgo:'', origen:'Ronda semanal'},
+  ejemplo_02: {fecha:'2026-10-21', tipo:'Arranque', rotativa:'M601', auditor:'Auditor de ejemplo', origen:'Orden 45210 · turno 2',
     hallazgo:'Arranque con 450 giros; el estándar es 250. Registro fuera en la unidad 3 (3.ª vez en el mes).',
     contencion:'Sí', detContencion:'Se paró, se ajustó el registro y se separaron 200 giros de papel malo.',
     escalamiento:'Sí', detEscalamiento:'Supervisor turno 2 · 21/10 15:40', rcaFolio:'EJEMPLO-001'},
-  ejemplo_03: {fecha:'2026-10-28', tipo:'Sobretiro', rotativa:'Sunday 1', auditor:'Adrián Sánchez Ramón', origen:'Orden 45390',
+  ejemplo_03: {fecha:'2026-10-28', tipo:'Sobretiro', rotativa:'Sunday 1', auditor:'Auditor de ejemplo', origen:'Orden 45390',
     hallazgo:'Sobretiro de 3.5 % contra 2.5 % autorizado en la orden.', contencion:'Sí', detContencion:'Se ajustó el contador de salida al tiraje autorizado.', escalamiento:'No', detEscalamiento:''},
-  ejemplo_04: {fecha:'2026-10-29', tipo:'Merma', rotativa:'M602', auditor:'Adrián Sánchez Ramón', origen:'Pareto de desperdicio — Doblador M602 (39 %)',
+  ejemplo_04: {fecha:'2026-10-29', tipo:'Merma', rotativa:'M602', auditor:'Auditor de ejemplo', origen:'Pareto de desperdicio — Doblador M602 (39 %)',
     hallazgo:'Doblador de la M602 con atascos repetidos: 380 giros de merma en el turno. La cuchilla de corte muestra desgaste.',
     contencion:'Sí', detContencion:'Se bajó la velocidad a 28,000 y se limpió el doblador; se separó el producto con corte irregular.',
     escalamiento:'Sí', detEscalamiento:'Mantenimiento turno 1 · 29/10 10:15', rcaFolio:'EJEMPLO-002'},
-  ejemplo_05: {fecha:'2026-11-02', tipo:'Handoffs', rotativa:'M602', auditor:'Adrián Sánchez Ramón', origen:'Cambio de turno 1 → 2',
+  ejemplo_05: {fecha:'2026-11-02', tipo:'Handoffs', rotativa:'M602', auditor:'Auditor de ejemplo', origen:'Cambio de turno 1 → 2',
     hallazgo:'La bitácora de entrega no indica la bobina en uso ni el ajuste pendiente de tinta.', contencion:'', detContencion:'', escalamiento:'', detEscalamiento:''},
 };
 const EJ_RCA = {
@@ -1284,13 +1284,13 @@ const EJ_RCA = {
     problema:'Arranque con 450 giros; el estándar es 250. Registro fuera en la unidad 3 (3.ª vez en el mes).',
     causa:'¿Por qué 450 giros? El registro tarda en quedar. ¿Por qué? Cada operador preajusta distinto. ¿Por qué? No existe un estándar de preajuste de registro.',
     accion:'Crear hoja de preajuste de registro por unidad y capacitar a los 3 turnos.',
-    responsable:'Ana Patricia Acosta · Jefa de Producción', ejecutor:'Supervisor turno 2', compromiso:'2026-10-31', cierre:'2026-10-30',
+    responsable:'Jefatura de Producción', ejecutor:'Supervisor turno 2', compromiso:'2026-10-31', cierre:'2026-10-30',
     evidencia:'4 arranques seguidos con menos de 250 giros (prom. 230) y hoja de preajuste firmada por los 3 turnos.', auditoriaId:'ejemplo_02'},
   'EJEMPLO-002': {folio:'EJEMPLO-002', fecha:'2026-10-29', maquina:'M602', origen:'Merma', categoria:'Máquina',
     problema:'Doblador de la M602 con atascos repetidos: 380 giros de merma en el turno. La cuchilla de corte muestra desgaste.',
     causa:'¿Por qué hay atascos? El corte sale irregular. ¿Por qué? La cuchilla está desgastada. ¿Por qué? No tiene frecuencia de cambio en el plan de mantenimiento preventivo; se cambia hasta que falla.',
     accion:'Cambiar la cuchilla y agregar su cambio al preventivo cada 1,500,000 giros, con registro de contador.',
-    responsable:'Mario Bernal · Jefe de Mantenimiento', ejecutor:'Técnico mecánico turno 1', compromiso:'2026-11-09', cierre:'', evidencia:'', auditoriaId:'ejemplo_04'},
+    responsable:'Jefatura de Mantenimiento', ejecutor:'Técnico mecánico turno 1', compromiso:'2026-11-09', cierre:'', evidencia:'', auditoriaId:'ejemplo_04'},
 };
 async function cargarEjemplo(){
   if(!db) return;

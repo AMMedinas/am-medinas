@@ -93,8 +93,7 @@ const DUENO = {
   fotos(p) { return { ok: true, fotos: leer_('g_' + p.g, []) }; },
   subir(p) {
     const g = gal_(p.g); if (!g) return { ok: false, error: 'Galería no encontrada' }; if (!/^(image\/jpeg|audio\/(mpeg|mp4|x-m4a|aac))$/.test(p.tipo)) return { ok: false, error: 'Tipo de archivo no permitido' };
-    const f = DriveApp.getFolderById(g.carpeta).createFile(Utilities.newBlob(Utilities.base64Decode(p.b64), p.tipo, tx_(p.nombre, 150))); let pub = true;
-    if (p.tipo === 'image/jpeg') { try { f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (x) { pub = false; } }
+    const f = DriveApp.getFolderById(g.carpeta).createFile(Utilities.newBlob(Utilities.base64Decode(p.b64), p.tipo, tx_(p.nombre, 150))); const pub = false;   // las fotos quedan privadas: solo se abren por la galería, con su clave y vencimiento
     return turno_(() => { const L = leer_('galerias', []), G = L.find((x) => x.id === g.id); if (p.tipo !== 'image/jpeg') { if (G.musica) try { DriveApp.getFileById(G.musica).setTrashed(true); } catch (x) {} G.musica = f.getId(); G.musicaNombre = tx_(p.nombre, 150); poner_('galerias', L); return { ok: true, id: G.musica }; }
       const F = leer_('g_' + g.id, []), o = { id: f.getId(), n: tx_(p.nombre, 150), w: +p.w || 3, h: +p.h || 2, s: tx_(p.set, 60) }; if (!pub) o.x = 1; F.push(o); poner_('g_' + g.id, F); G.n = F.length; if (!G.portada) G.portada = o.id; poner_('galerias', L); return { ok: true, foto: o, portada: G.portada }; });
   },
