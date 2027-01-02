@@ -9,7 +9,7 @@ const vm = require('vm');
 const crypto = require('crypto');
 const JO = require('javascript-obfuscator');
 
-const OMITIR_DIRS = ['convertidor'];   // se sirven tal cual
+const OMITIR_DIRS = ['convertidor', 'modelo3d'];   // se sirven tal cual (modelo3d: visor 3D que no funciona ofuscado)
 const OPCIONES = {
   compact: true,
   controlFlowFlattening: false,
